@@ -30,7 +30,8 @@ public final class WamInstaller {
     static final String ACTION_INSTALL_RESULT = "com.noillicedert.bus_unofficial_client.INSTALL_RESULT";
     private static final String FILE_NAME = "bus-update.apk";
     private static final String MIME = "application/vnd.android.package-archive";
-    private static final String PAGE = "https://disk.yandex.ru/d/dU8b_t_7tL5Azg";
+    private static final String PAGE =
+            "https://github.com/DmitriyLastuhin/prognoz-transporta-releases/releases/latest";
     private static final String PENDING = "pending_install_apk";
     private static final String PREFS = "wam_updater";
 

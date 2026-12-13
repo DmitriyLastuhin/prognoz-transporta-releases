@@ -28,9 +28,11 @@ import org.json.JSONObject;
 public final class WamUpdater {
     public static final String ACTION_RESULT = "com.noillicedert.bus_unofficial_client.UPDATE_RESULT";
     private static final long DAY_MS = 86400000;
-    private static final String META_URL = "https://cloud-api.yandex.net/v1/disk/public/resources?public_key=";
+    private static final String MANIFEST_URL =
+            "https://github.com/DmitriyLastuhin/prognoz-transporta-releases/releases/latest/download/version.json";
     private static final String PREFS = "wam_updater";
-    private static final String PUBLIC_KEY = "https://disk.yandex.ru/d/dU8b_t_7tL5Azg";
+    private static final String RELEASES_PAGE =
+            "https://github.com/DmitriyLastuhin/prognoz-transporta-releases/releases/latest";
     private static final long RETRY_MS = 259200000;
     private static WeakReference<View> anchor;
     public static String lastFile;
@@ -159,7 +161,7 @@ public final class WamUpdater {
     public static void install(Activity activity, File file) {
         Context applicationContext = activity.getApplicationContext();
         toast(applicationContext, "Открываю страницу загрузки обновления…");
-        Intent intent = new Intent("android.intent.action.VIEW", Uri.parse(PUBLIC_KEY));
+        Intent intent = new Intent("android.intent.action.VIEW", Uri.parse(RELEASES_PAGE));
         intent.addFlags(268435456);
         applicationContext.startActivity(intent);
     }
@@ -217,12 +219,22 @@ public final class WamUpdater {
             if (this.manual) {
                 WamUpdater.toast(this.ctx, "Проверяю обновления…");
             }
-            JSONObject jSONObject = new JSONObject(WamUpdater.httpGet(WamUpdater.META_URL + Uri.encode(WamUpdater.PUBLIC_KEY) + "&path=%2Fbus-update.apk"));
-            String optString = jSONObject.optString("sha256", "");
-            String optString2 = jSONObject.optString("file", "");
+            JSONObject manifest = new JSONObject(WamUpdater.httpGet(WamUpdater.MANIFEST_URL));
+            String optString = manifest.optString("sha256", "");
+            String optString2 = manifest.optString("apk", "");
+            int remoteVersionCode = manifest.optInt("versionCode", 0);
             WamUpdater.lastFile = optString2;
             if (optString.length() == 0 || optString2.length() == 0) {
                 throw new Exception("нет данных о файле");
+            }
+            PackageInfo currentPackage = this.ctx.getPackageManager()
+                    .getPackageInfo(this.ctx.getPackageName(), 64);
+            if (remoteVersionCode > 0 && remoteVersionCode <= currentPackage.versionCode) {
+                if (this.manual) {
+                    WamUpdater.toast(this.ctx, "Обновлений нет");
+                }
+                WamUpdater.stampChecked(this.ctx);
+                return;
             }
             String sha256 = WamUpdater.sha256(this.ctx.getPackageCodePath());
             long currentTimeMillis = System.currentTimeMillis();
