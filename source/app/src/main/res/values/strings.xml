@@ -1,0 +1,109 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="abc_font_family_body_1_material">sans-serif</string>
+    <string name="abc_font_family_body_2_material">sans-serif-medium</string>
+    <string name="abc_font_family_button_material">sans-serif-medium</string>
+    <string name="abc_font_family_caption_material">sans-serif</string>
+    <string name="abc_font_family_display_1_material">sans-serif</string>
+    <string name="abc_font_family_display_2_material">sans-serif</string>
+    <string name="abc_font_family_display_3_material">sans-serif</string>
+    <string name="abc_font_family_display_4_material">sans-serif-light</string>
+    <string name="abc_font_family_headline_material">sans-serif</string>
+    <string name="abc_font_family_menu_material">sans-serif</string>
+    <string name="abc_font_family_subhead_material">sans-serif</string>
+    <string name="abc_font_family_title_material">sans-serif-medium</string>
+    <string name="action_delete">Удалить</string>
+    <string name="action_down">Переместить вниз</string>
+    <string name="action_edit">Редактировать</string>
+    <string name="action_filter">Применить фильтр</string>
+    <string name="action_refresh">Обновить</string>
+    <string name="action_routes">Маршруты</string>
+    <string name="action_routes_list_add">Добавить список маршрутов</string>
+    <string name="action_save_fav_stop">Сохранить изменения</string>
+    <string name="action_save_routes_list">Сохранить список маршрутов</string>
+    <string name="action_settings">Настройки</string>
+    <string name="action_up">Переместить вверх</string>
+    <string name="add_routes_to_map">Добавить маршруты на карту</string>
+    <string name="add_to_fav">Добавить в избранное</string>
+    <string name="add_to_fav_short">В избранное</string>
+    <string name="app_label">bus</string>
+    <string name="app_name">Прогноз транспорта</string>
+    <string name="arrive_item_title">~%s мин.</string>
+    <string name="auto_refresh">Автообновление</string>
+    <string name="auto_update_int">Интервал автообновления</string>
+    <string name="bus">Автобус</string>
+    <string name="bus_less5">Автобуса</string>
+    <string name="bus_more5">Автобусов</string>
+    <string name="buses">Автобусы</string>
+    <string name="change_stop_description">Изменить описание остановки</string>
+    <string name="change_stop_name">Изменить название остановки</string>
+    <string name="city_picker">Выберите город</string>
+    <string name="delete_from_fav">Убрать из избранного</string>
+    <string name="delete_from_fav_short">Убрать из избр.</string>
+    <string name="email_send">Если обновлений нет, то скорее всего разработчик не знает о проблеме. Вы можете сообщить об устаревших данных, отправив email.</string>
+    <string name="empty_routes_list">Данный список не содержит ни одного маршрута</string>
+    <string name="fav_stop_added">Остановка %s добавлена в избранное</string>
+    <string name="fav_stop_deleted">Остановка %s удалена из избранного</string>
+    <string name="favorites">Избранные остановки</string>
+    <string name="forecast_tab_list">Список</string>
+    <string name="forecast_tab_map">Карта</string>
+    <string name="goto_site">Посмотреть прогноз на сайте</string>
+    <string name="hello_blank_fragment">Hello blank fragment</string>
+    <string name="last_update">Последнее обновление в %s</string>
+    <string name="map">Карта остановок</string>
+    <string name="minibus">Маршрутка</string>
+    <string name="minibus_less5">Маршрутки</string>
+    <string name="minibus_more5">Маршруток</string>
+    <string name="minibuses">Маршрутки</string>
+    <string name="name_change_warning">Новые названия будут отображаться только на экране избранных остановок</string>
+    <string name="navigation_drawer_close">Меню</string>
+    <string name="navigation_drawer_open">Меню</string>
+    <string name="near_stop_search">Поиск остановок…</string>
+    <string name="nearest">Ближайшие остановки</string>
+    <string name="nearest_icon_text">"%d
+м."</string>
+    <string name="next_stops">Куда</string>
+    <string name="no_fav_stops">"Избранных остановок нет.
+Для их добавления воспользуйтесь списком ближайших остановок, поиском или картой."</string>
+    <string name="no_internet_connection">Ошибка при подключении к %s. Проверьте наличие интернета</string>
+    <string name="no_lists_message">"Списки маршрутов отсутствуют.
+Для их создания, воспользуйтесь кнопкой в правом верхнем углу.
+Они позволяют отслеживать транспорт на карте и осуществлять фильтрацию результатов прогноза."</string>
+    <string name="no_transport_message">"Прогноз не содержит транспорта. Возможные причины:
+ 1) Транспорт проходящий через остановку не оборудован системой ГЛОНАСС.
+ 2) Позднее время. Если транспорт только что исчез из прогноза, то скорее всего он поехал в депо или парк.
+ 3) Сайт %s не работает. Если на компьютере транспорт не отображается, то здесь его тоже не будет.
+ 4) Проблемы с подключением. Возможно изменился тип сети.
+ 5) Ошибка в приложении."</string>
+    <string name="previous_stops">Откуда</string>
+    <string name="response_timeout">Истекло время ожидания ответа</string>
+    <string name="rl_name">Название списка маршрутов</string>
+    <string name="route_not_found">В данных, сохранённых на устройстве отсутствует %1$s с id=%2$d. Чтобы транспорт отображался корректно необходимо обновить данные.</string>
+    <string name="routes">Маршруты</string>
+    <string name="routes_lists">Списки маршрутов</string>
+    <string name="ryazan">Рязань</string>
+    <string name="search">Поиск остановок</string>
+    <string name="search_hint">Что искать?</string>
+    <string name="section_format">Hello World from section: %1$d</string>
+    <string name="settings">Настройки</string>
+    <string name="stop_info">Информация об остановке</string>
+    <string name="theme_pref_title">Текущая тема</string>
+    <string name="title_activity_edit_favorite_stop">Переименование избранной остановки</string>
+    <string name="title_activity_edit_routes_list">Редактирование списка маршрутов</string>
+    <string name="title_activity_maps">Map</string>
+    <string name="title_activity_test_stop_find">TestStopFindActivity</string>
+    <string name="title_activity_transport_location">TransportLocationActivity</string>
+    <string name="tram">Трамвай</string>
+    <string name="tram_less5">Трамвая</string>
+    <string name="tram_more5">Трамваев</string>
+    <string name="trams">Трамваи</string>
+    <string name="transport_location_empty_result">Транспорт на маршруте отсутствует</string>
+    <string name="trolley">Троллейбус</string>
+    <string name="trolley_less5">Троллейбуса</string>
+    <string name="trolley_more5">Троллейбусов</string>
+    <string name="trolleys">Троллейбусы</string>
+    <string name="trip_title">Объявление остановок</string>
+    <string name="trip_start">Начать поездку</string>
+    <string name="trip_stop">Остановить поездку</string>
+    <string name="trip_repeat">Повторить объявление</string>
+    </resources>

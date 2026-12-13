@@ -1,0 +1,108 @@
+[
+  {
+    "name": "Рязань",
+    "url": "bus62.ru"
+  },
+  {
+    "name": "Альметьевск",
+    "url": "bus62.ru/almetevsk"
+  },
+  {
+    "name": "Красноярск",
+    "url": "bus62.ru/krasnoyarsk"
+  },
+  {
+    "name": "Новочебоксарск",
+    "url": "bus62.ru/novocheb"
+  },
+  {
+    "name": "Абакан",
+    "url": "bus19.ru"
+  },
+  {
+    "name": "Брянск",
+    "url": "transport32.ru"
+  },
+  {
+    "name": "Волжский",
+    "url": "bus62.ru/volzhskiy"
+  },
+  {
+    "name": "Нефтеюганск",
+    "url": "uganskbus.ru"
+  },
+  {
+    "name": "Усть-Илимск",
+    "url": "ustilimskbus.ru"
+  },
+  {
+    "name": "Уфа",
+    "url": "glonass.ufagortrans.ru"
+  },
+  {
+    "name": "Нижневартовск",
+    "url": "bus62.ru/nizhnevartovsk"
+  },
+  {
+    "name": "Чебоксары",
+    "url": "buscheb.ru"
+  },
+  {
+    "name": "Череповец",
+    "url": "35bus.ru",
+    "secure": true
+  },
+  {
+    "name": "Орёл",
+    "url": "bus57.ru"
+  },
+  {
+    "name": "Пенза",
+    "url": "58bus.ru",
+    "secure": true
+  },
+  {
+    "name": "Саранск",
+    "url": "bus13.ru"
+  },
+  {
+    "name": "Великий Новгород",
+    "url": "bus62.ru/novgorod"
+  },
+  {
+    "name": "Вологда",
+    "url": "bus62.ru/vologda"
+  },
+  {
+    "name": "Барнаул",
+    "url": "traffic22.ru"
+  },
+  {
+    "name": "Ангарск",
+    "url": "angarskbus.ru"
+  },
+  {
+    "name": "Саратов",
+    "url": "bus64.ru"
+  },
+  {
+    "name": "Стерлитамак",
+    "url": "bus62.ru/sterlitamak"
+  },
+  {
+    "name": "Гатчина",
+    "url": "bus62.ru/gatchina"
+  },
+  {
+    "name": "Петрозаводск",
+    "url": "bus62.ru/petrozavodsk"
+  },
+  {
+    "name": "Владимир",
+    "url": "bus62.ru/vladimir"
+  },
+  {
+    "name": "Дзержинск",
+    "url": "bus62.ru/dzerzhinsk"
+  }
+]

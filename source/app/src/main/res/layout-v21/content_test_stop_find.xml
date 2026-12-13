@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="vertical" android:layout_width="fill_parent" android:layout_height="fill_parent"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <FrameLayout android:id="@id/layout_for_map" android:layout_width="fill_parent" android:layout_height="fill_parent" android:layout_weight="30.0" />
+    <LinearLayout android:orientation="horizontal" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_weight="1.0">
+        <EditText android:id="@id/editText2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Т-5-0" android:ems="10" android:layout_weight="1.0" android:inputType="textPersonName" android:elevation="1.0dip" />
+        <Button android:id="@id/btn_next" android:layout_width="fill_parent" android:layout_height="wrap_content" android:text="Следующий" android:layout_weight="1.0" />
+    </LinearLayout>
+</LinearLayout>

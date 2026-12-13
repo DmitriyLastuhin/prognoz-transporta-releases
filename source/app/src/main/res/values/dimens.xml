@@ -1,0 +1,25 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <item type="dimen" name="abc_button_inset_horizontal_material">@dimen/abc_control_inset_material</item>
+    <item type="dimen" name="abc_button_padding_vertical_material">@dimen/abc_control_padding_material</item>
+    <dimen name="abc_dialog_fixed_width_major">320.0dip</dimen>
+    <dimen name="abc_dialog_fixed_width_minor">320.0dip</dimen>
+    <item type="dimen" name="abc_list_item_padding_horizontal_material">@dimen/abc_action_bar_content_inset_material</item>
+    <dimen name="activity_horizontal_margin">16.0dip</dimen>
+    <dimen name="activity_vertical_margin">16.0dip</dimen>
+    <dimen name="appbar_padding_top">8.0dip</dimen>
+    <dimen name="fab_margin">16.0dip</dimen>
+    <dimen name="keyline_1">16.0dip</dimen>
+    <dimen name="mtrl_textinput_box_bottom_offset">3.0dip</dimen>
+    <dimen name="mtrl_textinput_box_padding_end">12.0dip</dimen>
+    <dimen name="navdrawer_chosen_account_height">140.0dip</dimen>
+    <dimen name="navdrawer_width">260.0dip</dimen>
+    <dimen name="navigation_drawer_width">240.0dip</dimen>
+    <item type="dimen" name="notification_media_narrow_margin">@dimen/notification_content_margin_start</item>
+    <dimen name="subtitle_corner_radius">2.0dip</dimen>
+    <dimen name="subtitle_outline_width">2.0dip</dimen>
+    <dimen name="subtitle_shadow_offset">2.0dip</dimen>
+    <dimen name="subtitle_shadow_radius">2.0dip</dimen>
+    <dimen name="text_size_large">18.0sp</dimen>
+    <dimen name="text_size_small">12.0sp</dimen>
+    </resources>

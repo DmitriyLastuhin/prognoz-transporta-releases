@@ -1,0 +1,32 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <color name="abc_input_method_navigation_guard">@android:color/black</color>
+    <color name="accent">#ffff9800</color>
+    <color name="bus_color">#ffff4444</color>
+    <color name="bus_color_past">#ff954a4a</color>
+    <color name="bus_dark">#ffb71c1c</color>
+    <color name="dark_background">#ff28292e</color>
+    <color name="dark_background_dark">#ff222325</color>
+    <color name="dark_toolbar">#ff33343b</color>
+    <color name="divider">#ffb6b6b6</color>
+    <color name="favorite">#ffffc106</color>
+    <color name="icons">#ffffffff</color>
+    <color name="mini_dark">#ffa36700</color>
+    <color name="minibus_color">#ffffbb33</color>
+    <color name="minibus_color_past">#ff9b7d40</color>
+    <color name="mtrl_btn_bg_color_disabled">#1f000000</color>
+    <color name="notification_material_background_media_default_color">#ff424242</color>
+    <color name="primary">#ff9c27b0</color>
+    <color name="primary_dark">#ff7b1fa2</color>
+    <color name="primary_light">#ffe1bee7</color>
+    <color name="primary_text">#ff212121</color>
+    <color name="secondary_text">#ff727272</color>
+    <color name="selection_color">#ffa36700</color>
+    <color name="stop_color">#ff99cc00</color>
+    <color name="tram_color">#ff99cc00</color>
+    <color name="tram_dark">#ff33691e</color>
+    <color name="transparent">#00000000</color>
+    <color name="trolley_color">#ff33b5e5</color>
+    <color name="trolley_color_past">#ff365e6d</color>
+    <color name="trolley_dark">#ff01579b</color>
+</resources>

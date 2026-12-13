@@ -1,0 +1,2 @@
+ALTER TABLE favstations ADD COLUMN new_name TEXT DEFAULT NULL;
+ALTER TABLE favstations ADD COLUMN new_description TEXT DEFAULT NULL;

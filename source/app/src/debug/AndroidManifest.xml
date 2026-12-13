@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Только для debug-сборки: экран поездки можно открыть из adb шелла, чтобы
+    проверить объявления на эмуляторе без ручной навигации по меню.
+    В release-сборке экран остаётся неэкспортированным.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity
+            android:name="com.noillicedert.bus_unofficial_client.activities.TripActivity"
+            android:exported="true" />
+    </application>
+</manifest>

@@ -1,0 +1,56 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <attr name="animate_relativeTo" format="reference" />
+    <attr name="emptyVisibility">
+        <enum name="gone" value="0" />
+        <enum name="invisible" value="1" />
+    </attr>
+    <attr name="iconColor" format="color" />
+    <attr name="insetForeground2" format="reference|color" />
+    <attr name="interpolator" format="reference|string">
+        <enum name="anticipate" value="4" />
+        <enum name="bounce" value="5" />
+        <enum name="easeIn" value="1" />
+        <enum name="easeInOut" value="0" />
+        <enum name="easeOut" value="2" />
+        <enum name="linear" value="3" />
+    </attr>
+    <attr name="layout_height" format="dimension">
+        <enum name="fill_parent" value="-1" />
+        <enum name="wrap_content" value="-2" />
+    </attr>
+    <attr name="layout_marginBottom" format="dimension" />
+    <attr name="layout_marginEnd" format="dimension" />
+    <attr name="layout_marginLeft" format="dimension" />
+    <attr name="layout_marginRight" format="dimension" />
+    <attr name="layout_marginStart" format="dimension" />
+    <attr name="layout_marginTop" format="dimension" />
+    <attr name="layout_width" format="dimension">
+        <enum name="fill_parent" value="-1" />
+        <enum name="wrap_content" value="-2" />
+    </attr>
+    <attr name="orientation">
+        <enum name="horizontal" value="0" />
+        <enum name="vertical" value="1" />
+    </attr>
+    <attr name="pivotX" format="float|fraction" />
+    <attr name="pivotY" format="float|fraction" />
+    <attr name="progress" format="float" />
+    <attr name="rotation" format="float" />
+    <attr name="rotationX" format="float" />
+    <attr name="rotationY" format="float" />
+    <attr name="scaleX" format="float" />
+    <attr name="scaleY" format="float" />
+    <attr name="target" format="reference" />
+    <attr name="toolbar_background" format="color" />
+    <attr name="transformPivotX" format="dimension" />
+    <attr name="transformPivotY" format="dimension" />
+    <attr name="translationX" format="dimension" />
+    <attr name="translationY" format="dimension" />
+    <attr name="translationZ" format="dimension" />
+    <attr name="visibility">
+        <enum name="gone" value="2" />
+        <enum name="invisible" value="1" />
+        <enum name="visible" value="0" />
+    </attr>
+    </resources>

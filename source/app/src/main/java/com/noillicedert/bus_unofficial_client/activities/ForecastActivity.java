@@ -1,0 +1,1050 @@
+package com.noillicedert.bus_unofficial_client.activities;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.Context;
+import android.content.DialogInterface;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.AsyncTask;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.Parcelable;
+import android.view.Menu;
+import android.view.MenuItem;
+import android.view.View;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.RelativeLayout;
+import android.widget.TabHost;
+import android.widget.TextView;
+import android.widget.Toast;
+import androidx.appcompat.app.ActionBar;
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AppCompatDelegate;
+import androidx.appcompat.widget.Toolbar;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
+import androidx.fragment.app.FragmentTransaction;
+import androidx.recyclerview.widget.DefaultItemAnimator;
+import androidx.recyclerview.widget.DividerItemDecoration;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
+import com.google.android.material.bottomsheet.BottomSheetBehavior;
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
+import com.noillicedert.bus_unofficial_client.R;
+import com.noillicedert.bus_unofficial_client.WamA11yFocus;
+import com.noillicedert.bus_unofficial_client.WamSettings;
+import com.noillicedert.bus_unofficial_client.WamHeaderA11y;
+import com.noillicedert.bus_unofficial_client.WamMapA11y;
+import com.noillicedert.bus_unofficial_client.WamVehicleCardA11y;
+import com.noillicedert.bus_unofficial_client.activities.ForecastActivity;
+import com.noillicedert.bus_unofficial_client.entities.FavoriteStop;
+import com.noillicedert.bus_unofficial_client.entities.MergedRoutesList;
+import com.noillicedert.bus_unofficial_client.entities.NewCity;
+import com.noillicedert.bus_unofficial_client.entities.NewRoute;
+import com.noillicedert.bus_unofficial_client.entities.NewStop;
+import com.noillicedert.bus_unofficial_client.entities.RoutesList;
+import com.noillicedert.bus_unofficial_client.entities.StopId;
+import com.noillicedert.bus_unofficial_client.entities.Transport;
+import com.noillicedert.bus_unofficial_client.entities.TransportMarkerInfo;
+import com.noillicedert.bus_unofficial_client.fragments.TransportMapFragment;
+import com.noillicedert.bus_unofficial_client.recycler.ForecastListAdapter;
+import com.noillicedert.bus_unofficial_client.trip.TripService;
+import com.noillicedert.bus_unofficial_client.utils.HtmlHelper;
+import com.noillicedert.bus_unofficial_client.utils.MenuTintUtils;
+import com.noillicedert.bus_unofficial_client.utils.PreferenceStorage;
+import com.noillicedert.bus_unofficial_client.utils.Storage;
+import com.noillicedert.bus_unofficial_client.utils.WamEta;
+import com.noillicedert.bus_unofficial_client.utils.db.CityDatabaseHelper;
+import com.noillicedert.bus_unofficial_client.utils.db.GlobalDatabaseHelper;
+import java.net.URL;
+import java.net.UnknownHostException;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.GregorianCalendar;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.Locale;
+import java.util.Timer;
+import java.util.TimerTask;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import org.json.JSONArray;
+import org.json.JSONObject;
+/* loaded from: classes.dex */
+public class ForecastActivity extends AppCompatActivity implements TransportMapFragment.OnFragmentInteractionListener {
+    private final int REQUEST_CODE_STORAGE_PERMISSION = 123;
+    private static final int REQUEST_TRIP_LOCATION = 301;
+    private static final int REQUEST_TRIP_NOTIFICATIONS = 302;
+    private Timer autoUpdateTimer;
+    private NewCity cityConfig;
+    private CityDatabaseHelper cityDB;
+    private RoutesList filter;
+    private GetVehicles getVehiclesTask;
+    private ForecastListAdapter mAdapter;
+    private BottomSheetBehavior mBottomSheetBehavior;
+    private Calendar mCalendar;
+    private TextView mLastUpdate;
+    private TextView mNoTransport;
+    private RecyclerView mRecyclerView;
+    private SwipeRefreshLayout mSwipeLayout;
+    private Toolbar mToolbar;
+    private TextView mToolbarSubtitle;
+    private TextView mToolbarTitle;
+    private TransportMapFragment mapFragment;
+    private boolean progressIsShow;
+    private TextView rGos;
+    private TextView rName;
+    private TextView rStop;
+    private TextView rTime;
+    private NewStop stop;
+    private TabHost tabs;
+    private ArrayList<Transport> transportForMap;
+    private int updateIntervalSec;
+    public boolean wamAnnounceResult;
+
+    /** Крупная кнопка «Начать поездку» внизу экрана прогноза остановки. */
+    private Button tripButton;
+    private TextView tripStatus;
+    private boolean tripNotificationAsked;
+    private final Handler tripHandler = new Handler(Looper.getMainLooper());
+    private final Runnable tripPoll = new Runnable() {
+        @Override
+        public void run() {
+            try {
+                updateTripButton();
+            } catch (Throwable ignored) {
+            }
+            tripHandler.postDelayed(this, 1500L);
+        }
+    };
+
+    /* JADX INFO: Access modifiers changed from: package-private */
+    public static /* synthetic */ void lambda$showAdditionalTransportDialog$3(DialogInterface dialogInterface, int i) {
+    }
+
+    /* JADX INFO: Access modifiers changed from: package-private */
+    public static /* synthetic */ void lambda$showAdditionalTransportDialog$4(DialogInterface dialogInterface, int i) {
+    }
+
+    @Override // com.noillicedert.bus_unofficial_client.fragments.TransportMapFragment.OnFragmentInteractionListener
+    public void markerClicked(NewStop newStop) {
+    }
+
+    /* JADX INFO: Access modifiers changed from: protected */
+    @Override // androidx.appcompat.app.AppCompatActivity, androidx.fragment.app.FragmentActivity, androidx.core.app.ComponentActivity, android.app.Activity
+    public void onCreate(Bundle bundle) {
+        if (WamSettings.isNightNow(this)) {
+            setTheme(R.style.DarkAppTheme);
+        }
+        super.onCreate(bundle);
+        String forecastCityId = getIntent().getStringExtra("cityId");
+        GlobalDatabaseHelper globalDatabase = new GlobalDatabaseHelper(this);
+        if (forecastCityId == null || forecastCityId.length() == 0
+                || !globalDatabase.isCityInDB(forecastCityId)) {
+            forecastCityId = GlobalDatabaseHelper.getCurrentCityId(this);
+        }
+        this.cityDB = CityDatabaseHelper.getInstance(this, forecastCityId);
+        this.cityConfig = globalDatabase.getCityInfo(forecastCityId);
+        initUI();
+        Toolbar.OnMenuItemClickListener onMenuItemClickListener = getOnMenuItemClickListener();
+        this.mCalendar = GregorianCalendar.getInstance();
+        this.mToolbar.setOnMenuItemClickListener(onMenuItemClickListener);
+        this.transportForMap = new ArrayList<>();
+        int intExtra = getIntent().getIntExtra(" stId", 88);
+        String stringExtra = getIntent().getStringExtra("stType");
+        boolean booleanExtra = getIntent().getBooleanExtra("isFav", false);
+        this.updateIntervalSec = PreferenceStorage.getAutoUpdateInterval(this);
+        if (booleanExtra) {
+            FavoriteStop favoriteStation = this.cityDB.getFavoriteStation(new StopId(intExtra, stringExtra));
+            this.stop = favoriteStation;
+            this.filter = favoriteStation.getFilter();
+        } else {
+            this.stop = this.cityDB.getStation(intExtra, Integer.parseInt(stringExtra));
+            this.filter = null;
+        }
+        this.mToolbarTitle.setText(this.stop.getName());
+        this.mToolbarSubtitle.setText(this.stop.getDescr());
+        WamHeaderA11y.installStopHeader(this);
+        updateTripButton();
+    }
+
+    private Toolbar.OnMenuItemClickListener getOnMenuItemClickListener() {
+        return new Toolbar.OnMenuItemClickListener() { // from class: com.noillicedert.bus_unofficial_client.activities.-$$Lambda$ForecastActivity$QG9B7gYAt-J9dayaob_Xmi4mbNQ
+            @Override // androidx.appcompat.widget.Toolbar.OnMenuItemClickListener
+            public final boolean onMenuItemClick(MenuItem menuItem) {
+                return ForecastActivity.lambda$getOnMenuItemClickListener$0(ForecastActivity.this, menuItem);
+            }
+        };
+    }
+
+    public static /* synthetic */ boolean lambda$getOnMenuItemClickListener$0(ForecastActivity forecastActivity, MenuItem menuItem) {
+        switch (menuItem.getItemId()) {
+            case R.id.action_add_transport /* 2131361806 */:
+                forecastActivity.showAdditionalTransportDialog();
+                break;
+            case R.id.action_autorefresh /* 2131361807 */:
+                boolean z = !menuItem.isChecked();
+                PreferenceStorage.setForecastAutoUpdateEnabled(forecastActivity, z);
+                menuItem.setChecked(z);
+                if (menuItem.isChecked()) {
+                    forecastActivity.refreshData();
+                    break;
+                } else {
+                    forecastActivity.autoUpdateTimer.cancel();
+                    break;
+                }
+            case R.id.action_favorite /* 2131361821 */:
+                if (forecastActivity.cityDB.isFavoriteStop(forecastActivity.stop)) {
+                    forecastActivity.cityDB.deleteFavoriteStop(forecastActivity.stop);
+                    Toast.makeText(forecastActivity, forecastActivity.getString(R.string.fav_stop_deleted, new Object[]{forecastActivity.stop.getName()}), 0).show();
+                    menuItem.setIcon(Storage.getColoredDrawable(forecastActivity, R.drawable.all_staroutlined_24dp, R.color.icons));
+                    menuItem.setTitle(R.string.add_to_fav);
+                    break;
+                } else {
+                    forecastActivity.cityDB.insertFavoriteStop(forecastActivity.stop);
+                    Toast.makeText(forecastActivity, forecastActivity.getString(R.string.fav_stop_added, new Object[]{forecastActivity.stop.getName()}), 0).show();
+                    menuItem.setIcon(Storage.getColoredDrawable(forecastActivity, R.drawable.all_starfilled_24dp, R.color.favorite));
+                    menuItem.setTitle(R.string.delete_from_fav);
+                    break;
+                }
+            case R.id.action_filter /* 2131361822 */:
+                forecastActivity.showFilterDialog();
+                break;
+            case R.id.action_refresh /* 2131361830 */:
+                forecastActivity.wamAnnounceResult = true;
+                forecastActivity.refreshData();
+                break;
+            default:
+                forecastActivity.finish();
+                break;
+        }
+        return false;
+    }
+
+    private void showAdditionalTransportDialog() {
+        final ArrayList<RoutesList> routesTypesAmountInRList = this.cityDB.getRoutesTypesAmountInRList();
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        if (routesTypesAmountInRList.size() > 0) {
+            final MergedRoutesList mergedRoutesListForStop = this.cityDB.getMergedRoutesListForStop(this.stop.getStopId());
+            String[] strArr = new String[routesTypesAmountInRList.size()];
+            final boolean[] zArr = new boolean[routesTypesAmountInRList.size()];
+            for (int i = 0; i < routesTypesAmountInRList.size(); i++) {
+                strArr[i] = routesTypesAmountInRList.get(i).getName();
+                zArr[i] = mergedRoutesListForStop.containsRoutesList(routesTypesAmountInRList.get(i).getId());
+            }
+            builder.setTitle("Выберите список для добавления маршрутов");
+            builder.setMultiChoiceItems(strArr, zArr, new DialogInterface.OnMultiChoiceClickListener() { // from class: com.noillicedert.bus_unofficial_client.activities.-$$Lambda$ForecastActivity$44SvxmfROkg_0l9pBGwAK9BYgMk
+                @Override // android.content.DialogInterface.OnMultiChoiceClickListener
+                public final void onClick(DialogInterface dialogInterface, int i2, boolean z) {
+                    ForecastActivity.lambda$showAdditionalTransportDialog$1(zArr, dialogInterface, i2, z);
+                }
+            });
+            builder.setPositiveButton("ОК", new DialogInterface.OnClickListener() { // from class: com.noillicedert.bus_unofficial_client.activities.-$$Lambda$ForecastActivity$SHT57AHt_TKnzC6k6c72JpymCLc
+                @Override // android.content.DialogInterface.OnClickListener
+                public final void onClick(DialogInterface dialogInterface, int i2) {
+                    ForecastActivity.lambda$showAdditionalTransportDialog$2(ForecastActivity.this, routesTypesAmountInRList, zArr, mergedRoutesListForStop, dialogInterface, i2);
+                }
+            });
+            builder.setNegativeButton("Отмена", new DialogInterface.OnClickListener() { // from class: com.noillicedert.bus_unofficial_client.activities.-$$Lambda$ForecastActivity$BxLPtAQupEbWtBP9FYGIJBMx3GM
+                @Override // android.content.DialogInterface.OnClickListener
+                public final void onClick(DialogInterface dialogInterface, int i2) {
+                    ForecastActivity.lambda$showAdditionalTransportDialog$3(dialogInterface, i2);
+                }
+            });
+        } else {
+            builder.setTitle("Списки маршрутов не найдены");
+            builder.setMessage("Для отображения на карте дополнительного транспорта необходимо создать список маршрутов.");
+            builder.setPositiveButton("ОК", new DialogInterface.OnClickListener() { // from class: com.noillicedert.bus_unofficial_client.activities.-$$Lambda$ForecastActivity$OR_LTU4xh-esDLPtxCczac4aI2I
+                @Override // android.content.DialogInterface.OnClickListener
+                public final void onClick(DialogInterface dialogInterface, int i2) {
+                    ForecastActivity.lambda$showAdditionalTransportDialog$4(dialogInterface, i2);
+                }
+            });
+        }
+        builder.create().show();
+    }
+
+    /* JADX INFO: Access modifiers changed from: package-private */
+    public static /* synthetic */ void lambda$showAdditionalTransportDialog$1(boolean[] zArr, DialogInterface dialogInterface, int i, boolean z) {
+        zArr[i] = z;
+    }
+
+    public static /* synthetic */ void lambda$showAdditionalTransportDialog$2(ForecastActivity forecastActivity, ArrayList arrayList, boolean[] zArr, MergedRoutesList mergedRoutesList, DialogInterface dialogInterface, int i) {
+        for (int i2 = 0; i2 < arrayList.size(); i2++) {
+            RoutesList routesList = (RoutesList) arrayList.get(i2);
+            if (zArr[i2] && !mergedRoutesList.containsRoutesList(routesList.getId())) {
+                forecastActivity.cityDB.bindRoutesListToFavoriteStop(forecastActivity.stop.getStopId(), routesList.getId());
+            } else if (!zArr[i2] && mergedRoutesList.containsRoutesList(routesList.getId())) {
+                forecastActivity.cityDB.unbindRoutesListFromFavoriteStop(forecastActivity.stop.getStopId(), routesList.getId());
+            }
+        }
+        Toast.makeText(forecastActivity, "Добавленные маршруты появятся на карте после получения следующего прогноза.", 1).show();
+    }
+
+    private void showFilterDialog() {
+        final ArrayList<RoutesList> routesTypesAmountInRList = this.cityDB.getRoutesTypesAmountInRList();
+        String[] strArr = new String[routesTypesAmountInRList.size() + 1];
+        int i = 0;
+        strArr[0] = "Без фильтрации";
+        while (i < routesTypesAmountInRList.size()) {
+            int i2 = i + 1;
+            strArr[i2] = routesTypesAmountInRList.get(i).getName();
+            i = i2;
+        }
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle("Выберите фильтр");
+        builder.setItems(strArr, new DialogInterface.OnClickListener() { // from class: com.noillicedert.bus_unofficial_client.activities.-$$Lambda$ForecastActivity$NUUjZz5y5rFRVKmG6ILomwxrzb4
+            @Override // android.content.DialogInterface.OnClickListener
+            public final void onClick(DialogInterface dialogInterface, int i3) {
+                ForecastActivity.lambda$showFilterDialog$5(ForecastActivity.this, routesTypesAmountInRList, dialogInterface, i3);
+            }
+        });
+        builder.create().show();
+    }
+
+    public static /* synthetic */ void lambda$showFilterDialog$5(ForecastActivity forecastActivity, ArrayList arrayList, DialogInterface dialogInterface, int i) {
+        long j;
+        int i2 = i - 1;
+        if (i2 >= 0) {
+            j = ((RoutesList) arrayList.get(i2)).getId();
+            forecastActivity.filter = forecastActivity.cityDB.getRoutesList(j);
+        } else {
+            j = -1;
+            forecastActivity.filter = null;
+        }
+        forecastActivity.cityDB.bindFilterToFavoriteStop(forecastActivity.stop.getStopId(), j);
+        if (forecastActivity.filter != null) {
+            Toast.makeText(forecastActivity, "Фильтр " + forecastActivity.filter.getName() + " будет применён при следующем получении прогноза", 1).show();
+            return;
+        }
+        Toast.makeText(forecastActivity, "Следующий полученный прогноз будет отображён без фильтрации", 1).show();
+    }
+
+    private void initUI() {
+        setContentView(R.layout.activity_forecast);
+        this.mToolbar = (Toolbar) findViewById(R.id.toolbarF);
+        this.mToolbarTitle = (TextView) this.mToolbar.findViewById(R.id.forecast_toolbar_title);
+        this.mToolbarSubtitle = (TextView) this.mToolbar.findViewById(R.id.forecast_toolbar_subtitle);
+        this.mLastUpdate = (TextView) findViewById(R.id.update_time);
+        this.mNoTransport = (TextView) findViewById(R.id.no_transport);
+        this.tripStatus = (TextView) findViewById(R.id.trip_start_status);
+        this.tripButton = (Button) findViewById(R.id.trip_start_button);
+        if (this.tripButton != null) {
+            this.tripButton.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    onTripButtonClicked();
+                }
+            });
+        }
+        setSupportActionBar(this.mToolbar);
+        ActionBar supportActionBar = getSupportActionBar();
+        if (supportActionBar != null) {
+            supportActionBar.setDisplayHomeAsUpEnabled(true);
+        }
+        initializeTabs();
+        this.mSwipeLayout = (SwipeRefreshLayout) findViewById(R.id.swipe_refresh);
+        this.mSwipeLayout.setColorSchemeResources(R.color.primary, R.color.accent);
+        this.mSwipeLayout.setOnRefreshListener(new SwipeRefreshLayout.OnRefreshListener() { // from class: com.noillicedert.bus_unofficial_client.activities.-$$Lambda$HXiRpccLZ2ZQNM5F_0nNnlzGMMw
+            @Override // androidx.swiperefreshlayout.widget.SwipeRefreshLayout.OnRefreshListener
+            public final void onRefresh() {
+                ForecastActivity forecastActivity = ForecastActivity.this;
+                forecastActivity.wamAnnounceResult = true;
+                forecastActivity.refreshData();
+            }
+        });
+        this.mBottomSheetBehavior = BottomSheetBehavior.from((RelativeLayout) findViewById(R.id.bottom_sheet));
+        this.mBottomSheetBehavior.setState(5);
+        this.mBottomSheetBehavior.setBottomSheetCallback(new BottomSheetBehavior.BottomSheetCallback() { // from class: com.noillicedert.bus_unofficial_client.activities.ForecastActivity.1
+            @Override // com.google.android.material.bottomsheet.BottomSheetBehavior.BottomSheetCallback
+            public void onSlide(View view, float f) {
+            }
+
+            @Override // com.google.android.material.bottomsheet.BottomSheetBehavior.BottomSheetCallback
+            public void onStateChanged(View view, int i) {
+                if (i == 5) {
+                    ForecastActivity.this.mapFragment.clearRoutesCoordinates();
+                    ForecastActivity.this.getSupportActionBar().setHomeAsUpIndicator(0);
+                }
+                if (i == 3 || i == 4) {
+                    ForecastActivity.this.getSupportActionBar().setHomeAsUpIndicator(Storage.getColoredDrawable(ForecastActivity.this, R.drawable.all_close_24dp, R.color.icons));
+                }
+            }
+        });
+        this.rName = (TextView) findViewById(R.id.route_name);
+        this.rStop = (TextView) findViewById(R.id.route_stop);
+        this.rTime = (TextView) findViewById(R.id.route_time);
+        this.rGos = (TextView) findViewById(R.id.route_gos);
+        ((FloatingActionButton) findViewById(R.id.fh_fab_zoom_in)).setOnClickListener(new View.OnClickListener() { // from class: com.noillicedert.bus_unofficial_client.activities.-$$Lambda$ForecastActivity$M7hNA-FodYWs0C655byWWqQPmn4
+            @Override // android.view.View.OnClickListener
+            public final void onClick(View view) {
+                ForecastActivity.lambda$initUI$6(ForecastActivity.this, view);
+            }
+        });
+        ((FloatingActionButton) findViewById(R.id.fh_fab_zoom_out)).setOnClickListener(new View.OnClickListener() { // from class: com.noillicedert.bus_unofficial_client.activities.-$$Lambda$ForecastActivity$SPYfFl63b2_pVdtru3ScmCPfEPk
+            @Override // android.view.View.OnClickListener
+            public final void onClick(View view) {
+                ForecastActivity.lambda$initUI$7(ForecastActivity.this, view);
+            }
+        });
+    }
+
+    public static /* synthetic */ void lambda$initUI$6(ForecastActivity forecastActivity, View view) {
+        if (forecastActivity.mapFragment != null) {
+            forecastActivity.mapFragment.zoomIn();
+        }
+    }
+
+    public static /* synthetic */ void lambda$initUI$7(ForecastActivity forecastActivity, View view) {
+        if (forecastActivity.mapFragment != null) {
+            forecastActivity.mapFragment.zoomOut();
+        }
+    }
+
+    @Override // android.app.Activity
+    public boolean onCreateOptionsMenu(Menu menu) {
+        getMenuInflater().inflate(R.menu.forecast, menu);
+        MenuItem findItem = menu.findItem(R.id.action_favorite);
+        if (this.tabs != null && this.tabs.getCurrentTabTag().equals("map")) {
+            menu.removeItem(findItem.getItemId());
+            menu.removeItem(R.id.action_filter);
+        } else if (this.cityDB.isFavoriteStop(this.stop)) {
+            findItem.setIcon(Storage.getColoredDrawable(this, R.drawable.all_starfilled_24dp, R.color.favorite));
+            findItem.setTitle(R.string.delete_from_fav);
+        }
+        getMenuInflater().inflate(R.menu.auto_refresh_item, menu);
+        menu.findItem(R.id.action_autorefresh).setChecked(PreferenceStorage.isForecastAutoUpdateEnabled(this));
+        MenuTintUtils.tintAllIcons(menu);
+        return super.onCreateOptionsMenu(menu);
+    }
+
+    @Override // android.app.Activity
+    public void finish() {
+        setResult(-1);
+        super.finish();
+    }
+
+    @Override // android.app.Activity
+    public boolean onOptionsItemSelected(MenuItem menuItem) {
+        if (this.mBottomSheetBehavior.getState() == 5) {
+            finish();
+        } else {
+            this.mBottomSheetBehavior.setState(5);
+        }
+        return super.onOptionsItemSelected(menuItem);
+    }
+
+    @Override // androidx.fragment.app.FragmentActivity, android.app.Activity
+    public void onBackPressed() {
+        if (this.mBottomSheetBehavior.getState() != 5) {
+            this.mBottomSheetBehavior.setState(5);
+        } else {
+            super.onBackPressed();
+        }
+    }
+
+    public void refreshData() {
+        if (!this.mSwipeLayout.isRefreshing()) {
+            this.mSwipeLayout.setRefreshing(true);
+        }
+        if (PreferenceStorage.isForecastAutoUpdateEnabled(this)) {
+            createRepeatingAsyncTask();
+            return;
+        }
+        if (this.getVehiclesTask != null) {
+            this.getVehiclesTask.cancel(true);
+        }
+        this.getVehiclesTask = new GetVehicles();
+        GetVehicles getVehicles = this.getVehiclesTask;
+        getVehicles.execute(this.stop.getId() + "");
+    }
+
+    private void createRepeatingAsyncTask() {
+        if (this.autoUpdateTimer != null) {
+            this.autoUpdateTimer.cancel();
+        }
+        this.autoUpdateTimer = new Timer();
+        TimerTask createAutoUpdatingTask = createAutoUpdatingTask();
+        Timer timer = this.autoUpdateTimer;
+        int autoUpdateInterval = PreferenceStorage.getAutoUpdateInterval(this);
+        this.updateIntervalSec = autoUpdateInterval;
+        if (autoUpdateInterval > 0) {
+            autoUpdateInterval = 15;
+        }
+        timer.scheduleAtFixedRate(createAutoUpdatingTask, 0L, autoUpdateInterval * 1000);
+    }
+
+    /* JADX INFO: Access modifiers changed from: package-private */
+    /* renamed from: com.noillicedert.bus_unofficial_client.activities.ForecastActivity$2  reason: invalid class name */
+    /* loaded from: classes.dex */
+    public class AnonymousClass2 extends TimerTask {
+        final /* synthetic */ Handler val$handler;
+
+        AnonymousClass2(Handler handler) {
+            this.val$handler = handler;
+        }
+
+        @Override // java.util.TimerTask, java.lang.Runnable
+        public void run() {
+            if (PreferenceStorage.isForecastAutoUpdateEnabled(ForecastActivity.this)) {
+                this.val$handler.post(new Runnable() { // from class: com.noillicedert.bus_unofficial_client.activities.-$$Lambda$ForecastActivity$2$bMQJ1xipkn13yLcLc3USHZSl7us
+                    @Override // java.lang.Runnable
+                    public final void run() {
+                        ForecastActivity.AnonymousClass2.this.lambda$run$0();
+                    }
+                });
+            }
+        }
+
+        public /* synthetic */ void lambda$run$0() {
+            try {
+                if (ForecastActivity.this.getVehiclesTask != null) {
+                    return;
+                }
+                ForecastActivity.this.getVehiclesTask = new GetVehicles();
+                GetVehicles getVehicles = ForecastActivity.this.getVehiclesTask;
+                getVehicles.execute(ForecastActivity.this.stop.getId() + "");
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+    }
+
+    private TimerTask createAutoUpdatingTask() {
+        return new AnonymousClass2(new Handler());
+    }
+
+    /* JADX INFO: Access modifiers changed from: protected */
+    @Override // androidx.fragment.app.FragmentActivity, android.app.Activity
+    public void onResume() {
+        super.onResume();
+        refreshData();
+        tripHandler.removeCallbacks(tripPoll);
+        tripHandler.post(tripPoll);
+    }
+
+    /* JADX INFO: Access modifiers changed from: protected */
+    @Override // androidx.fragment.app.FragmentActivity, android.app.Activity
+    public void onPause() {
+        super.onPause();
+        tripHandler.removeCallbacks(tripPoll);
+        if (this.autoUpdateTimer != null) {
+            this.autoUpdateTimer.cancel();
+        }
+        GetVehicles getVehicles = this.getVehiclesTask;
+        if (getVehicles != null) {
+            getVehicles.cancel(true);
+            this.getVehiclesTask = null;
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Большая кнопка «Начать поездку» внизу прогноза остановки
+    // ------------------------------------------------------------------
+
+    private void onTripButtonClicked() {
+        if (TripService.isRunning()) {
+            sendTripAction(TripService.ACTION_STOP);
+            return;
+        }
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+                != PackageManager.PERMISSION_GRANTED) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION)
+                    == PackageManager.PERMISSION_GRANTED) {
+                showTripApproximateDialog();
+                return;
+            }
+            ActivityCompat.requestPermissions(this,
+                    new String[]{Manifest.permission.ACCESS_FINE_LOCATION}, REQUEST_TRIP_LOCATION);
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= 33 && !tripNotificationAsked
+                && ContextCompat.checkSelfPermission(this, "android.permission.POST_NOTIFICATIONS")
+                != PackageManager.PERMISSION_GRANTED) {
+            tripNotificationAsked = true;
+            ActivityCompat.requestPermissions(this,
+                    new String[]{"android.permission.POST_NOTIFICATIONS"}, REQUEST_TRIP_NOTIFICATIONS);
+            return;
+        }
+        launchTripService();
+    }
+
+    private void launchTripService() {
+        try {
+            Intent intent = new Intent(this, TripService.class);
+            intent.setAction(TripService.ACTION_START);
+            ContextCompat.startForegroundService(this, intent);
+            Toast.makeText(this, "Объявление остановок включено. Экран можно погасить.",
+                    Toast.LENGTH_SHORT).show();
+            tripHandler.removeCallbacks(tripPoll);
+            tripHandler.postDelayed(tripPoll, 500L);
+        } catch (Throwable error) {
+            Toast.makeText(this, "Не удалось запустить объявления остановок: "
+                    + error.getClass().getSimpleName(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void sendTripAction(String action) {
+        try {
+            Intent intent = new Intent(this, TripService.class);
+            intent.setAction(action);
+            startService(intent);
+            Toast.makeText(this, "Объявление остановок выключено", Toast.LENGTH_SHORT).show();
+            tripHandler.removeCallbacks(tripPoll);
+            tripHandler.postDelayed(tripPoll, 400L);
+        } catch (Throwable error) {
+            Toast.makeText(this, "Не удалось остановить объявления: "
+                    + error.getClass().getSimpleName(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /** Обновляет подпись кнопки и строку состояния над ней. */
+    private void updateTripButton() {
+        if (this.tripButton == null) {
+            return;
+        }
+        boolean running = TripService.isRunning();
+        String label = getString(running ? R.string.trip_stop : R.string.trip_start);
+        if (!label.contentEquals(this.tripButton.getText())) {
+            this.tripButton.setText(label);
+        }
+        if (this.tripStatus == null) {
+            return;
+        }
+        if (running) {
+            String tripState = TripService.statusText(TripService.snapshot().status);
+            String text = "Объявление остановок включено";
+            if (tripState != null && tripState.length() > 0 && !"В пути".equals(tripState)) {
+                text = text + " · " + tripState;
+            }
+            if (!text.contentEquals(this.tripStatus.getText())) {
+                this.tripStatus.setText(text);
+            }
+            this.tripStatus.setVisibility(View.VISIBLE);
+        } else {
+            this.tripStatus.setVisibility(View.GONE);
+        }
+    }
+
+    private void showTripLocationDialog() {
+        new AlertDialog.Builder(this)
+                .setTitle("Нужен доступ к геолокации")
+                .setMessage("Без геолокации приложение не знает, где вы находитесь, "
+                        + "и не может объявлять остановки. Разрешите доступ в настройках приложения.")
+                .setPositiveButton("Открыть настройки", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        openAppSettings();
+                    }
+                })
+                .setNegativeButton("Отмена", null)
+                .show();
+    }
+
+    private void showTripApproximateDialog() {
+        new AlertDialog.Builder(this)
+                .setTitle("Нужен точный доступ")
+                .setMessage("Остановки объявляются за 250 метров, поэтому нужен точный доступ "
+                        + "к геолокации, а не приблизительный. Разрешите «Точно» в настройках приложения.")
+                .setPositiveButton("Открыть настройки", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        openAppSettings();
+                    }
+                })
+                .setNegativeButton("Отмена", null)
+                .show();
+    }
+
+    private void openAppSettings() {
+        try {
+            Intent intent = new Intent("android.settings.APPLICATION_DETAILS_SETTINGS",
+                    Uri.parse("package:" + getPackageName()));
+            intent.addCategory("android.intent.category.DEFAULT");
+            intent.setFlags(268435456);
+            startActivity(intent);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void initializeTabs() {
+        this.tabs = (TabHost) findViewById(R.id.TabHost02);
+        this.tabs.setup();
+        TabHost.TabSpec newTabSpec = this.tabs.newTabSpec("list");
+        newTabSpec.setIndicator("Список");
+        this.mRecyclerView = (RecyclerView) findViewById(R.id.forecast_list);
+        this.mRecyclerView.setHasFixedSize(true);
+        this.mRecyclerView.setLayoutManager(new LinearLayoutManager(this));
+        this.mRecyclerView.addItemDecoration(new DividerItemDecoration(this, 1));
+        DefaultItemAnimator itemAnimator = new DefaultItemAnimator();
+        itemAnimator.setSupportsChangeAnimations(false);
+        this.mRecyclerView.setItemAnimator(itemAnimator);
+        newTabSpec.setContent(R.id.first_tab);
+        TabHost.TabSpec newTabSpec2 = this.tabs.newTabSpec("map");
+        this.tabs.setOnTabChangedListener(new TabHost.OnTabChangeListener() { // from class: com.noillicedert.bus_unofficial_client.activities.-$$Lambda$ForecastActivity$1NcZvIeYwSyBU0WWFmAJHX_bZM0
+            @Override // android.widget.TabHost.OnTabChangeListener
+            public final void onTabChanged(String str) {
+                ForecastActivity.lambda$initializeTabs$9(ForecastActivity.this, str);
+            }
+        });
+        newTabSpec2.setIndicator("Карта");
+        newTabSpec2.setContent(R.id.map_tab);
+        ((FrameLayout) findViewById(R.id.layout_for_map)).removeAllViews();
+        this.tabs.addTab(newTabSpec);
+        this.tabs.addTab(newTabSpec2);
+        this.tabs.setCurrentTabByTag("list");
+    }
+
+    public static /* synthetic */ void lambda$initializeTabs$9(final ForecastActivity forecastActivity, String str) {
+        forecastActivity.invalidateOptionsMenu();
+        if (str.equals("map")) {
+            if (0 != 0) {
+                new AlertDialog.Builder(forecastActivity).setMessage("Для отображения карты необходим доступ к накопителю.").setPositiveButton("Ок", new DialogInterface.OnClickListener() { // from class: com.noillicedert.bus_unofficial_client.activities.-$$Lambda$ForecastActivity$MZLQ8rzBrXZE8KAga1qo1GIDT0M
+                    @Override // android.content.DialogInterface.OnClickListener
+                    public final void onClick(DialogInterface dialogInterface, int i) {
+                        ActivityCompat.requestPermissions(forecastActivity, new String[]{"android.permission.WRITE_EXTERNAL_STORAGE"}, 123);
+                    }
+                }).show();
+            } else if (forecastActivity.mapFragment != null) {
+                forecastActivity.mBottomSheetBehavior.setState(5);
+                forecastActivity.mapFragment.setStopPosition(forecastActivity.stop.getCoord());
+                WamMapA11y.installStopMap(forecastActivity);
+            } else {
+                forecastActivity.mapFragment = new TransportMapFragment();
+                FragmentTransaction beginTransaction = forecastActivity.getSupportFragmentManager().beginTransaction();
+                beginTransaction.replace(R.id.layout_for_map, forecastActivity.mapFragment);
+                beginTransaction.setTransition(4097);
+                beginTransaction.commitNowAllowingStateLoss();
+                forecastActivity.mapFragment.setVehicles(forecastActivity.transportForMap);
+                forecastActivity.mapFragment.setCenter(forecastActivity.stop.getCoord());
+                forecastActivity.mapFragment.setStopPosition(forecastActivity.stop.getCoord());
+                WamMapA11y.installStopMap(forecastActivity);
+            }
+        } else if (!str.equals("list") || forecastActivity.mBottomSheetBehavior == null) {
+        } else {
+            forecastActivity.mBottomSheetBehavior.setState(5);
+        }
+    }
+
+    @Override // androidx.fragment.app.FragmentActivity, android.app.Activity, androidx.core.app.ActivityCompat.OnRequestPermissionsResultCallback
+    public void onRequestPermissionsResult(int i, String[] strArr, int[] iArr) {
+        if (i == REQUEST_TRIP_LOCATION) {
+            if (iArr.length > 0 && iArr[0] == PackageManager.PERMISSION_GRANTED) {
+                onTripButtonClicked();
+            } else {
+                showTripLocationDialog();
+            }
+            return;
+        }
+        if (i == REQUEST_TRIP_NOTIFICATIONS) {
+            onTripButtonClicked();
+            return;
+        }
+        if (i == 123) {
+            if (iArr[0] != 0) {
+                Toast.makeText(this, "Нет доступа к накопителю", 0).show();
+                this.tabs.setCurrentTab(0);
+                return;
+            }
+            this.tabs.setCurrentTab(0);
+            this.tabs.setCurrentTab(1);
+            return;
+        }
+        super.onRequestPermissionsResult(i, strArr, iArr);
+    }
+
+    @Override // com.noillicedert.bus_unofficial_client.fragments.TransportMapFragment.OnFragmentInteractionListener
+    public void markerClicked(TransportMarkerInfo transportMarkerInfo, Transport transport, NewRoute newRoute) {
+        this.rName.setText(Storage.getRouteLongName(this, newRoute));
+        if (transport.stop != null) {
+            this.rStop.setText(transport.stop);
+            TextView textView = this.rTime;
+            textView.setText(transport.getTime() + " мин.");
+        } else {
+            this.rStop.setText("Время прибытия неизвестно");
+            this.rTime.setText("");
+        }
+        this.rGos.setText(transport.gosNum);
+        this.mBottomSheetBehavior.setState(4);
+        this.mapFragment.drawRoutesCoordinates(newRoute);
+        WamVehicleCardA11y.update(this);
+    }
+
+    public static void startActivity(Context context, StopId stopId) {
+        Intent intent = new Intent(context, ForecastActivity.class);
+        intent.putExtra(" stId", stopId.getId());
+        intent.putExtra("stType", stopId.getType());
+        context.startActivity(intent);
+    }
+
+    public static void startActivityForResult(Activity activity, StopId stopId, int i) {
+        startActivityForResult(activity, stopId, i, null);
+    }
+
+    public static void startActivityForResult(Activity activity, StopId stopId, int i, String cityId) {
+        Intent intent = new Intent(activity, ForecastActivity.class);
+        intent.putExtra(" stId", stopId.getId());
+        intent.putExtra("stType", stopId.getType());
+        if (cityId != null && cityId.length() > 0) {
+            intent.putExtra("cityId", cityId);
+        }
+        activity.startActivityForResult(intent, i);
+    }
+
+    public static void startFavoriteStop(Context context, StopId stopId, boolean z) {
+        Intent intent = new Intent(context, ForecastActivity.class);
+        intent.putExtra("isFav", z);
+        intent.putExtra(" stId", stopId.getId());
+        intent.putExtra("stType", stopId.getType());
+        context.startActivity(intent);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    /* loaded from: classes.dex */
+    public class GetVehicles extends AsyncTask<String, Void, ArrayList<ArrayList<Transport>>> {
+        private int count;
+        private boolean loadFailed;
+        private boolean noInternet;
+
+        private GetVehicles() {
+        }
+
+        /* JADX INFO: Access modifiers changed from: protected */
+        @Override // android.os.AsyncTask
+        public ArrayList<ArrayList<Transport>> doInBackground(String... strArr) {
+            NewStop newStop;
+            TreeMap treeMap = new TreeMap();
+            try {
+                String response = HtmlHelper.getResponse(new URL(ForecastActivity.this.cityConfig.getStationForecastUrl(ForecastActivity.this.stop.getStopId())));
+                ForecastActivity.this.mCalendar = GregorianCalendar.getInstance();
+                HashSet hashSet = new HashSet();
+                JSONArray jSONArray = new JSONArray(response);
+                HashMap hashMap = new HashMap();
+                for (int i = 0; i < jSONArray.length(); i++) {
+                    JSONObject jSONObject = jSONArray.getJSONObject(i);
+                    int i2 = jSONObject.getInt("arrt");
+                    String string = jSONObject.getString("lastst");
+                    int i3 = jSONObject.getInt("rid");
+                    hashSet.add(Integer.valueOf(i3));
+                    String string2 = jSONObject.getString("vehid");
+                    String string3 = jSONObject.getString("rtype");
+                    Transport transport = new Transport(i2, ForecastActivity.this.cityDB.getRoute(i3, string3), string2, string, Storage.getTransportColor(ForecastActivity.this, string3));
+                    transport.addDirection(jSONObject.optString("where", ""));
+                    if (i2 <= 30 && (newStop = ForecastActivity.this.stop) != null) {
+                        transport.stop = newStop.getName();
+                    }
+                    hashMap.put(string2, transport);
+                }
+                Iterator<NewRoute> it = ForecastActivity.this.cityDB.getMergedRoutesListForStop(ForecastActivity.this.stop.getStopId()).getRoutes().iterator();
+                while (it.hasNext()) {
+                    hashSet.add(Integer.valueOf(it.next().getId()));
+                }
+                ArrayList arrayList = new ArrayList();
+                if (hashSet.size() > 0) {
+                    StringBuilder sb = new StringBuilder();
+                    Iterator it2 = hashSet.iterator();
+                    while (it2.hasNext()) {
+                        sb.append((Integer) it2.next());
+                        sb.append('-');
+                        sb.append(ForecastActivity.this.stop.getStopId().getType());
+                        sb.append(',');
+                    }
+                    JSONObject jSONObject2 = new JSONObject(HtmlHelper.getResponse(new URL(ForecastActivity.this.cityConfig.getVehicleMarkersUrl(sb.substring(0, sb.length() - 1)))));
+                    if (jSONObject2.has("anims")) {
+                        JSONArray jSONArray2 = jSONObject2.getJSONArray("anims");
+                        for (int i4 = 0; i4 < jSONArray2.length(); i4++) {
+                            JSONObject jSONObject3 = jSONArray2.getJSONObject(i4);
+                            String string4 = jSONObject3.getString("id");
+                            int i5 = jSONObject3.getInt("lon");
+                            int i6 = jSONObject3.getInt("lat");
+                            int i7 = jSONObject3.getInt("rid");
+                            String string5 = jSONObject3.getString("gos_num");
+                            String string6 = jSONObject3.getString("rtype");
+                            int i8 = jSONObject3.getInt("dir");
+                            if (hashMap.containsKey(string4)) {
+                                Transport transport2 = (Transport) hashMap.get(string4);
+                                transport2.addGosNum(string5);
+                                transport2.addCoords(i5, i6);
+                                transport2.addDirectory(i8);
+                                arrayList.add(transport2);
+                            } else {
+                                Transport transport3 = new Transport(ForecastActivity.this.cityDB.getRoute(i7, string6), i5, i6, string5);
+                                transport3.vehicleId = string4;
+                                transport3.addDirectory(i8);
+                                arrayList.add(transport3);
+                            }
+                        }
+                    }
+                }
+                ArrayList arrayList2 = new ArrayList(hashMap.values());
+                Collections.sort(arrayList2, new Comparator() { // from class: com.noillicedert.bus_unofficial_client.activities.-$$Lambda$ForecastActivity$GetVehicles$skVa7uCN2ftwI7IDaXalwRgzF3o
+                    @Override // java.util.Comparator
+                    public final int compare(Object obj, Object obj2) {
+                        int compare;
+                        compare = Integer.compare(((Transport) obj).getTime(), ((Transport) obj2).getTime());
+                        return compare;
+                    }
+                });
+                Iterator it3 = arrayList2.iterator();
+                while (it3.hasNext()) {
+                    Transport transport4 = (Transport) it3.next();
+                    if (treeMap.containsKey(transport4.getUniqStr())) {
+                        ((ArrayList) treeMap.get(transport4.getUniqStr())).add(transport4);
+                    } else {
+                        ArrayList arrayList3 = new ArrayList();
+                        arrayList3.add(transport4);
+                        treeMap.put(transport4.getUniqStr(), arrayList3);
+                    }
+                }
+                ForecastActivity.this.transportForMap = arrayList;
+            } catch (UnknownHostException unused) {
+                this.noInternet = true;
+            } catch (Exception e) {
+                e.printStackTrace();
+                this.loadFailed = true;
+            }
+            TreeSet treeSet = new TreeSet(new ListComparator(treeMap));
+            treeSet.addAll(treeMap.values());
+            return new ArrayList<>(treeSet);
+        }
+
+        /* JADX INFO: Access modifiers changed from: protected */
+        @Override // android.os.AsyncTask
+        public void onPostExecute(ArrayList<ArrayList<Transport>> arrayList) {
+            ArrayList arrayList2 = null;
+            this.count = arrayList.size();
+            if (ForecastActivity.this.progressIsShow) {
+                ForecastActivity.this.progressIsShow = false;
+            }
+            if (ForecastActivity.this.mSwipeLayout.isRefreshing()) {
+                ForecastActivity.this.mSwipeLayout.setRefreshing(false);
+            }
+            if (this.noInternet) {
+                Toast.makeText(ForecastActivity.this, "Отсутствует подключение к интернету", 1).show();
+            } else if (this.loadFailed) {
+                ForecastActivity.this.mNoTransport.setVisibility(0);
+                ForecastActivity.this.mNoTransport.setText("Не удалось загрузить прогноз. Потяните список вниз, чтобы повторить.");
+            } else if (arrayList.size() == 0) {
+                ForecastActivity.this.mNoTransport.setVisibility(0);
+                ForecastActivity.this.mNoTransport.setText(ForecastActivity.this.getString(R.string.no_transport_message, new Object[]{ForecastActivity.this.cityConfig.getUrl()}));
+            } else {
+                ForecastActivity.this.mNoTransport.setVisibility(8);
+            }
+            if (ForecastActivity.this.mAdapter == null) {
+                ForecastActivity.this.mAdapter = new ForecastListAdapter(arrayList, new ForecastListAdapter.ViewHolder.RecyclerItemClicks() { // from class: com.noillicedert.bus_unofficial_client.activities.-$$Lambda$ForecastActivity$GetVehicles$_3Tj7JvDzdTGu1PlobLfNi5m1QY
+                    @Override // com.noillicedert.bus_unofficial_client.recycler.ForecastListAdapter.ViewHolder.RecyclerItemClicks
+                    public final void onItemClick(NewRoute newRoute) {
+                        ForecastActivity.GetVehicles.this.lambda$onPostExecute$1(newRoute);
+                    }
+                }, ForecastActivity.this, WamSettings.isNightNow(ForecastActivity.this));
+                ForecastActivity.this.mRecyclerView.setAdapter(ForecastActivity.this.mAdapter);
+            } else {
+                Parcelable onSaveInstanceState = ForecastActivity.this.mRecyclerView.getLayoutManager().onSaveInstanceState();
+                ForecastListAdapter forecastListAdapter = ForecastActivity.this.mAdapter;
+                arrayList2 = forecastListAdapter.getDataset();
+                WamA11yFocus.Focus focused = WamA11yFocus.capture(ForecastActivity.this.mRecyclerView);
+                forecastListAdapter.updateData(arrayList);
+                ForecastActivity.this.mRecyclerView.getLayoutManager().onRestoreInstanceState(onSaveInstanceState);
+                WamA11yFocus.restore(ForecastActivity.this.mRecyclerView, focused);
+            }
+            WamEta.announceArrivals(ForecastActivity.this.mSwipeLayout, arrayList2, arrayList);
+            ForecastActivity.this.mLastUpdate.setText(ForecastActivity.this.getString(R.string.last_update, new Object[]{new SimpleDateFormat("HH:mm:ss", Locale.US).format(ForecastActivity.this.mCalendar.getTime())}));
+            ForecastActivity forecastActivity = ForecastActivity.this;
+            if (forecastActivity.wamAnnounceResult) {
+                forecastActivity.wamAnnounceResult = false;
+                if (!this.noInternet) {
+                    StringBuilder sb = new StringBuilder();
+                    if (this.loadFailed) {
+                        sb.append("Не удалось загрузить прогноз");
+                    } else if (this.count == 0) {
+                        sb.append("Транспорта нет");
+                    } else {
+                        sb.append("Обновлено, маршрутов: ");
+                        sb.append(this.count);
+                    }
+                    ForecastActivity.this.mSwipeLayout.announceForAccessibility(sb.toString());
+                }
+            }
+            if (ForecastActivity.this.mapFragment != null) {
+                ForecastActivity.this.mapFragment.clearRoutesCoordinates();
+                ForecastActivity.this.mapFragment.clearVehicles();
+                ForecastActivity.this.mapFragment.setVehicles(ForecastActivity.this.transportForMap);
+                ForecastActivity.this.mBottomSheetBehavior.setState(5);
+                ForecastActivity.this.mapFragment.setStopPosition(ForecastActivity.this.stop.getCoord());
+            }
+            ForecastActivity.this.getVehiclesTask = null;
+        }
+
+        public /* synthetic */ void lambda$onPostExecute$1(NewRoute newRoute) {
+            if (newRoute.getNum().equals("Неизвестный")) {
+                Intent intent = new Intent(ForecastActivity.this, UnknownRouteActivity.class);
+                intent.putExtra("routeId", newRoute.getId());
+                intent.putExtra("routeType", newRoute.getIntType());
+                ForecastActivity.this.startActivity(intent);
+                return;
+            }
+            TransportLocationActivity.start(ForecastActivity.this, newRoute.getRouteId(), true);
+        }
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    /* loaded from: classes.dex */
+    public class ListComparator implements Comparator<ArrayList<Transport>> {
+        TreeMap<String, ArrayList<Transport>> base;
+
+        ListComparator(TreeMap<String, ArrayList<Transport>> treeMap) {
+            this.base = treeMap;
+        }
+
+        @Override // java.util.Comparator
+        public int compare(ArrayList<Transport> arrayList, ArrayList<Transport> arrayList2) {
+            if (ForecastActivity.this.filter != null) {
+                boolean isFilterContainsRoute = isFilterContainsRoute(ForecastActivity.this.filter, arrayList);
+                boolean isFilterContainsRoute2 = isFilterContainsRoute(ForecastActivity.this.filter, arrayList2);
+                if (isFilterContainsRoute && isFilterContainsRoute2) {
+                    return compareTime(arrayList, arrayList2);
+                }
+                if (isFilterContainsRoute) {
+                    return -1;
+                }
+                if (isFilterContainsRoute2) {
+                    return 1;
+                }
+                return compareTime(arrayList, arrayList2);
+            }
+            return compareTime(arrayList, arrayList2);
+        }
+
+        private int compareTime(ArrayList<Transport> arrayList, ArrayList<Transport> arrayList2) {
+            int time = arrayList.get(0).getTime();
+            int time2 = arrayList2.get(0).getTime();
+            if (time == time2) {
+                time--;
+            }
+            return Integer.compare(time, time2);
+        }
+
+        private boolean isFilterContainsRoute(RoutesList routesList, ArrayList<Transport> arrayList) {
+            Transport transport = arrayList.get(0);
+            Iterator<NewRoute> it = routesList.iterator();
+            while (it.hasNext()) {
+                NewRoute next = it.next();
+                if (next.getNum().equals(transport.route.getNum()) && next.getType().equals(transport.route.getType())) {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+}

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu
+  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item android:icon="@drawable/all_staroutlined_24dp" android:id="@id/action_favorite" android:title="@string/add_to_fav" app:showAsAction="ifRoom" />
+    <item android:icon="@drawable/all_refresh_24dp" android:id="@id/action_refresh" android:title="@string/action_refresh" app:showAsAction="ifRoom|withText" />
+    <item android:icon="@drawable/all_filter_24dp" android:id="@id/action_filter" android:title="@string/action_filter" app:showAsAction="ifRoom" />
+    <item android:icon="@drawable/all_transaddtomap_24dp" android:id="@id/action_add_transport" android:title="@string/add_routes_to_map" app:showAsAction="ifRoom" />
+</menu>

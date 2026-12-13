@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="vertical" android:background="?android:selectableItemBackground" android:focusable="true" android:clickable="true" android:layout_width="fill_parent" android:layout_height="wrap_content" android:minHeight="72.0dip"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <RelativeLayout android:layout_width="fill_parent" android:layout_height="wrap_content">
+        <TextView android:textAppearance="?android:textAppearanceLarge" android:gravity="center" android:id="@id/forecast_name" android:paddingLeft="5.0dip" android:paddingRight="5.0dip" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="12.0dip" android:layout_marginTop="6.0dip" android:layout_marginRight="16.0dip" android:layout_marginBottom="3.0dip" android:minWidth="72.0dip" android:layout_alignParentLeft="true" android:layout_alignParentTop="true" />
+        <TextView android:textAppearance="?android:textAppearanceLarge" android:layout_gravity="center_vertical" android:id="@id/forecast_time" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_toRightOf="@id/forecast_name" android:layout_alignTop="@id/forecast_name" />
+        <TextView android:textAppearance="?android:textAppearanceMedium" android:layout_gravity="center_vertical" android:id="@id/forecast_number" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="16.0dip" android:layout_marginRight="16.0dip" android:layout_alignBottom="@id/forecast_time" android:layout_alignParentRight="true" />
+        <TextView android:textAppearance="?android:textAppearanceMedium" android:layout_gravity="center_vertical" android:id="@id/forecast_stop" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_weight="6.0" android:layout_below="@id/forecast_name" android:layout_alignLeft="@id/forecast_name" android:layout_alignParentLeft="false" />
+        <ImageButton android:id="@id/forecast_more" android:layout_width="56.0dip" android:layout_height="48.0dip" android:src="@drawable/all_down_24dp" android:tint="?iconColor" android:layout_weight="1.0" android:layout_below="@id/forecast_number" android:layout_alignParentRight="true" style="?android:borderlessButtonStyle" />
+    </RelativeLayout>
+    <TableLayout android:id="@id/forecast_table" android:paddingLeft="12.0dip" android:paddingRight="8.0dip" android:paddingBottom="4.0dip" android:visibility="gone" android:layout_width="fill_parent" android:layout_height="wrap_content">
+        <TableRow android:layout_width="fill_parent" android:layout_height="wrap_content" android:divider="?android:dividerVertical" android:showDividers="middle">
+            <TextView android:layout_width="fill_parent" android:layout_height="wrap_content" android:text="Номер" android:layout_weight="1.0" />
+            <TextView android:layout_width="fill_parent" android:layout_height="wrap_content" android:text="Время" android:layout_weight="1.0" />
+            <TextView android:layout_width="fill_parent" android:layout_height="wrap_content" android:text="Текущая остановка" android:layout_weight="1.0" />
+        </TableRow>
+    </TableLayout>
+</LinearLayout>

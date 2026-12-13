@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <supports-screens
+        android:anyDensity="true"
+        android:largeScreens="true"
+        android:normalScreens="true"
+        android:smallScreens="true"
+        android:xlargeScreens="true" />
+
+    <uses-feature
+        android:name="android.hardware.location.network"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.location.gps"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.telephony"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.wifi"
+        android:required="false" />
+
+    <!-- Чтобы список установленных синтезаторов речи был виден на Android 11+. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
+    <application
+        android:allowBackup="true"
+        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:name="com.noillicedert.bus_unofficial_client.MyApplication"
+        android:resizeableActivity="true"
+        android:supportsRtl="true"
+        android:theme="@style/AppTheme"
+        android:usesCleartextTraffic="true">
+
+        <meta-data
+            android:name="preloaded_fonts"
+            android:resource="@array/preloaded_fonts" />
+
+        <activity
+            android:name="com.noillicedert.bus_unofficial_client.activities.HomeActivity"
+            android:exported="true"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity android:name="com.noillicedert.bus_unofficial_client.activities.TransportRoutesActivity" />
+        <activity android:name="com.noillicedert.bus_unofficial_client.activities.PrefActivity" />
+        <activity android:name="com.noillicedert.bus_unofficial_client.activities.ForecastActivity" />
+        <activity android:name="com.noillicedert.bus_unofficial_client.activities.MapActivity" />
+        <activity android:name="com.noillicedert.bus_unofficial_client.activities.SearchActivity" />
+        <activity
+            android:name="com.noillicedert.bus_unofficial_client.activities.TripActivity"
+            android:label="@string/trip_title"
+            android:launchMode="singleTop" />
+        <activity android:name="com.noillicedert.bus_unofficial_client.activities.UnknownRouteActivity" />
+
+        <service
+            android:name="com.noillicedert.bus_unofficial_client.trip.TripService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
+
+        <receiver
+            android:name="com.noillicedert.bus_unofficial_client.WamInstallReceiver"
+            android:exported="false" />
+
+        <service
+            android:name="com.noillicedert.bus_unofficial_client.WamRoutesJobService"
+            android:exported="true"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <activity
+            android:name="com.noillicedert.bus_unofficial_client.activities.CityPickerActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name=".CityPickerActivity" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name="com.noillicedert.bus_unofficial_client.activities.TransportLocationActivity"
+            android:label="@string/title_activity_transport_location" />
+        <activity android:name="com.noillicedert.bus_unofficial_client.activities.TransportMapLocationActivity" />
+        <activity
+            android:name="com.noillicedert.bus_unofficial_client.activities.EditRoutesListActivity"
+            android:label="@string/title_activity_edit_routes_list" />
+
+        <activity
+            android:name="com.noillicedert.bus_unofficial_client.activities.TestStopFindActivity"
+            android:exported="false"
+            android:label="@string/title_activity_test_stop_find"
+            android:theme="@style/AppTheme">
+            <intent-filter>
+                <action android:name=".TestStopFindActivity" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name="com.noillicedert.bus_unofficial_client.activities.EditFavoriteStop"
+            android:label="@string/title_activity_edit_favorite_stop"
+            android:theme="@style/AppTheme"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name="com.google.android.gms.common.api.GoogleApiActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+    </application>
+</manifest>

@@ -1,0 +1,28 @@
+# Android / Gradle
+.gradle/
+**/build/
+captures/
+.externalNativeBuild/
+.cxx/
+*.iml
+.idea/
+
+# Local SDK and signing
+local.properties
+keystore.properties
+keystore/
+*.jks
+*.keystore
+*.pass
+
+# Release artifacts
+*.apk
+*.aab
+bus-update.apk
+
+# Private license tooling
+license_generator.html
+
+# OS
+Thumbs.db
+.DS_Store
