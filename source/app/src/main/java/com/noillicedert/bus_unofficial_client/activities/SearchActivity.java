@@ -45,6 +45,7 @@ import com.google.android.gms.location.LocationServices;
 import com.google.android.gms.tasks.OnFailureListener;
 import com.google.android.gms.tasks.OnSuccessListener;
 import com.noillicedert.bus_unofficial_client.R;
+import com.noillicedert.bus_unofficial_client.CityBounds;
 import com.noillicedert.bus_unofficial_client.GuestCityPrefs;
 import com.noillicedert.bus_unofficial_client.WamA11yActions;
 import com.noillicedert.bus_unofficial_client.WamSettings;
@@ -889,6 +890,11 @@ public final class SearchActivity extends AppCompatActivity {
             return this.currentCityId;
         }
         GeoPoint point = stop.getCoord();
+        String byBounds = CityBounds.cityForPoint(this, this.currentCityName,
+                this.secondCityName, point, this.currentCityCenter, this.secondCityCenter);
+        if (byBounds != null) {
+            return byBounds.equals(this.secondCityName) ? this.secondCityId : this.currentCityId;
+        }
         float toCurrent = distanceBetween(point, this.currentCityCenter);
         float toSecond = distanceBetween(point, this.secondCityCenter);
         return toCurrent <= toSecond ? this.currentCityId : this.secondCityId;

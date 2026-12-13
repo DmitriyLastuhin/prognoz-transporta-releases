@@ -76,6 +76,11 @@ https://github.com/DmitriyLastuhin/prognoz-transporta-releases/releases/latest/d
 при push и pull request. Для подписанной release-сборки нужны GitHub Secrets
 с keystore и паролями; в репозиторий их добавлять нельзя.
 
+## Данные
+
+Границы городов для точного определения остановок на стыке городов:
+© OpenStreetMap contributors, лицензия ODbL.
+
 ## Безопасность
 
 В Git не попадают:
