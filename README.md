@@ -4,6 +4,16 @@ Android-приложение с полной поддержкой TalkBack дл�
 пассажиров: прогноз общественного транспорта, избранные остановки, маршруты,
 карта, объявление остановок в поездке и два города — основной и гостевой.
 
+Текущая сборка: **versionCode 1210**, `13.12.2026-a11y-rebuild36`.
+
+## Документация
+
+- [История изменений](CHANGELOG.md)
+- [Проверка и установка 1210](docs/RELEASE_1210.md)
+- [Что сделать после разблокировки GitHub](docs/GITHUB_RESTORE.md)
+- [Секреты GitHub Actions](docs/SECRETS.md)
+- [Подробная техническая история](source/README.md)
+
 ## Репозитории
 
 - **Исходники:** приватный репозиторий `DmitriyLastuhin/prognoz-transporta`.
@@ -73,8 +83,10 @@ https://github.com/DmitriyLastuhin/prognoz-transporta-releases/releases/latest/d
 ## GitHub Actions
 
 В `.github/workflows/android-build.yml` настроена проверочная сборка debug APK
-при push и pull request. Для подписанной release-сборки нужны GitHub Secrets
-с keystore и паролями; в репозиторий их добавлять нельзя.
+при push и pull request. Для подписанной release-сборки можно запустить вручную
+`.github/workflows/release.yml`; ему нужны секреты `KEYSTORE_BASE64`,
+`KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` и `RELEASES_TOKEN`
+(см. `docs/SECRETS.md`).
 
 ## Данные
 
