@@ -60,6 +60,40 @@ public final class TripText {
         return name == null ? "" : name.trim();
     }
 
+    /** Приближение к выбранной цели. */
+    public static String destinationApproach(String name, int distanceMeters) {
+        int distance = roundTo50(distanceMeters);
+        return "До цели " + quote(name) + " примерно " + distance + " метров.";
+    }
+
+    /** Цель уже близко. */
+    public static String destinationNear(String name, int distanceMeters) {
+        int distance = roundTo50(distanceMeters);
+        return "Цель " + quote(name) + " рядом, примерно " + distance + " метров.";
+    }
+
+    /** Пассажир доехал до выбранной остановки. */
+    public static String destinationArrived(String name) {
+        return "Вы приехали: " + quote(name) + ".";
+    }
+
+    /** Ответ на кнопку «Следующая» в поездке до цели. */
+    public static String destinationNext(String name, int distanceMeters) {
+        if (name == null || name.trim().length() == 0) {
+            return "Цель поездки пока не выбрана.";
+        }
+        if (distanceMeters <= 0) {
+            return "До цели " + quote(name) + " расстояние пока не определено.";
+        }
+        if (distanceMeters <= 60) {
+            return destinationArrived(name);
+        }
+        if (distanceMeters <= 150) {
+            return destinationNear(name, distanceMeters);
+        }
+        return destinationApproach(name, distanceMeters);
+    }
+
     private static int roundTo50(int meters) {
         int rounded = Math.round(meters / 50.0f) * 50;
         return Math.max(50, rounded);

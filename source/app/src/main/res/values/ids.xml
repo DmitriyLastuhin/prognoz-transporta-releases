@@ -225,6 +225,7 @@
     <item type="id" name="trip_rate_pick" />
     <item type="id" name="trip_repeat" />
     <item type="id" name="trip_start_button" />
+    <item type="id" name="trip_destination_button" />
     <item type="id" name="trip_start_status" />
     <item type="id" name="trip_status" />
     <item type="id" name="trip_vibrate" />

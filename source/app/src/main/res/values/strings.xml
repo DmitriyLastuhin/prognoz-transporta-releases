@@ -104,6 +104,7 @@
     <string name="trolleys">Троллейбусы</string>
     <string name="trip_title">Объявление остановок</string>
     <string name="trip_start">Начать поездку</string>
+    <string name="trip_to_destination">Поездка до этой остановки</string>
     <string name="trip_stop">Остановить поездку</string>
     <string name="trip_repeat">Повторить объявление</string>
     </resources>

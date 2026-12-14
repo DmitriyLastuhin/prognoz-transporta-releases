@@ -119,7 +119,9 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
 
     /** Крупная кнопка «Начать поездку» внизу экрана прогноза остановки. */
     private Button tripButton;
+    private Button tripDestinationButton;
     private TextView tripStatus;
+    private NewStop pendingDestination;
     private boolean tripNotificationAsked;
     private final Handler tripHandler = new Handler(Looper.getMainLooper());
     private final Runnable tripPoll = new Runnable() {
@@ -345,10 +347,21 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
         this.mOfflineBanner = (TextView) findViewById(R.id.forecast_offline_banner);
         this.tripStatus = (TextView) findViewById(R.id.trip_start_status);
         this.tripButton = (Button) findViewById(R.id.trip_start_button);
+        this.tripDestinationButton = (Button) findViewById(R.id.trip_destination_button);
         if (this.tripButton != null) {
             this.tripButton.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
+                    pendingDestination = null;
+                    onTripButtonClicked();
+                }
+            });
+        }
+        if (this.tripDestinationButton != null) {
+            this.tripDestinationButton.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    pendingDestination = stop;
                     onTripButtonClicked();
                 }
             });
@@ -560,6 +573,7 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
 
     private void onTripButtonClicked() {
         if (TripService.isRunning()) {
+            pendingDestination = null;
             sendTripAction(TripService.ACTION_STOP);
             return;
         }
@@ -582,20 +596,35 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
                     new String[]{"android.permission.POST_NOTIFICATIONS"}, REQUEST_TRIP_NOTIFICATIONS);
             return;
         }
-        launchTripService();
+        continueTripStart();
     }
 
-    private void launchTripService() {
+    private void continueTripStart() {
+        NewStop destination = pendingDestination;
+        pendingDestination = null;
+        launchTripService(destination);
+    }
+
+    private void launchTripService(NewStop destination) {
         try {
             Intent intent = new Intent(this, TripService.class);
             intent.setAction(TripService.ACTION_START);
+            if (destination != null) {
+                intent.putExtra(TripService.EXTRA_DEST_NAME, destination.getName());
+                intent.putExtra(TripService.EXTRA_DEST_LAT,
+                        destination.getCoord().getLatitudeE6() / 1000000.0d);
+                intent.putExtra(TripService.EXTRA_DEST_LON,
+                        destination.getCoord().getLongitudeE6() / 1000000.0d);
+            }
             ContextCompat.startForegroundService(this, intent);
-            Toast.makeText(this, "Объявление остановок включено. Экран можно погасить.",
+            Toast.makeText(this, destination != null
+                            ? "Поездка до «" + destination.getName() + "» включена. Экран можно погасить."
+                            : "Объявление остановок включено. Экран можно погасить.",
                     Toast.LENGTH_SHORT).show();
             tripHandler.removeCallbacks(tripPoll);
             tripHandler.postDelayed(tripPoll, 500L);
         } catch (Throwable error) {
-            Toast.makeText(this, "Не удалось запустить объявления остановок: "
+            Toast.makeText(this, "Не удалось запустить поездку: "
                     + error.getClass().getSimpleName(), Toast.LENGTH_LONG).show();
         }
     }
@@ -624,13 +653,20 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
         if (!label.contentEquals(this.tripButton.getText())) {
             this.tripButton.setText(label);
         }
+        if (this.tripDestinationButton != null) {
+            this.tripDestinationButton.setVisibility(running ? View.GONE : View.VISIBLE);
+        }
         if (this.tripStatus == null) {
             return;
         }
         if (running) {
-            String tripState = TripService.statusText(TripService.snapshot().status);
-            String text = "Объявление остановок включено";
-            if (tripState != null && tripState.length() > 0 && !"В пути".equals(tripState)) {
+            TripService.Snapshot snapshot = TripService.snapshot();
+            String tripState = TripService.statusText(snapshot.status);
+            String text = snapshot.destinationName != null && snapshot.destinationName.length() > 0
+                    ? "Поездка до «" + snapshot.destinationName + "» включена"
+                    : "Объявление остановок включено";
+            if (snapshot.destinationName == null
+                    && tripState != null && tripState.length() > 0 && !"В пути".equals(tripState)) {
                 text = text + " · " + tripState;
             }
             if (!text.contentEquals(this.tripStatus.getText())) {
@@ -746,14 +782,15 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
     public void onRequestPermissionsResult(int i, String[] strArr, int[] iArr) {
         if (i == REQUEST_TRIP_LOCATION) {
             if (iArr.length > 0 && iArr[0] == PackageManager.PERMISSION_GRANTED) {
-                onTripButtonClicked();
+                continueTripStart();
             } else {
+                pendingDestination = null;
                 showTripLocationDialog();
             }
             return;
         }
         if (i == REQUEST_TRIP_NOTIFICATIONS) {
-            onTripButtonClicked();
+            continueTripStart();
             return;
         }
         if (i == 123) {

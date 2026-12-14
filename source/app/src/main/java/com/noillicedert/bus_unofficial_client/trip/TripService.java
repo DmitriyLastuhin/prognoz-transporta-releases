@@ -62,6 +62,14 @@ public class TripService extends Service {
     public static final String ACTION_RELOAD =
             "com.noillicedert.bus_unofficial_client.trip.RELOAD";
 
+    /** Необязательная цель поездки: остановка, до которой едет пассажир. */
+    public static final String EXTRA_DEST_NAME =
+            "com.noillicedert.bus_unofficial_client.trip.DEST_NAME";
+    public static final String EXTRA_DEST_LAT =
+            "com.noillicedert.bus_unofficial_client.trip.DEST_LAT";
+    public static final String EXTRA_DEST_LON =
+            "com.noillicedert.bus_unofficial_client.trip.DEST_LON";
+
     public static final int STATUS_OFF = 0;
     public static final int STATUS_WAITING = 1;
     public static final int STATUS_MOVING = 2;
@@ -76,6 +84,9 @@ public class TripService extends Service {
 
     private static final long SCHEDULER_PERIOD_MS = 2000L;
     private static final long STALE_FIX_MS = 20000L;
+    private static final double DEST_APPROACH_METERS = 500.0d;
+    private static final double DEST_NEAR_METERS = 150.0d;
+    private static final double DEST_ARRIVE_METERS = 60.0d;
 
     private static volatile TripService sInstance;
     private static volatile boolean sRunning;
@@ -100,6 +111,13 @@ public class TripService extends Service {
     private int nextDistance = -1;
     private String lastAnnouncement = "";
     private long lastAnnouncementAt;
+    private String destinationName;
+    private double destinationLat = Double.NaN;
+    private double destinationLon = Double.NaN;
+    private int destinationDistance = -1;
+    private boolean destApproachAnnounced;
+    private boolean destNearAnnounced;
+    private boolean destArrivedAnnounced;
 
     private final Runnable scheduler = new Runnable() {
         @Override
@@ -132,10 +150,14 @@ public class TripService extends Service {
         public final boolean speechFailed;
         /** Выбранный синтезатор не поддерживает русский язык. */
         public final boolean speechLanguageMissing;
+        /** Выбранная цель поездки; null — обычный режим объявления остановок. */
+        public final String destinationName;
+        public final int destinationDistanceMeters;
 
         Snapshot(boolean running, int status, String nextName, int nextDistanceMeters,
                  String lastAnnouncement, long startedAt, boolean speechFailed,
-                 boolean speechLanguageMissing) {
+                 boolean speechLanguageMissing, String destinationName,
+                 int destinationDistanceMeters) {
             this.running = running;
             this.status = status;
             this.nextName = nextName;
@@ -144,10 +166,13 @@ public class TripService extends Service {
             this.startedAt = startedAt;
             this.speechFailed = speechFailed;
             this.speechLanguageMissing = speechLanguageMissing;
+            this.destinationName = destinationName;
+            this.destinationDistanceMeters = destinationDistanceMeters;
         }
 
         static Snapshot stopped() {
-            return new Snapshot(false, STATUS_OFF, null, -1, "", 0L, false, false);
+            return new Snapshot(false, STATUS_OFF, null, -1, "", 0L, false, false,
+                    null, -1);
         }
     }
 
@@ -263,6 +288,7 @@ public class TripService extends Service {
                 return START_NOT_STICKY;
             }
             if (ACTION_START.equals(action)) {
+                readDestination(intent);
                 startTrip();
                 return START_NOT_STICKY;
             }
@@ -316,6 +342,39 @@ public class TripService extends Service {
         }
     }
 
+    /** Читает необязательную цель поездки из команды запуска. */
+    private void readDestination(Intent intent) {
+        destinationName = null;
+        destinationLat = Double.NaN;
+        destinationLon = Double.NaN;
+        destinationDistance = -1;
+        destApproachAnnounced = false;
+        destNearAnnounced = false;
+        destArrivedAnnounced = false;
+        if (intent == null) {
+            return;
+        }
+        String name = intent.getStringExtra(EXTRA_DEST_NAME);
+        if (name == null || name.trim().length() == 0
+                || !intent.hasExtra(EXTRA_DEST_LAT) || !intent.hasExtra(EXTRA_DEST_LON)) {
+            return;
+        }
+        double lat = intent.getDoubleExtra(EXTRA_DEST_LAT, Double.NaN);
+        double lon = intent.getDoubleExtra(EXTRA_DEST_LON, Double.NaN);
+        if (Double.isNaN(lat) || Double.isNaN(lon) || lat < -90.0d || lat > 90.0d
+                || lon < -180.0d || lon > 180.0d) {
+            return;
+        }
+        destinationName = name.trim();
+        destinationLat = lat;
+        destinationLon = lon;
+    }
+
+    private boolean hasDestination() {
+        return destinationName != null && destinationName.length() > 0
+                && !Double.isNaN(destinationLat) && !Double.isNaN(destinationLon);
+    }
+
     private void startTrip() {
         if (sRunning) {
             applyPrefsInternal(this);
@@ -333,7 +392,7 @@ public class TripService extends Service {
         }
 
         ArrayList<TripStop> stops = loadStops();
-        if (stops.isEmpty()) {
+        if (stops.isEmpty() && !hasDestination()) {
             failStart(STATUS_NO_DATA, TripPrefs.onlyFavorites(this)
                     ? "Нет избранных остановок. Добавьте остановки в избранное или выключите фильтр."
                     : "Нет данных об остановках этого города.");
@@ -351,6 +410,10 @@ public class TripService extends Service {
         lastAnnouncement = "";
         lastAnnouncementAt = 0L;
         lastFixAt = 0L;
+        destinationDistance = -1;
+        destApproachAnnounced = false;
+        destNearAnnounced = false;
+        destArrivedAnnounced = false;
         TripPrefs.setActive(this, true);
         refreshSnapshot();
 
@@ -361,7 +424,12 @@ public class TripService extends Service {
             return;
         }
 
-        speech.speak("Объявление остановок включено. Слежу за остановками по геолокации.");
+        if (hasDestination()) {
+            speech.speak("Поездка до остановки «" + destinationName
+                    + "» включена. Слежу за остановками и целью.");
+        } else {
+            speech.speak("Объявление остановок включено. Слежу за остановками по геолокации.");
+        }
         Log.i(TAG, "Поездка началась, остановок в городе: " + engine.getStopCount());
         updateNotification();
         handler.removeCallbacks(scheduler);
@@ -394,6 +462,11 @@ public class TripService extends Service {
         status = STATUS_OFF;
         nextName = null;
         nextDistance = -1;
+        destinationName = null;
+        destinationDistance = -1;
+        destApproachAnnounced = false;
+        destNearAnnounced = false;
+        destArrivedAnnounced = false;
         Log.i(TAG, "Поездка остановлена");
         stopLocationUpdates();
         releaseWakeLock();
@@ -438,13 +511,17 @@ public class TripService extends Service {
         if (speech == null) {
             return;
         }
+        if (hasDestination()) {
+            speech.speak(TripText.destinationNext(destinationName, destinationDistance));
+            return;
+        }
         speech.speak(TripText.nextStop(nextName, nextDistance));
     }
 
     /** Перечитывает остановки после смены фильтра «только избранные». */
     private void reloadStops() {
         ArrayList<TripStop> stops = loadStops();
-        if (stops.isEmpty()) {
+        if (stops.isEmpty() && !hasDestination()) {
             if (speech != null) {
                 speech.speak("Нет остановок для объявления. Проверьте избранное и данные города.");
             }
@@ -563,6 +640,7 @@ public class TripService extends Service {
         for (int i = 0; i < events.size(); i++) {
             announce(events.get(i));
         }
+        handleDestination(location.getLatitude(), location.getLongitude(), accuracy);
         refreshSnapshot();
         updateNotification();
         if (wakeLock != null && !wakeLock.isHeld()) {
@@ -572,6 +650,12 @@ public class TripService extends Service {
 
     private void announce(TripEngine.Event event) {
         if (event == null || event.stop == null) {
+            return;
+        }
+        if (hasDestination() && event.stop.name != null
+                && event.stop.name.equalsIgnoreCase(destinationName)) {
+            // Цель объявляет отдельный трекер, чтобы не дублировать
+            // «Остановка …» и «Вы приехали».
             return;
         }
         String text;
@@ -605,8 +689,81 @@ public class TripService extends Service {
         refreshSnapshot();
     }
 
-    private void vibrateForEvent(int eventType) {
-        long[] pattern;
+    /**
+     * Отслеживает расстояние до выбранной цели и объявляет приближение.
+     * Порог 60 метров — «вы приехали», 150 — «цель рядом», 500 — «до цели …».
+     */
+    private void handleDestination(double lat, double lon, double accuracy) {
+        if (!hasDestination()) {
+            return;
+        }
+        if (accuracy > 0.0d && accuracy > 150.0d) {
+            return;
+        }
+        double d = distanceMeters(lat, lon, destinationLat, destinationLon);
+        destinationDistance = (int) Math.round(d);
+        if (d > 1000.0d) {
+            destApproachAnnounced = false;
+            destNearAnnounced = false;
+            destArrivedAnnounced = false;
+            return;
+        }
+        if (d <= DEST_ARRIVE_METERS) {
+            if (!destArrivedAnnounced) {
+                destApproachAnnounced = true;
+                destNearAnnounced = true;
+                destArrivedAnnounced = true;
+                announceDestination(TripText.destinationArrived(destinationName),
+                        TripEngine.EVENT_ARRIVE);
+            }
+        } else if (d <= DEST_NEAR_METERS) {
+            if (!destNearAnnounced) {
+                destApproachAnnounced = true;
+                destNearAnnounced = true;
+                announceDestination(TripText.destinationNear(destinationName, destinationDistance),
+                        TripEngine.EVENT_APPROACH);
+            }
+        } else if (d <= DEST_APPROACH_METERS) {
+            if (!destApproachAnnounced) {
+                destApproachAnnounced = true;
+                announceDestination(TripText.destinationApproach(destinationName, destinationDistance),
+                        TripEngine.EVENT_APPROACH);
+            }
+        }
+    }
+
+    private void announceDestination(String text, int eventType) {
+        if (text == null || text.length() == 0) {
+            return;
+        }
+        long now = SystemClock.elapsedRealtime();
+        if (text.equals(lastAnnouncement) && now - lastAnnouncementAt < 8000L) {
+            return;
+        }
+        lastAnnouncement = text;
+        lastAnnouncementAt = now;
+        Log.i(TAG, "Объявление цели: " + text);
+        if (TripPrefs.vibrate(this)) {
+            vibrateForEvent(eventType);
+        }
+        if (speech != null) {
+            speech.speak(text);
+        }
+        refreshSnapshot();
+    }
+
+    private static double distanceMeters(double lat1, double lon1, double lat2, double lon2) {
+        double earthRadius = 6371000.0d;
+        double dLat = Math.toRadians(lat2 - lat1);
+        double dLon = Math.toRadians(lon2 - lon1);
+        double a = Math.sin(dLat / 2.0d) * Math.sin(dLat / 2.0d)
+                + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2))
+                * Math.sin(dLon / 2.0d) * Math.sin(dLon / 2.0d);
+        double c = 2.0d * Math.atan2(Math.sqrt(a), Math.sqrt(1.0d - a));
+        return earthRadius * c;
+    }
+
+    private void vibrateForEvent(int eventType) {        long[] pattern;
         if (eventType == TripEngine.EVENT_ARRIVE) {
             pattern = new long[]{0L, 350L};
         } else if (eventType == TripEngine.EVENT_APPROACH) {
@@ -717,12 +874,18 @@ public class TripService extends Service {
         boolean speechFailed = speech != null && speech.isFailed();
         boolean languageMissing = speech != null && speech.isLanguageMissing();
         sSnapshot = new Snapshot(sRunning, status, nextName, nextDistance,
-                lastAnnouncement, startedAt, speechFailed, languageMissing);
+                lastAnnouncement, startedAt, speechFailed, languageMissing,
+                destinationName, destinationDistance);
     }
 
     private String notificationText() {
         StringBuilder text = new StringBuilder(statusText(status));
-        if (sRunning && nextName != null && nextDistance > 0) {
+        if (sRunning && hasDestination()) {
+            text.append(" · до цели «").append(destinationName).append("»");
+            if (destinationDistance > 0) {
+                text.append(" ").append(destinationDistance).append(" м");
+            }
+        } else if (sRunning && nextName != null && nextDistance > 0) {
             text.append(" · «").append(nextName).append("» ").append(nextDistance).append(" м");
         }
         return text.toString();
@@ -763,7 +926,8 @@ public class TripService extends Service {
         String text = notificationText();
         NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_trip_notification)
-                .setContentTitle("Объявление остановок")
+                .setContentTitle(hasDestination() ? "Поездка до «" + destinationName + "»"
+                        : "Объявление остановок")
                 .setContentText(text)
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
                 .setOngoing(true)

@@ -574,10 +574,19 @@ public class TripActivity extends AppCompatActivity {
         }
 
         String status = TripService.statusText(snapshot.status);
+        if (running && snapshot.destinationName != null && snapshot.destinationName.length() > 0) {
+            status = "Цель: «" + snapshot.destinationName + "»";
+        }
         setTextIfChanged(statusView, status);
 
         if (running) {
-            if (snapshot.nextName != null && snapshot.nextDistanceMeters > 0) {
+            if (snapshot.destinationName != null && snapshot.destinationName.length() > 0) {
+                String destination = "До цели: «" + snapshot.destinationName + "»";
+                if (snapshot.destinationDistanceMeters > 0) {
+                    destination += ", " + snapshot.destinationDistanceMeters + " м";
+                }
+                setTextIfChanged(nextView, destination);
+            } else if (snapshot.nextName != null && snapshot.nextDistanceMeters > 0) {
                 setTextIfChanged(nextView, "Следующая остановка: «" + snapshot.nextName + "», "
                         + snapshot.nextDistanceMeters + " м");
             } else {
