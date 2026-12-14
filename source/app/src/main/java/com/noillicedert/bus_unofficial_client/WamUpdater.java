@@ -32,7 +32,7 @@ public final class WamUpdater {
             "https://gitflic.ru/project/lastuhin/prognoz-transporta-releases/blob/raw?branch=main&file=version.json";
     private static final String PREFS = "wam_updater";
     private static final String RELEASES_PAGE =
-            "https://gitflic.ru/project/lastuhin/prognoz-transporta-releases";
+            "https://gitflic.ru/project/lastuhin/prognoz-transporta-releases/blob/raw?branch=main&file=bus-update.apk";
     private static final long RETRY_MS = 259200000;
     private static WeakReference<View> anchor;
     public static String lastFile;
@@ -160,7 +160,7 @@ public final class WamUpdater {
     /* JADX INFO: Access modifiers changed from: private */
     public static void install(Activity activity, File file) {
         Context applicationContext = activity.getApplicationContext();
-        toast(applicationContext, "Открываю страницу загрузки обновления…");
+        toast(applicationContext, "Открываю скачивание обновления…");
         Intent intent = new Intent("android.intent.action.VIEW", Uri.parse(RELEASES_PAGE));
         intent.addFlags(268435456);
         applicationContext.startActivity(intent);
