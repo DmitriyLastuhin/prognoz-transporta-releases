@@ -9,6 +9,7 @@ Android-приложение с полной поддержкой TalkBack дл�
 ## Документация
 
 - [История изменений](CHANGELOG.md)
+- [Релиз 1211](docs/RELEASE_1211.md)
 - [Переезд на GitFlic](docs/GITFLIC.md)
 - [Подробная техническая история](source/README.md)
 
