@@ -965,6 +965,11 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
             if (ForecastActivity.this.mSwipeLayout.isRefreshing()) {
                 ForecastActivity.this.mSwipeLayout.setRefreshing(false);
             }
+            String time = new SimpleDateFormat("HH:mm:ss", Locale.US)
+                    .format(ForecastActivity.this.mCalendar.getTime());
+            String cachedTime = new SimpleDateFormat("dd.MM HH:mm", Locale.US)
+                    .format(ForecastActivity.this.mCalendar.getTime());
+            String staleMessage = "Нет сети. Показан сохранённый прогноз на " + cachedTime;
             if (this.noInternet && !this.fromCache) {
                 Toast.makeText(ForecastActivity.this, "Отсутствует подключение к интернету", 1).show();
                 ForecastActivity.this.mNoTransport.setVisibility(0);
@@ -975,8 +980,13 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
             } else if (arrayList.size() == 0) {
                 ForecastActivity.this.mNoTransport.setVisibility(0);
                 ForecastActivity.this.mNoTransport.setText(this.fromCache
-                        ? "В сохранённом прогнозе транспорта нет."
+                        ? "Нет сети. В сохранённом прогнозе транспорта нет."
                         : ForecastActivity.this.getString(R.string.no_transport_message, new Object[]{ForecastActivity.this.cityConfig.getUrl()}));
+            } else if (this.fromCache) {
+                // Явный статус в списке: даже если TalkBack не услышал
+                // озвучивание, пользователь может найти эту строку свайпом.
+                ForecastActivity.this.mNoTransport.setVisibility(0);
+                ForecastActivity.this.mNoTransport.setText(staleMessage);
             } else {
                 ForecastActivity.this.mNoTransport.setVisibility(8);
             }
@@ -998,37 +1008,36 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
                 WamA11yFocus.restore(ForecastActivity.this.mRecyclerView, focused);
             }
             WamEta.announceArrivals(ForecastActivity.this.mSwipeLayout, arrayList2, arrayList);
-            String time = new SimpleDateFormat("HH:mm:ss", Locale.US)
-                    .format(ForecastActivity.this.mCalendar.getTime());
             if (this.fromCache) {
-                String cachedTime = new SimpleDateFormat("dd.MM HH:mm", Locale.US)
-                        .format(ForecastActivity.this.mCalendar.getTime());
                 ForecastActivity.this.mLastUpdate.setText("Сохранённый прогноз на " + cachedTime + " (нет сети)");
-                if (this.cacheTime != ForecastActivity.this.lastCacheAnnouncedAt) {
-                    ForecastActivity.this.lastCacheAnnouncedAt = this.cacheTime;
-                    ForecastActivity.this.mSwipeLayout.announceForAccessibility(
-                            "Нет сети. Показан сохранённый прогноз на " + cachedTime);
-                }
             } else {
                 ForecastActivity.this.lastCacheAnnouncedAt = -1L;
                 ForecastActivity.this.mLastUpdate.setText(
                         ForecastActivity.this.getString(R.string.last_update, new Object[]{time}));
             }
             ForecastActivity forecastActivity = ForecastActivity.this;
-            if (forecastActivity.wamAnnounceResult) {
+            boolean manualAnnounce = forecastActivity.wamAnnounceResult;
+            if (manualAnnounce) {
                 forecastActivity.wamAnnounceResult = false;
-                if (!this.noInternet) {
-                    StringBuilder sb = new StringBuilder();
-                    if (this.loadFailed) {
-                        sb.append("Не удалось загрузить прогноз");
-                    } else if (this.count == 0) {
-                        sb.append("Транспорта нет");
-                    } else {
-                        sb.append("Обновлено, маршрутов: ");
-                        sb.append(this.count);
-                    }
-                    ForecastActivity.this.mSwipeLayout.announceForAccessibility(sb.toString());
+            }
+            if (this.fromCache) {
+                if (manualAnnounce || this.cacheTime != ForecastActivity.this.lastCacheAnnouncedAt) {
+                    ForecastActivity.this.lastCacheAnnouncedAt = this.cacheTime;
+                    ForecastActivity.this.mSwipeLayout.announceForAccessibility(staleMessage);
                 }
+            } else if (manualAnnounce) {
+                StringBuilder sb = new StringBuilder();
+                if (this.noInternet) {
+                    sb.append("Нет сети. Сохранённого прогноза нет");
+                } else if (this.loadFailed) {
+                    sb.append("Не удалось загрузить прогноз");
+                } else if (this.count == 0) {
+                    sb.append("Транспорта нет");
+                } else {
+                    sb.append("Обновлено, маршрутов: ");
+                    sb.append(this.count);
+                }
+                ForecastActivity.this.mSwipeLayout.announceForAccessibility(sb.toString());
             }
             if (ForecastActivity.this.mapFragment != null) {
                 ForecastActivity.this.mapFragment.clearRoutesCoordinates();
