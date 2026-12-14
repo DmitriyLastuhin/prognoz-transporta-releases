@@ -56,6 +56,7 @@ import com.noillicedert.bus_unofficial_client.entities.TransportMarkerInfo;
 import com.noillicedert.bus_unofficial_client.fragments.TransportMapFragment;
 import com.noillicedert.bus_unofficial_client.recycler.ForecastListAdapter;
 import com.noillicedert.bus_unofficial_client.trip.TripService;
+import com.noillicedert.bus_unofficial_client.utils.ForecastCache;
 import com.noillicedert.bus_unofficial_client.utils.HtmlHelper;
 import com.noillicedert.bus_unofficial_client.utils.MenuTintUtils;
 import com.noillicedert.bus_unofficial_client.utils.PreferenceStorage;
@@ -112,6 +113,7 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
     private ArrayList<Transport> transportForMap;
     private int updateIntervalSec;
     public boolean wamAnnounceResult;
+    private long lastCacheAnnouncedAt = -1L;
 
     /** Крупная кнопка «Начать поездку» внизу экрана прогноза остановки. */
     private Button tripButton;
@@ -816,6 +818,8 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
         private int count;
         private boolean loadFailed;
         private boolean noInternet;
+        private boolean fromCache;
+        private long cacheTime;
 
         private GetVehicles() {
         }
@@ -826,10 +830,40 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
             NewStop newStop;
             TreeMap treeMap = new TreeMap();
             try {
-                String response = HtmlHelper.getResponse(new URL(ForecastActivity.this.cityConfig.getStationForecastUrl(ForecastActivity.this.stop.getStopId())));
-                ForecastActivity.this.mCalendar = GregorianCalendar.getInstance();
+                String response;
+                try {
+                    response = HtmlHelper.getResponse(new URL(ForecastActivity.this.cityConfig.getStationForecastUrl(ForecastActivity.this.stop.getStopId())));
+                    if (response == null || response.trim().length() == 0) {
+                        throw new java.io.IOException("empty forecast response");
+                    }
+                } catch (Throwable networkError) {
+                    ForecastCache.Entry cached = ForecastCache.load(ForecastActivity.this,
+                            ForecastActivity.this.cityConfig.getId(), ForecastActivity.this.stop.getStopId());
+                    if (cached == null) {
+                        if (networkError instanceof UnknownHostException) {
+                            this.noInternet = true;
+                        } else {
+                            this.loadFailed = true;
+                        }
+                        return new ArrayList<>();
+                    }
+                    response = cached.body;
+                    this.fromCache = true;
+                    this.cacheTime = cached.savedAt;
+                    this.noInternet = true;
+                }
+                if (this.fromCache) {
+                    ForecastActivity.this.mCalendar = GregorianCalendar.getInstance();
+                    ForecastActivity.this.mCalendar.setTimeInMillis(this.cacheTime);
+                } else {
+                    ForecastActivity.this.mCalendar = GregorianCalendar.getInstance();
+                }
                 HashSet hashSet = new HashSet();
                 JSONArray jSONArray = new JSONArray(response);
+                if (!this.fromCache) {
+                    ForecastCache.save(ForecastActivity.this, ForecastActivity.this.cityConfig.getId(),
+                            ForecastActivity.this.stop.getStopId(), response);
+                }
                 HashMap hashMap = new HashMap();
                 for (int i = 0; i < jSONArray.length(); i++) {
                     JSONObject jSONObject = jSONArray.getJSONObject(i);
@@ -851,7 +885,8 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
                     hashSet.add(Integer.valueOf(it.next().getId()));
                 }
                 ArrayList arrayList = new ArrayList();
-                if (hashSet.size() > 0) {
+                try {
+                    if (hashSet.size() > 0) {
                     StringBuilder sb = new StringBuilder();
                     Iterator it2 = hashSet.iterator();
                     while (it2.hasNext()) {
@@ -886,6 +921,8 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
                             }
                         }
                     }
+                    }
+                } catch (Throwable ignored) {
                 }
                 ArrayList arrayList2 = new ArrayList(hashMap.values());
                 Collections.sort(arrayList2, new Comparator() { // from class: com.noillicedert.bus_unofficial_client.activities.-$$Lambda$ForecastActivity$GetVehicles$skVa7uCN2ftwI7IDaXalwRgzF3o
@@ -908,8 +945,6 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
                     }
                 }
                 ForecastActivity.this.transportForMap = arrayList;
-            } catch (UnknownHostException unused) {
-                this.noInternet = true;
             } catch (Exception e) {
                 e.printStackTrace();
                 this.loadFailed = true;
@@ -930,14 +965,18 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
             if (ForecastActivity.this.mSwipeLayout.isRefreshing()) {
                 ForecastActivity.this.mSwipeLayout.setRefreshing(false);
             }
-            if (this.noInternet) {
+            if (this.noInternet && !this.fromCache) {
                 Toast.makeText(ForecastActivity.this, "Отсутствует подключение к интернету", 1).show();
+                ForecastActivity.this.mNoTransport.setVisibility(0);
+                ForecastActivity.this.mNoTransport.setText("Нет сети. Сохранённого прогноза нет. Подключитесь к интернету и обновите.");
             } else if (this.loadFailed) {
                 ForecastActivity.this.mNoTransport.setVisibility(0);
                 ForecastActivity.this.mNoTransport.setText("Не удалось загрузить прогноз. Потяните список вниз, чтобы повторить.");
             } else if (arrayList.size() == 0) {
                 ForecastActivity.this.mNoTransport.setVisibility(0);
-                ForecastActivity.this.mNoTransport.setText(ForecastActivity.this.getString(R.string.no_transport_message, new Object[]{ForecastActivity.this.cityConfig.getUrl()}));
+                ForecastActivity.this.mNoTransport.setText(this.fromCache
+                        ? "В сохранённом прогнозе транспорта нет."
+                        : ForecastActivity.this.getString(R.string.no_transport_message, new Object[]{ForecastActivity.this.cityConfig.getUrl()}));
             } else {
                 ForecastActivity.this.mNoTransport.setVisibility(8);
             }
@@ -959,7 +998,22 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
                 WamA11yFocus.restore(ForecastActivity.this.mRecyclerView, focused);
             }
             WamEta.announceArrivals(ForecastActivity.this.mSwipeLayout, arrayList2, arrayList);
-            ForecastActivity.this.mLastUpdate.setText(ForecastActivity.this.getString(R.string.last_update, new Object[]{new SimpleDateFormat("HH:mm:ss", Locale.US).format(ForecastActivity.this.mCalendar.getTime())}));
+            String time = new SimpleDateFormat("HH:mm:ss", Locale.US)
+                    .format(ForecastActivity.this.mCalendar.getTime());
+            if (this.fromCache) {
+                String cachedTime = new SimpleDateFormat("dd.MM HH:mm", Locale.US)
+                        .format(ForecastActivity.this.mCalendar.getTime());
+                ForecastActivity.this.mLastUpdate.setText("Сохранённый прогноз на " + cachedTime + " (нет сети)");
+                if (this.cacheTime != ForecastActivity.this.lastCacheAnnouncedAt) {
+                    ForecastActivity.this.lastCacheAnnouncedAt = this.cacheTime;
+                    ForecastActivity.this.mSwipeLayout.announceForAccessibility(
+                            "Нет сети. Показан сохранённый прогноз на " + cachedTime);
+                }
+            } else {
+                ForecastActivity.this.lastCacheAnnouncedAt = -1L;
+                ForecastActivity.this.mLastUpdate.setText(
+                        ForecastActivity.this.getString(R.string.last_update, new Object[]{time}));
+            }
             ForecastActivity forecastActivity = ForecastActivity.this;
             if (forecastActivity.wamAnnounceResult) {
                 forecastActivity.wamAnnounceResult = false;
