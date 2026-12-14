@@ -7,6 +7,8 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.location.Location;
+import android.location.LocationManager;
 import android.os.AsyncTask;
 import android.os.Build;
 import android.os.Bundle;
@@ -125,6 +127,7 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
     private TextView tripStatus;
     private NewStop pendingDestination;
     private NewRoute pendingRoute;
+    private RoutePath pendingPath;
     private boolean tripNotificationAsked;
     private final Handler tripHandler = new Handler(Looper.getMainLooper());
     private final Runnable tripPoll = new Runnable() {
@@ -357,6 +360,7 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
                 public void onClick(View view) {
                     pendingDestination = null;
                     pendingRoute = null;
+                    pendingPath = null;
                     onTripButtonClicked();
                 }
             });
@@ -578,6 +582,7 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
         if (TripService.isRunning()) {
             pendingDestination = null;
             pendingRoute = null;
+            pendingPath = null;
             sendTripAction(TripService.ACTION_STOP);
             return;
         }
@@ -606,9 +611,13 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
     private void continueTripStart() {
         NewStop destination = pendingDestination;
         NewRoute route = pendingRoute;
+        RoutePath path = pendingPath;
         pendingDestination = null;
         pendingRoute = null;
-        if (destination != null && route != null) {
+        pendingPath = null;
+        if (destination != null && path != null) {
+            launchTripService(destination, route, path);
+        } else if (destination != null && route != null) {
             new LoadRouteTask(destination, route).execute();
         } else {
             launchTripService(destination, null, null);
@@ -619,6 +628,7 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
         if (TripService.isRunning()) {
             pendingDestination = null;
             pendingRoute = null;
+            pendingPath = null;
             sendTripAction(TripService.ACTION_STOP);
             return;
         }
@@ -626,9 +636,24 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
         if (routes.isEmpty()) {
             pendingDestination = stop;
             pendingRoute = null;
+            pendingPath = null;
             onTripButtonClicked();
             return;
         }
+        final Location location = getLastKnownLocation();
+        if (location != null) {
+            if (mSwipeLayout != null) {
+                mSwipeLayout.announceForAccessibility("Проверяю маршруты");
+            }
+            Toast.makeText(this, "Проверяю маршруты…", Toast.LENGTH_SHORT).show();
+            new FilterRoutesTask(routes, location).execute();
+            return;
+        }
+        showRouteDialog(routes, null);
+    }
+
+    private void showRouteDialog(final ArrayList<NewRoute> routes,
+                                 final HashMap<String, RoutePath> paths) {
         String[] labels = new String[routes.size()];
         for (int i = 0; i < routes.size(); i++) {
             labels[i] = routeLabel(routes.get(i));
@@ -638,8 +663,10 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
         builder.setItems(labels, new DialogInterface.OnClickListener() {
             @Override
             public void onClick(DialogInterface dialog, int which) {
+                NewRoute route = routes.get(which);
                 pendingDestination = stop;
-                pendingRoute = routes.get(which);
+                pendingRoute = route;
+                pendingPath = paths == null ? null : paths.get(routeKey(route));
                 onTripButtonClicked();
             }
         });
@@ -648,10 +675,100 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
             public void onClick(DialogInterface dialog, int which) {
                 pendingDestination = stop;
                 pendingRoute = null;
+                pendingPath = null;
                 onTripButtonClicked();
             }
         });
         builder.show();
+    }
+
+    private void showNoMatchingRouteDialog() {
+        new AlertDialog.Builder(this)
+                .setTitle("Подходящий маршрут не найден")
+                .setMessage("Ни один из маршрутов этой остановки не проходит рядом с вами "
+                        + "по направлению к ней. Можно следить за расстоянием до цели.")
+                .setPositiveButton("По расстоянию", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        pendingDestination = stop;
+                        pendingRoute = null;
+                        pendingPath = null;
+                        onTripButtonClicked();
+                    }
+                })
+                .setNegativeButton("Отмена", null)
+                .show();
+    }
+
+    private Location getLastKnownLocation() {
+        try {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+                    != PackageManager.PERMISSION_GRANTED) {
+                return null;
+            }
+            LocationManager manager = (LocationManager) getSystemService(LOCATION_SERVICE);
+            if (manager == null) {
+                return null;
+            }
+            Location best = null;
+            for (String provider : manager.getProviders(true)) {
+                Location location = manager.getLastKnownLocation(provider);
+                if (location != null && (best == null
+                        || location.getTime() > best.getTime())) {
+                    best = location;
+                }
+            }
+            return best;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private String routeKey(NewRoute route) {
+        return route.getType() + "|" + route.getId();
+    }
+
+    private class FilterRoutesTask extends AsyncTask<Void, Void, HashMap<String, RoutePath>> {
+        private final ArrayList<NewRoute> routes;
+        private final Location location;
+
+        FilterRoutesTask(ArrayList<NewRoute> routes, Location location) {
+            this.routes = routes;
+            this.location = location;
+        }
+
+        @Override
+        protected HashMap<String, RoutePath> doInBackground(Void... values) {
+            HashMap<String, RoutePath> result = new HashMap<>();
+            for (int i = 0; i < routes.size(); i++) {
+                NewRoute route = routes.get(i);
+                try {
+                    RoutePath path = RoutePath.load(ForecastActivity.this, cityConfig, cityDB,
+                            route.getRouteId(), stop);
+                    if (path != null && path.remainingStops(
+                            location.getLatitude(), location.getLongitude()) >= 0) {
+                        result.put(routeKey(route), path);
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+            return result;
+        }
+
+        @Override
+        protected void onPostExecute(HashMap<String, RoutePath> paths) {
+            ArrayList<NewRoute> valid = new ArrayList<>();
+            for (int i = 0; i < routes.size(); i++) {
+                if (paths.containsKey(routeKey(routes.get(i)))) {
+                    valid.add(routes.get(i));
+                }
+            }
+            if (valid.isEmpty()) {
+                showNoMatchingRouteDialog();
+            } else {
+                showRouteDialog(valid, paths);
+            }
+        }
     }
 
     private ArrayList<NewRoute> getForecastRoutes() {
@@ -902,6 +1019,7 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
             } else {
                 pendingDestination = null;
                 pendingRoute = null;
+                pendingPath = null;
                 showTripLocationDialog();
             }
             return;

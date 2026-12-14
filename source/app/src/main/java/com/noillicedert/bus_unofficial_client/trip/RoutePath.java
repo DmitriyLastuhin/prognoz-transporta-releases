@@ -37,10 +37,35 @@ public final class RoutePath {
     public final String destinationKey;
     public final int destinationIndex;
 
-    private RoutePath(ArrayList<TripStop> stops, String destinationKey, int destinationIndex) {
+    public RoutePath(ArrayList<TripStop> stops, String destinationKey, int destinationIndex) {
         this.stops = stops;
         this.destinationKey = destinationKey;
         this.destinationIndex = destinationIndex;
+    }
+
+    /**
+     * Сколько остановок осталось от текущей позиции до цели.
+     * Возвращает -1, если пассажир не рядом с линией маршрута или цель
+     * уже позади по направлению движения.
+     */
+    public int remainingStops(double lat, double lon) {
+        if (stops == null || stops.isEmpty() || destinationIndex < 0) {
+            return -1;
+        }
+        int currentIndex = -1;
+        double nearest = Double.MAX_VALUE;
+        for (int i = 0; i < stops.size(); i++) {
+            TripStop stop = stops.get(i);
+            double distance = distanceMeters(lat, lon, stop.lat, stop.lon);
+            if (distance < nearest) {
+                nearest = distance;
+                currentIndex = i;
+            }
+        }
+        if (currentIndex < 0 || nearest > 250.0d || currentIndex > destinationIndex) {
+            return -1;
+        }
+        return destinationIndex - currentIndex;
     }
 
     public static RoutePath load(Context context, NewCity city, CityDatabaseHelper database,
