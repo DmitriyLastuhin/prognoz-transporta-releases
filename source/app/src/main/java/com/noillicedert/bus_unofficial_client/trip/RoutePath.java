@@ -43,6 +43,49 @@ public final class RoutePath {
         this.destinationIndex = destinationIndex;
     }
 
+    /** Загружает порядок остановок маршрута без привязки к конечной цели. */
+    public static RoutePath loadAny(Context context, NewCity city, CityDatabaseHelper database,
+                                    RouteId routeId) {
+        return load(context, city, database, routeId, null);
+    }
+
+    public RoutePath withDestination(String key) {
+        int index = stopIndex(key);
+        if (index < 0) {
+            return null;
+        }
+        return new RoutePath(stops, key, index);
+    }
+
+    public int stopIndex(String key) {
+        if (stops == null || key == null) {
+            return -1;
+        }
+        for (int i = 0; i < stops.size(); i++) {
+            if (key.equals(stops.get(i).key)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    public int nearestStopIndex(double lat, double lon) {
+        if (stops == null || stops.isEmpty()) {
+            return -1;
+        }
+        int result = -1;
+        double nearest = Double.MAX_VALUE;
+        for (int i = 0; i < stops.size(); i++) {
+            TripStop stop = stops.get(i);
+            double distance = distanceMeters(lat, lon, stop.lat, stop.lon);
+            if (distance < nearest) {
+                nearest = distance;
+                result = i;
+            }
+        }
+        return nearest <= 250.0d ? result : -1;
+    }
+
     /**
      * Сколько остановок осталось от текущей позиции до цели.
      * Возвращает -1, если пассажир не рядом с линией маршрута или цель
@@ -70,7 +113,7 @@ public final class RoutePath {
 
     public static RoutePath load(Context context, NewCity city, CityDatabaseHelper database,
                                  RouteId routeId, NewStop destination) {
-        if (context == null || city == null || database == null || routeId == null || destination == null) {
+        if (context == null || city == null || database == null || routeId == null) {
             return null;
         }
         try {
@@ -154,37 +197,40 @@ public final class RoutePath {
                 }
             }
 
-            String destinationKey = destination.getStopId().getType() + ":"
-                    + destination.getStopId().getId();
+            String destinationKey = null;
             int destinationIndex = -1;
-            for (int i = 0; i < ordered.size(); i++) {
-                if (destinationKey.equals(ordered.get(i).key)) {
-                    destinationIndex = i;
-                    break;
-                }
-            }
-            if (destinationIndex < 0) {
-                // Остановка могла быть отброшена как дубль платформы на другой
-                // стороне улицы. Ищем ближайшую остановку с тем же названием.
-                double destinationLat = destination.getCoord().getLatitudeE6() / 1000000.0d;
-                double destinationLon = destination.getCoord().getLongitudeE6() / 1000000.0d;
-                double best = Double.MAX_VALUE;
+            if (destination != null) {
+                destinationKey = destination.getStopId().getType() + ":"
+                        + destination.getStopId().getId();
                 for (int i = 0; i < ordered.size(); i++) {
-                    TripStop stop = ordered.get(i);
-                    if (!stop.name.equalsIgnoreCase(destination.getName().trim())) {
-                        continue;
-                    }
-                    double distance = distanceMeters(destinationLat, destinationLon,
-                            stop.lat, stop.lon);
-                    if (distance < best) {
-                        best = distance;
+                    if (destinationKey.equals(ordered.get(i).key)) {
                         destinationIndex = i;
-                        destinationKey = stop.key;
+                        break;
                     }
                 }
-            }
-            if (destinationIndex < 0) {
-                return null;
+                if (destinationIndex < 0) {
+                    // Остановка могла быть отброшена как дубль платформы на другой
+                    // стороне улицы. Ищем ближайшую остановку с тем же названием.
+                    double destinationLat = destination.getCoord().getLatitudeE6() / 1000000.0d;
+                    double destinationLon = destination.getCoord().getLongitudeE6() / 1000000.0d;
+                    double best = Double.MAX_VALUE;
+                    for (int i = 0; i < ordered.size(); i++) {
+                        TripStop stop = ordered.get(i);
+                        if (!stop.name.equalsIgnoreCase(destination.getName().trim())) {
+                            continue;
+                        }
+                        double distance = distanceMeters(destinationLat, destinationLon,
+                                stop.lat, stop.lon);
+                        if (distance < best) {
+                            best = distance;
+                            destinationIndex = i;
+                            destinationKey = stop.key;
+                        }
+                    }
+                }
+                if (destinationIndex < 0) {
+                    return null;
+                }
             }
             return new RoutePath(ordered, destinationKey, destinationIndex);
         } catch (Throwable error) {

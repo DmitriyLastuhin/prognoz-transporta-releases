@@ -118,6 +118,30 @@ public final class TripText {
         return "До цели " + destination + " примерно " + remaining + " остановок.";
     }
 
+    /** Подсказка по числу оставшихся остановок до пересадки. */
+    public static String remainingStopsToTransfer(int remaining, String transferName) {
+        String transfer = quote(transferName);
+        if (remaining <= 0) {
+            return "Пересадка: " + transfer + ".";
+        }
+        if (remaining == 1) {
+            return "Следующая — ваша пересадка: " + transfer + ".";
+        }
+        if (remaining == 2) {
+            return "Через две остановки выходить на пересадку: " + transfer + ".";
+        }
+        if (remaining == 3) {
+            return "Через три остановки выходить на пересадку: " + transfer + ".";
+        }
+        if (remaining == 4) {
+            return "Через четыре остановки выходить на пересадку: " + transfer + ".";
+        }
+        if (remaining == 5) {
+            return "Через пять остановок выходить на пересадку: " + transfer + ".";
+        }
+        return "До пересадки " + transfer + " примерно " + remaining + " остановок.";
+    }
+
     private static int roundTo50(int meters) {
         int rounded = Math.round(meters / 50.0f) * 50;
         return Math.max(50, rounded);

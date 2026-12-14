@@ -81,6 +81,22 @@ public class TripService extends Service {
             "com.noillicedert.bus_unofficial_client.trip.ROUTE_STOP_LONS";
     public static final String EXTRA_ROUTE_DEST_KEY =
             "com.noillicedert.bus_unofficial_client.trip.ROUTE_DEST_KEY";
+    public static final String EXTRA_ROUTE2_LABEL =
+            "com.noillicedert.bus_unofficial_client.trip.ROUTE2_LABEL";
+    public static final String EXTRA_ROUTE2_STOP_KEYS =
+            "com.noillicedert.bus_unofficial_client.trip.ROUTE2_STOP_KEYS";
+    public static final String EXTRA_ROUTE2_STOP_NAMES =
+            "com.noillicedert.bus_unofficial_client.trip.ROUTE2_STOP_NAMES";
+    public static final String EXTRA_ROUTE2_STOP_LATS =
+            "com.noillicedert.bus_unofficial_client.trip.ROUTE2_STOP_LATS";
+    public static final String EXTRA_ROUTE2_STOP_LONS =
+            "com.noillicedert.bus_unofficial_client.trip.ROUTE2_STOP_LONS";
+    public static final String EXTRA_ROUTE2_DEST_KEY =
+            "com.noillicedert.bus_unofficial_client.trip.ROUTE2_DEST_KEY";
+    public static final String EXTRA_TRANSFER_KEY =
+            "com.noillicedert.bus_unofficial_client.trip.TRANSFER_KEY";
+    public static final String EXTRA_TRANSFER_NAME =
+            "com.noillicedert.bus_unofficial_client.trip.TRANSFER_NAME";
 
     public static final int STATUS_OFF = 0;
     public static final int STATUS_WAITING = 1;
@@ -136,6 +152,14 @@ public class TripService extends Service {
     private int routeDestinationIndex = -1;
     private int remainingStops = -1;
     private int lastAnnouncedRemaining = -1;
+    private ArrayList<TripStop> routeStops2;
+    private String routeLabel2;
+    private String routeDestinationKey2;
+    private int routeDestinationIndex2 = -1;
+    private String routeTargetName;
+    private String transferKey;
+    private String transferName;
+    private boolean transferActivated;
 
     private final Runnable scheduler = new Runnable() {
         @Override
@@ -310,6 +334,7 @@ public class TripService extends Service {
             if (ACTION_START.equals(action)) {
                 readDestination(intent);
                 readRoute(intent);
+                readRoute2(intent);
                 startTrip();
                 return START_NOT_STICKY;
             }
@@ -402,6 +427,14 @@ public class TripService extends Service {
         routeLabel = null;
         routeDestinationKey = null;
         routeDestinationIndex = -1;
+        routeStops2 = null;
+        routeLabel2 = null;
+        routeDestinationKey2 = null;
+        routeDestinationIndex2 = -1;
+        routeTargetName = destinationName;
+        transferKey = null;
+        transferName = null;
+        transferActivated = false;
         remainingStops = -1;
         lastAnnouncedRemaining = -1;
         if (intent == null) {
@@ -413,6 +446,11 @@ public class TripService extends Service {
         double[] lons = intent.getDoubleArrayExtra(EXTRA_ROUTE_STOP_LONS);
         routeDestinationKey = intent.getStringExtra(EXTRA_ROUTE_DEST_KEY);
         routeLabel = intent.getStringExtra(EXTRA_ROUTE_LABEL);
+        transferKey = intent.getStringExtra(EXTRA_TRANSFER_KEY);
+        transferName = intent.getStringExtra(EXTRA_TRANSFER_NAME);
+        if (transferName != null && transferName.trim().length() > 0) {
+            routeTargetName = transferName.trim();
+        }
         if (keys == null || names == null || lats == null || lons == null
                 || keys.length != names.length || keys.length != lats.length
                 || keys.length != lons.length || keys.length < 2
@@ -445,6 +483,51 @@ public class TripService extends Service {
 
     private boolean hasRoute() {
         return routeStops != null && routeDestinationIndex >= 0;
+    }
+
+    private void readRoute2(Intent intent) {
+        if (intent == null) {
+            return;
+        }
+        String[] keys = intent.getStringArrayExtra(EXTRA_ROUTE2_STOP_KEYS);
+        String[] names = intent.getStringArrayExtra(EXTRA_ROUTE2_STOP_NAMES);
+        double[] lats = intent.getDoubleArrayExtra(EXTRA_ROUTE2_STOP_LATS);
+        double[] lons = intent.getDoubleArrayExtra(EXTRA_ROUTE2_STOP_LONS);
+        String destKey = intent.getStringExtra(EXTRA_ROUTE2_DEST_KEY);
+        routeLabel2 = intent.getStringExtra(EXTRA_ROUTE2_LABEL);
+        if (keys == null || names == null || lats == null || lons == null
+                || keys.length != names.length || keys.length != lats.length
+                || keys.length != lons.length || keys.length < 2
+                || destKey == null || destKey.length() == 0) {
+            return;
+        }
+        ArrayList<TripStop> stops = new ArrayList<>();
+        for (int i = 0; i < keys.length; i++) {
+            if (names[i] != null && names[i].trim().length() > 0) {
+                stops.add(new TripStop(keys[i], names[i], lats[i], lons[i]));
+            }
+        }
+        if (stops.size() < 2) {
+            return;
+        }
+        int destinationIndex = -1;
+        for (int i = 0; i < stops.size(); i++) {
+            if (destKey.equals(stops.get(i).key)) {
+                destinationIndex = i;
+                break;
+            }
+        }
+        if (destinationIndex < 0) {
+            return;
+        }
+        routeStops2 = stops;
+        routeDestinationKey2 = destKey;
+        routeDestinationIndex2 = destinationIndex;
+    }
+
+    private boolean hasTransfer() {
+        return routeStops2 != null && routeDestinationIndex2 >= 0
+                && transferName != null && transferName.trim().length() > 0;
     }
 
     private void startTrip() {
@@ -545,6 +628,14 @@ public class TripService extends Service {
         routeLabel = null;
         routeDestinationKey = null;
         routeDestinationIndex = -1;
+        routeStops2 = null;
+        routeLabel2 = null;
+        routeDestinationKey2 = null;
+        routeDestinationIndex2 = -1;
+        routeTargetName = null;
+        transferKey = null;
+        transferName = null;
+        transferActivated = false;
         remainingStops = -1;
         lastAnnouncedRemaining = -1;
         Log.i(TAG, "Поездка остановлена");
@@ -592,7 +683,11 @@ public class TripService extends Service {
             return;
         }
         if (hasRoute() && remainingStops >= 0) {
-            speech.speak(TripText.remainingStops(remainingStops, destinationName));
+            if (hasTransfer() && !transferActivated) {
+                speech.speak(TripText.remainingStopsToTransfer(remainingStops, routeTargetName));
+            } else {
+                speech.speak(TripText.remainingStops(remainingStops, maybeDestinationName()));
+            }
             return;
         }
         if (hasDestination()) {
@@ -847,6 +942,10 @@ public class TripService extends Service {
             return;
         }
         remainingStops = remaining;
+        if (remaining == 0 && hasTransfer() && !transferActivated) {
+            activateTransfer();
+            return;
+        }
         if (remaining == lastAnnouncedRemaining) {
             return;
         }
@@ -862,12 +961,47 @@ public class TripService extends Service {
         }
     }
 
-    private void announceRemainingStops(int remaining) {
-        String text = TripText.remainingStops(remaining, maybeDestinationName());
-        if (text == null || text.length() == 0) {
+    private void activateTransfer() {
+        if (!hasTransfer()) {
             return;
         }
+        String nextLabel = routeLabel2;
+        String stopName = transferName;
+        transferActivated = true;
+        routeStops = routeStops2;
+        routeDestinationIndex = routeDestinationIndex2;
+        routeDestinationKey = routeDestinationKey2;
+        routeLabel = routeLabel2;
+        routeTargetName = destinationName;
+        remainingStops = -1;
+        lastAnnouncedRemaining = -1;
+        String text = "Пересадка. Выходите на «" + stopName + "». Пересаживайтесь на "
+                + (nextLabel == null ? "следующий маршрут" : nextLabel)
+                + " до «" + destinationName + "».";
         long now = SystemClock.elapsedRealtime();
+        lastAnnouncement = text;
+        lastAnnouncementAt = now;
+        Log.i(TAG, "Пересадка: " + text);
+        if (TripPrefs.vibrate(this)) {
+            vibrateForExit(1);
+        }
+        if (speech != null) {
+            speech.speak(text);
+        }
+        routeStops2 = null;
+        routeDestinationIndex2 = -1;
+        routeLabel2 = null;
+        refreshSnapshot();
+    }
+
+    private void announceRemainingStops(int remaining) {
+        boolean toTransfer = hasTransfer() && !transferActivated;
+        String text = toTransfer
+                ? TripText.remainingStopsToTransfer(remaining, routeTargetName)
+                : TripText.remainingStops(remaining, maybeDestinationName());
+        if (text == null || text.length() == 0) {
+            return;
+        }        long now = SystemClock.elapsedRealtime();
         if (text.equals(lastAnnouncement) && now - lastAnnouncementAt < 8000L) {
             return;
         }
@@ -884,6 +1018,9 @@ public class TripService extends Service {
     }
 
     private String maybeDestinationName() {
+        if (routeTargetName != null && routeTargetName.length() > 0) {
+            return routeTargetName;
+        }
         return destinationName == null ? "" : destinationName;
     }
 
@@ -1058,7 +1195,7 @@ public class TripService extends Service {
     private String notificationText() {
         StringBuilder text = new StringBuilder(statusText(status));
         if (sRunning && hasDestination()) {
-            text.append(" · до цели «").append(destinationName).append("»");
+            text.append(" · до «").append(maybeDestinationName()).append("»");
             if (hasRoute() && remainingStops >= 0) {
                 text.append(" · ").append(remainingStops).append(" ост.");
             } else if (destinationDistance > 0) {
