@@ -97,6 +97,7 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
     private Calendar mCalendar;
     private TextView mLastUpdate;
     private TextView mNoTransport;
+    private TextView mOfflineBanner;
     private RecyclerView mRecyclerView;
     private SwipeRefreshLayout mSwipeLayout;
     private Toolbar mToolbar;
@@ -340,6 +341,7 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
         this.mToolbarSubtitle = (TextView) this.mToolbar.findViewById(R.id.forecast_toolbar_subtitle);
         this.mLastUpdate = (TextView) findViewById(R.id.update_time);
         this.mNoTransport = (TextView) findViewById(R.id.no_transport);
+        this.mOfflineBanner = (TextView) findViewById(R.id.forecast_offline_banner);
         this.tripStatus = (TextView) findViewById(R.id.trip_start_status);
         this.tripButton = (Button) findViewById(R.id.trip_start_button);
         if (this.tripButton != null) {
@@ -983,12 +985,20 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
                         ? "Нет сети. В сохранённом прогнозе транспорта нет."
                         : ForecastActivity.this.getString(R.string.no_transport_message, new Object[]{ForecastActivity.this.cityConfig.getUrl()}));
             } else if (this.fromCache) {
-                // Явный статус в списке: даже если TalkBack не услышал
-                // озвучивание, пользователь может найти эту строку свайпом.
-                ForecastActivity.this.mNoTransport.setVisibility(0);
-                ForecastActivity.this.mNoTransport.setText(staleMessage);
+                // Статус выводится отдельной строкой над списком, чтобы его
+                // было легко найти и чтобы он не перекрывал элементы прогноза.
+                ForecastActivity.this.mNoTransport.setVisibility(8);
             } else {
                 ForecastActivity.this.mNoTransport.setVisibility(8);
+            }
+            if (this.fromCache) {
+                ForecastActivity.this.mOfflineBanner.setText(staleMessage);
+                ForecastActivity.this.mOfflineBanner.setVisibility(0);
+            } else if (this.noInternet) {
+                ForecastActivity.this.mOfflineBanner.setText("Нет сети. Сохранённого прогноза нет");
+                ForecastActivity.this.mOfflineBanner.setVisibility(0);
+            } else {
+                ForecastActivity.this.mOfflineBanner.setVisibility(8);
             }
             if (ForecastActivity.this.mAdapter == null) {
                 ForecastActivity.this.mAdapter = new ForecastListAdapter(arrayList, new ForecastListAdapter.ViewHolder.RecyclerItemClicks() { // from class: com.noillicedert.bus_unofficial_client.activities.-$$Lambda$ForecastActivity$GetVehicles$_3Tj7JvDzdTGu1PlobLfNi5m1QY
