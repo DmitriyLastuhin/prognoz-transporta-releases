@@ -87,6 +87,7 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
     private final int REQUEST_CODE_STORAGE_PERMISSION = 123;
     private static final int REQUEST_TRIP_LOCATION = 301;
     private static final int REQUEST_TRIP_NOTIFICATIONS = 302;
+    private static final long CACHE_MAX_AGE_MS = 5L * 60L * 1000L;
     private Timer autoUpdateTimer;
     private NewCity cityConfig;
     private CityDatabaseHelper cityDB;
@@ -821,6 +822,7 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
         private boolean loadFailed;
         private boolean noInternet;
         private boolean fromCache;
+        private boolean staleExpired;
         private long cacheTime;
 
         private GetVehicles() {
@@ -850,15 +852,23 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
                         return new ArrayList<>();
                     }
                     response = cached.body;
-                    this.fromCache = true;
                     this.cacheTime = cached.savedAt;
                     this.noInternet = true;
+                    ForecastActivity.this.mCalendar = GregorianCalendar.getInstance();
+                    ForecastActivity.this.mCalendar.setTimeInMillis(cached.savedAt);
+                    if (System.currentTimeMillis() - cached.savedAt > CACHE_MAX_AGE_MS) {
+                        this.staleExpired = true;
+                        return new ArrayList<>();
+                    }
+                    this.fromCache = true;
                 }
-                if (this.fromCache) {
-                    ForecastActivity.this.mCalendar = GregorianCalendar.getInstance();
-                    ForecastActivity.this.mCalendar.setTimeInMillis(this.cacheTime);
-                } else {
-                    ForecastActivity.this.mCalendar = GregorianCalendar.getInstance();
+                if (!this.staleExpired) {
+                    if (this.fromCache) {
+                        ForecastActivity.this.mCalendar = GregorianCalendar.getInstance();
+                        ForecastActivity.this.mCalendar.setTimeInMillis(this.cacheTime);
+                    } else {
+                        ForecastActivity.this.mCalendar = GregorianCalendar.getInstance();
+                    }
                 }
                 HashSet hashSet = new HashSet();
                 JSONArray jSONArray = new JSONArray(response);
@@ -972,7 +982,11 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
             String cachedTime = new SimpleDateFormat("dd.MM HH:mm", Locale.US)
                     .format(ForecastActivity.this.mCalendar.getTime());
             String staleMessage = "Нет сети. Показан сохранённый прогноз на " + cachedTime;
-            if (this.noInternet && !this.fromCache) {
+            String expiredMessage = "Данные устарели. Нужен интернет для свежего прогноза.";
+            if (this.staleExpired) {
+                // Устаревшие минуты не показываем; статус виден в баннере.
+                ForecastActivity.this.mNoTransport.setVisibility(8);
+            } else if (this.noInternet && !this.fromCache) {
                 Toast.makeText(ForecastActivity.this, "Отсутствует подключение к интернету", 1).show();
                 ForecastActivity.this.mNoTransport.setVisibility(0);
                 ForecastActivity.this.mNoTransport.setText("Нет сети. Сохранённого прогноза нет. Подключитесь к интернету и обновите.");
@@ -991,7 +1005,10 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
             } else {
                 ForecastActivity.this.mNoTransport.setVisibility(8);
             }
-            if (this.fromCache) {
+            if (this.staleExpired) {
+                ForecastActivity.this.mOfflineBanner.setText(expiredMessage);
+                ForecastActivity.this.mOfflineBanner.setVisibility(0);
+            } else if (this.fromCache) {
                 ForecastActivity.this.mOfflineBanner.setText(staleMessage);
                 ForecastActivity.this.mOfflineBanner.setVisibility(0);
             } else if (this.noInternet) {
@@ -1018,7 +1035,9 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
                 WamA11yFocus.restore(ForecastActivity.this.mRecyclerView, focused);
             }
             WamEta.announceArrivals(ForecastActivity.this.mSwipeLayout, arrayList2, arrayList);
-            if (this.fromCache) {
+            if (this.staleExpired) {
+                ForecastActivity.this.mLastUpdate.setText("Сохранённый прогноз устарел (на " + cachedTime + ")");
+            } else if (this.fromCache) {
                 ForecastActivity.this.mLastUpdate.setText("Сохранённый прогноз на " + cachedTime + " (нет сети)");
             } else {
                 ForecastActivity.this.lastCacheAnnouncedAt = -1L;
@@ -1030,7 +1049,12 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
             if (manualAnnounce) {
                 forecastActivity.wamAnnounceResult = false;
             }
-            if (this.fromCache) {
+            if (this.staleExpired) {
+                if (manualAnnounce || this.cacheTime != ForecastActivity.this.lastCacheAnnouncedAt) {
+                    ForecastActivity.this.lastCacheAnnouncedAt = this.cacheTime;
+                    ForecastActivity.this.mSwipeLayout.announceForAccessibility(expiredMessage);
+                }
+            } else if (this.fromCache) {
                 if (manualAnnounce || this.cacheTime != ForecastActivity.this.lastCacheAnnouncedAt) {
                     ForecastActivity.this.lastCacheAnnouncedAt = this.cacheTime;
                     ForecastActivity.this.mSwipeLayout.announceForAccessibility(staleMessage);
