@@ -55,6 +55,7 @@ import com.noillicedert.bus_unofficial_client.entities.Transport;
 import com.noillicedert.bus_unofficial_client.entities.TransportMarkerInfo;
 import com.noillicedert.bus_unofficial_client.fragments.TransportMapFragment;
 import com.noillicedert.bus_unofficial_client.recycler.ForecastListAdapter;
+import com.noillicedert.bus_unofficial_client.trip.RoutePath;
 import com.noillicedert.bus_unofficial_client.trip.TripService;
 import com.noillicedert.bus_unofficial_client.utils.ForecastCache;
 import com.noillicedert.bus_unofficial_client.utils.HtmlHelper;
@@ -75,6 +76,7 @@ import java.util.GregorianCalendar;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Timer;
 import java.util.TimerTask;
@@ -122,6 +124,7 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
     private Button tripDestinationButton;
     private TextView tripStatus;
     private NewStop pendingDestination;
+    private NewRoute pendingRoute;
     private boolean tripNotificationAsked;
     private final Handler tripHandler = new Handler(Looper.getMainLooper());
     private final Runnable tripPoll = new Runnable() {
@@ -353,6 +356,7 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
                 @Override
                 public void onClick(View view) {
                     pendingDestination = null;
+                    pendingRoute = null;
                     onTripButtonClicked();
                 }
             });
@@ -361,8 +365,7 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
             this.tripDestinationButton.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
-                    pendingDestination = stop;
-                    onTripButtonClicked();
+                    onDestinationButtonClicked();
                 }
             });
         }
@@ -574,6 +577,7 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
     private void onTripButtonClicked() {
         if (TripService.isRunning()) {
             pendingDestination = null;
+            pendingRoute = null;
             sendTripAction(TripService.ACTION_STOP);
             return;
         }
@@ -601,11 +605,105 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
 
     private void continueTripStart() {
         NewStop destination = pendingDestination;
+        NewRoute route = pendingRoute;
         pendingDestination = null;
-        launchTripService(destination);
+        pendingRoute = null;
+        if (destination != null && route != null) {
+            new LoadRouteTask(destination, route).execute();
+        } else {
+            launchTripService(destination, null, null);
+        }
     }
 
-    private void launchTripService(NewStop destination) {
+    private void onDestinationButtonClicked() {
+        if (TripService.isRunning()) {
+            pendingDestination = null;
+            pendingRoute = null;
+            sendTripAction(TripService.ACTION_STOP);
+            return;
+        }
+        final ArrayList<NewRoute> routes = getForecastRoutes();
+        if (routes.isEmpty()) {
+            pendingDestination = stop;
+            pendingRoute = null;
+            onTripButtonClicked();
+            return;
+        }
+        String[] labels = new String[routes.size()];
+        for (int i = 0; i < routes.size(); i++) {
+            labels[i] = routeLabel(routes.get(i));
+        }
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle("Выберите маршрут до «" + stop.getName() + "»");
+        builder.setItems(labels, new DialogInterface.OnClickListener() {
+            @Override
+            public void onClick(DialogInterface dialog, int which) {
+                pendingDestination = stop;
+                pendingRoute = routes.get(which);
+                onTripButtonClicked();
+            }
+        });
+        builder.setNegativeButton("Только по расстоянию", new DialogInterface.OnClickListener() {
+            @Override
+            public void onClick(DialogInterface dialog, int which) {
+                pendingDestination = stop;
+                pendingRoute = null;
+                onTripButtonClicked();
+            }
+        });
+        builder.show();
+    }
+
+    private ArrayList<NewRoute> getForecastRoutes() {
+        LinkedHashMap<String, NewRoute> routes = new LinkedHashMap<>();
+        try {
+            if (mAdapter != null) {
+                Object dataset = mAdapter.getDataset();
+                if (dataset instanceof ArrayList) {
+                    ArrayList<?> groups = (ArrayList<?>) dataset;
+                    for (int i = 0; i < groups.size(); i++) {
+                        Object group = groups.get(i);
+                        if (!(group instanceof ArrayList)) {
+                            continue;
+                        }
+                        ArrayList<?> transports = (ArrayList<?>) group;
+                        for (int j = 0; j < transports.size(); j++) {
+                            Object item = transports.get(j);
+                            if (!(item instanceof Transport)) {
+                                continue;
+                            }
+                            NewRoute route = ((Transport) item).route;
+                            if (route == null) {
+                                continue;
+                            }
+                            String key = route.getType() + "|" + route.getId();
+                            if (!routes.containsKey(key)) {
+                                routes.put(key, route);
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return new ArrayList<>(routes.values());
+    }
+
+    private String routeLabel(NewRoute route) {
+        if (route == null) {
+            return "Маршрут";
+        }
+        String type = route.getType();
+        String num = route.getNum();
+        String name = route.getName();
+        String label = (type == null ? "" : type) + " " + (num == null ? "" : num);
+        if (name != null && name.trim().length() > 0 && !"Неизвестный".equals(name)) {
+            label = label + " — " + name;
+        }
+        return label.trim();
+    }
+
+    private void launchTripService(NewStop destination, NewRoute route, RoutePath routePath) {
         try {
             Intent intent = new Intent(this, TripService.class);
             intent.setAction(TripService.ACTION_START);
@@ -615,6 +713,24 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
                         destination.getCoord().getLatitudeE6() / 1000000.0d);
                 intent.putExtra(TripService.EXTRA_DEST_LON,
                         destination.getCoord().getLongitudeE6() / 1000000.0d);
+            }
+            if (routePath != null && routePath.stops != null && routePath.stops.size() >= 2) {
+                String[] keys = new String[routePath.stops.size()];
+                String[] names = new String[routePath.stops.size()];
+                double[] lats = new double[routePath.stops.size()];
+                double[] lons = new double[routePath.stops.size()];
+                for (int i = 0; i < routePath.stops.size(); i++) {
+                    keys[i] = routePath.stops.get(i).key;
+                    names[i] = routePath.stops.get(i).name;
+                    lats[i] = routePath.stops.get(i).lat;
+                    lons[i] = routePath.stops.get(i).lon;
+                }
+                intent.putExtra(TripService.EXTRA_ROUTE_LABEL, routeLabel(route));
+                intent.putExtra(TripService.EXTRA_ROUTE_STOP_KEYS, keys);
+                intent.putExtra(TripService.EXTRA_ROUTE_STOP_NAMES, names);
+                intent.putExtra(TripService.EXTRA_ROUTE_STOP_LATS, lats);
+                intent.putExtra(TripService.EXTRA_ROUTE_STOP_LONS, lons);
+                intent.putExtra(TripService.EXTRA_ROUTE_DEST_KEY, routePath.destinationKey);
             }
             ContextCompat.startForegroundService(this, intent);
             Toast.makeText(this, destination != null
@@ -785,6 +901,7 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
                 continueTripStart();
             } else {
                 pendingDestination = null;
+                pendingRoute = null;
                 showTripLocationDialog();
             }
             return;
@@ -1179,6 +1296,50 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
                 }
             }
             return false;
+        }
+    }
+
+    private class LoadRouteTask extends AsyncTask<Void, Void, RoutePath> {
+        private final NewStop destination;
+        private final NewRoute route;
+
+        LoadRouteTask(NewStop destination, NewRoute route) {
+            this.destination = destination;
+            this.route = route;
+        }
+
+        @Override
+        protected void onPreExecute() {
+            if (mSwipeLayout != null) {
+                mSwipeLayout.announceForAccessibility("Загружаю маршрут " + routeLabel(route));
+            }
+            Toast.makeText(ForecastActivity.this, "Загружаю маршрут…", Toast.LENGTH_SHORT).show();
+        }
+
+        @Override
+        protected RoutePath doInBackground(Void... values) {
+            try {
+                return RoutePath.load(ForecastActivity.this, cityConfig, cityDB,
+                        route.getRouteId(), destination);
+            } catch (Throwable ignored) {
+                return null;
+            }
+        }
+
+        @Override
+        protected void onPostExecute(RoutePath path) {
+            if (path != null && path.stops.size() >= 2) {
+                launchTripService(destination, route, path);
+            } else {
+                if (mSwipeLayout != null) {
+                    mSwipeLayout.announceForAccessibility(
+                            "Не удалось загрузить маршрут. Буду следить за расстоянием до цели.");
+                }
+                Toast.makeText(ForecastActivity.this,
+                        "Маршрут недоступен. Слежу за расстоянием до цели.",
+                        Toast.LENGTH_LONG).show();
+                launchTripService(destination, null, null);
+            }
         }
     }
 }

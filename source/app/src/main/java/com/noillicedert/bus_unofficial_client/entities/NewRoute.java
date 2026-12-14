@@ -60,6 +60,10 @@ public class NewRoute implements Parcelable {
         return this.num;
     }
 
+    public String getName() {
+        return this.name;
+    }
+
     public int getFromStId() {
         return this.fromStId;
     }

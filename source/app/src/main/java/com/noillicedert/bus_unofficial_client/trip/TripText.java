@@ -94,6 +94,30 @@ public final class TripText {
         return destinationApproach(name, distanceMeters);
     }
 
+    /** Подсказка по числу оставшихся остановок. */
+    public static String remainingStops(int remaining, String destinationName) {
+        String destination = quote(destinationName);
+        if (remaining <= 0) {
+            return "Вы приехали: " + destination + ".";
+        }
+        if (remaining == 1) {
+            return "Следующая — ваша: " + destination + ".";
+        }
+        if (remaining == 2) {
+            return "Через две остановки выходить: " + destination + ".";
+        }
+        if (remaining == 3) {
+            return "Через три остановки выходить: " + destination + ".";
+        }
+        if (remaining == 4) {
+            return "Через четыре остановки выходить: " + destination + ".";
+        }
+        if (remaining == 5) {
+            return "Через пять остановок выходить: " + destination + ".";
+        }
+        return "До цели " + destination + " примерно " + remaining + " остановок.";
+    }
+
     private static int roundTo50(int meters) {
         int rounded = Math.round(meters / 50.0f) * 50;
         return Math.max(50, rounded);
