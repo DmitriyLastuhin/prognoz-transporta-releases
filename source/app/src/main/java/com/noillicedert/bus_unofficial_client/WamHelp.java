@@ -18,7 +18,7 @@ public final class WamHelp {
     public static final int MENU_ID = 2131392378;
 
     private static final String DOWNLOAD_URL =
-            "https://github.com/DmitriyLastuhin/prognoz-transporta-releases/releases/latest";
+            "https://gitflic.ru/project/lastuhin/prognoz-transporta-releases";
 
     private static final String[] SECTIONS = {
         "<b>«Прогноз транспорта» — общественный транспорт на слух</b><br/>«Прогноз транспорта» — Android-приложение, которое отвечает на главный вопрос на остановке: сколько минут ждать и какой это маршрут. Всё, что на экране видно глазами, приложение проговаривает голосом TalkBack — от открытия экрана до последней строки списка.<br/><br/>Это неофициальный клиент городских данных о движении транспорта. Обычные транспортные приложения строятся вокруг карты, и для незрячего это тупик: значки на карте TalkBack не читает. Здесь у каждого элемента есть текстовая подпись, а главное — прогноз по остановке, который можно прослушать целиком и не трогать экран.",

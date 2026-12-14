@@ -4,30 +4,29 @@ Android-приложение с полной поддержкой TalkBack дл�
 пассажиров: прогноз общественного транспорта, избранные остановки, маршруты,
 карта, объявление остановок в поездке и два города — основной и гостевой.
 
-Текущая сборка: **versionCode 1210**, `13.12.2026-a11y-rebuild36`.
+Текущая сборка: **versionCode 1211**, `14.12.2026-a11y-rebuild37`.
 
 ## Документация
 
 - [История изменений](CHANGELOG.md)
-- [Проверка и установка 1210](docs/RELEASE_1210.md)
-- [Что сделать после разблокировки GitHub](docs/GITHUB_RESTORE.md)
-- [Секреты GitHub Actions](docs/SECRETS.md)
+- [Переезд на GitFlic](docs/GITFLIC.md)
 - [Подробная техническая история](source/README.md)
 
 ## Репозитории
 
-- **Исходники:** приватный репозиторий `DmitriyLastuhin/prognoz-transporta`.
+- **Исходники:** приватный репозиторий
+  `lastuhin/prognoz-transporta` на GitFlic.
 - **Релизы и автообновление:** публичный репозиторий
-  [prognoz-transporta-releases](https://github.com/DmitriyLastuhin/prognoz-transporta-releases/releases/latest).
-- APK и `version.json` лежат в GitHub Releases. Исходники при этом остаются
-  закрытыми: приложение скачивает только публичные файлы релиза.
+  [lastuhin/prognoz-transporta-releases](https://gitflic.ru/project/lastuhin/prognoz-transporta-releases).
+- В публичном репозитории лежат только `README.md`, `bus-update.apk` и
+  `version.json`. Исходники и ключи туда не попадают.
 
 ## Структура
 
 ```
 source/                 Android-проект (Gradle, Java)
 source/README.md        подробная техническая история проекта
-publish-update.ps1      публикация APK в GitHub Releases
+publish-update.ps1      публикация APK в публичный репозиторий GitFlic
 Опубликовать.cmd        публикация в один клик
 keystore/               ключ подписи (не коммитится)
 ```
@@ -55,9 +54,10 @@ gradle :app:assembleRelease
 Опубликовать.cmd
 ```
 
-Скрипт сам находит самый свежий APK, создаёт GitHub Release в публичном
-репозитории релизов, загружает `bus-update.apk` и `version.json`, после чего
-скачивает APK по публичной ссылке и сверяет SHA-256.
+Скрипт сам находит самый свежий APK, копирует его в публичный репозиторий
+GitFlic как `bus-update.apk`, создаёт `version.json`, коммитит и отправляет
+изменения, ставит тег версии. Затем скачивает APK по публичной raw-ссылке
+и сверяет SHA-256.
 
 Проверка без публикации:
 
@@ -68,25 +68,17 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\publish-update.ps1 -CheckO
 Встроенное автообновление читает:
 
 ```text
-https://github.com/DmitriyLastuhin/prognoz-transporta-releases/releases/latest/download/version.json
+https://gitflic.ru/project/lastuhin/prognoz-transporta-releases/blob/raw?branch=main&file=version.json
 ```
 
 и скачивает APK:
 
 ```text
-https://github.com/DmitriyLastuhin/prognoz-transporta-releases/releases/latest/download/bus-update.apk
+https://gitflic.ru/project/lastuhin/prognoz-transporta-releases/blob/raw?branch=main&file=bus-update.apk
 ```
 
 `version.json` содержит `versionCode`, `versionName`, размер, SHA-256 и ссылку
 на APK. Приложение проверяет подпись APK и versionCode перед установкой.
-
-## GitHub Actions
-
-В `.github/workflows/android-build.yml` настроена проверочная сборка debug APK
-при push и pull request. Для подписанной release-сборки можно запустить вручную
-`.github/workflows/release.yml`; ему нужны секреты `KEYSTORE_BASE64`,
-`KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` и `RELEASES_TOKEN`
-(см. `docs/SECRETS.md`).
 
 ## Данные
 
@@ -104,4 +96,4 @@ https://github.com/DmitriyLastuhin/prognoz-transporta-releases/releases/latest/d
 - `build/`, `.gradle/`, `.idea/`.
 
 Репозиторий исходников приватный. Публичный только репозиторий релизов,
-в котором нет кода и ключей — только APK и `version.json`.
+в котором нет кода и ключей.
