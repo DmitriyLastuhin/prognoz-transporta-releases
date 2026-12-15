@@ -103,6 +103,16 @@ public final class WamUpdater {
         start(activity.getApplicationContext(), true);
     }
 
+    /**
+     * Скачать последнюю версию принудительно, даже если она уже установлена:
+     * это кнопка «Скачать приложение» в справке. Источник всё так же выбирается
+     * по скорости.
+     */
+    public static void downloadNow(Activity activity) {
+        visible = new WeakReference<>(activity);
+        start(activity.getApplicationContext(), true, true);
+    }
+
     private static void maybeDaily(Activity activity) {
         try {
             Context applicationContext = activity.getApplicationContext();
@@ -115,6 +125,10 @@ public final class WamUpdater {
     }
 
     private static void start(Context context, boolean z) {
+        start(context, z, false);
+    }
+
+    private static void start(Context context, boolean z, boolean force) {
         synchronized (WamUpdater.class) {
             if (running) {
                 if (z) {
@@ -123,7 +137,7 @@ public final class WamUpdater {
                 return;
             }
             running = true;
-            Thread thread = new Thread(new Worker(context, z), "wam-update");
+            Thread thread = new Thread(new Worker(context, z, force), "wam-update");
             thread.setDaemon(true);
             thread.start();
         }
@@ -185,10 +199,16 @@ public final class WamUpdater {
     public static final class Worker implements Runnable {
         private final Context ctx;
         private final boolean manual;
+        private final boolean forceDownload;
 
         Worker(Context context, boolean z) {
+            this(context, z, false);
+        }
+
+        Worker(Context context, boolean z, boolean force) {
             this.ctx = context;
             this.manual = z;
+            this.forceDownload = force;
         }
 
         @Override // java.lang.Runnable
@@ -230,7 +250,7 @@ public final class WamUpdater {
             }
             PackageInfo currentPackage = this.ctx.getPackageManager()
                     .getPackageInfo(this.ctx.getPackageName(), 64);
-            if (remoteVersionCode > 0 && remoteVersionCode <= currentPackage.versionCode) {
+            if (!this.forceDownload && remoteVersionCode > 0 && remoteVersionCode <= currentPackage.versionCode) {
                 if (this.manual) {
                     WamUpdater.toast(this.ctx, "Обновлений нет");
                 }
@@ -239,7 +259,7 @@ public final class WamUpdater {
             }
             String sha256 = WamUpdater.sha256(this.ctx.getPackageCodePath());
             long currentTimeMillis = System.currentTimeMillis();
-            if (optString.equalsIgnoreCase(sha256)) {
+            if (!this.forceDownload && optString.equalsIgnoreCase(sha256)) {
                 prefs.edit().putString("last_sha", optString).putLong("last_sha_at", currentTimeMillis).apply();
                 if (this.manual) {
                     WamUpdater.toast(this.ctx, "Обновлений нет");
@@ -290,10 +310,13 @@ public final class WamUpdater {
                         WamUpdater.toast(this.ctx, "Обновление подписано другим ключом");
                     }
                     WamUpdater.stampChecked(this.ctx);
-                } else if (packageArchiveInfo.versionCode <= packageInfo.versionCode) {
+                } else if (this.forceDownload
+                        ? packageArchiveInfo.versionCode < packageInfo.versionCode
+                        : packageArchiveInfo.versionCode <= packageInfo.versionCode) {
                     file.delete();
                     if (this.manual) {
-                        WamUpdater.toast(this.ctx, "Обновлений нет");
+                        WamUpdater.toast(this.ctx, this.forceDownload
+                                ? "Установленная версия новее" : "Обновлений нет");
                     }
                     WamUpdater.stampChecked(this.ctx);
                 } else {
