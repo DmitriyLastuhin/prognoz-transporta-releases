@@ -1,7 +1,9 @@
 {
-    "versionCode":  1226,
-    "versionName":  "15.12.2026-a11y-rebuild52",
-    "size":  7890193,
-    "sha256":  "f9a6de0c6509afa6f66a7313b5be3c60765caa8bed5098e13ff1a28bd0fdbdb1",
-    "apk":  "https://gitflic.ru/project/lastuhin/prognoz-transporta-releases/blob/raw?branch=main\u0026file=bus-update.apk"
+    "versionCode":  1227,
+    "versionName":  "15.12.2026-a11y-rebuild53",
+    "size":  7891433,
+    "sha256":  "ab968faa6112727f265d7949c5814e8c776a76be9ee009337a8843a2f4eb69b6",
+    "apk":  "https://gitflic.ru/project/lastuhin/prognoz-transporta-releases/blob/raw?branch=main\u0026file=bus-update.apk",
+    "yandex_public":  "https://disk.yandex.ru/d/k_Lf-Ujx7BqxXw",
+    "yandex_path":  "/bus-update.apk"
 }
