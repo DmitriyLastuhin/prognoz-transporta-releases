@@ -56,6 +56,8 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
     private String currentCityId;
     private Fragment currentFragment;
     private int currentSection;
+    private boolean drawerItemSelected;
+    private boolean drawerMainDestination;
     private ArrayDeque<Integer> fragmentsOrder;
     private GlobalDatabaseHelper globalDB;
     private ActionMode mActionMode;
@@ -222,11 +224,20 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
             @Override
             public void onDrawerOpened(View drawerView) {
                 WamTabs.setDrawerOpen(HomeActivity.this, true);
+                HomeActivity.this.drawerItemSelected = false;
+                HomeActivity.this.drawerMainDestination = false;
             }
 
             @Override
             public void onDrawerClosed(View drawerView) {
                 WamTabs.setDrawerOpen(HomeActivity.this, false);
+                boolean mainDestination = !HomeActivity.this.drawerItemSelected
+                        || HomeActivity.this.drawerMainDestination;
+                HomeActivity.this.drawerItemSelected = false;
+                HomeActivity.this.drawerMainDestination = false;
+                if (mainDestination) {
+                    HomeActivity.this.announceMainScreen();
+                }
             }
         });
         this.mNavView = (NavigationView) findViewById(R.id.navigation_view);
@@ -281,6 +292,8 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
     }
 
     public static /* synthetic */ boolean lambda$onCreate$1(HomeActivity homeActivity, MenuItem menuItem) {
+        homeActivity.drawerItemSelected = true;
+        homeActivity.drawerMainDestination = false;
         homeActivity.mDrawer.closeDrawers();
         int itemId = menuItem.getItemId();
         if (itemId == 2131365873) {
@@ -304,6 +317,7 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
                     homeActivity.switchGuestCity();
                     return true;
                 case R.id.nav_favorites /* 2131362003 */:
+                    homeActivity.drawerMainDestination = true;
                     homeActivity.showFragment(1, true);
                     return false;
                 case R.id.nav_map /* 2131362004 */:
@@ -413,6 +427,31 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
             this.fragmentsOrder.clear();
         }
         showFragment(2, false);
+    }
+
+    private void announceMainScreen() {
+        if (!(this.currentFragment instanceof NearestStopsFragment)
+                && !(this.currentFragment instanceof FavoriteStopsFragment)) {
+            return;
+        }
+        final String message = this.currentFragment instanceof FavoriteStopsFragment
+                ? "Вы на главном экране. Избранные остановки"
+                : "Вы на главном экране. Ближайшие остановки";
+        try {
+            final View decor = getWindow().getDecorView();
+            decor.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        if (!isFinishing() && !isDestroyed()) {
+                            decor.announceForAccessibility(message);
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }, 180L);
+        } catch (Throwable ignored) {
+        }
     }
 
     private void applyToolbarNavigation(int section) {
