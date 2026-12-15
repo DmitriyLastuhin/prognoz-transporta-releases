@@ -47,6 +47,8 @@ public final class WamReminderService extends Service {
         }
     };
     private WamTripSpeech speech;
+    private String currentEngine = "";
+    private float currentRate = -1.0f;
     private boolean polling;
 
     public static void start(Context context) {
@@ -78,9 +80,26 @@ public final class WamReminderService extends Service {
     public void onCreate() {
         super.onCreate();
         createChannel();
+        ensureSpeech();
+    }
+
+    private void ensureSpeech() {
+        String engine = TripPrefs.ttsEngine(this);
+        float rate = TripPrefs.speechRate(this);
+        if (speech != null && engine.equals(currentEngine) && rate == currentRate) {
+            return;
+        }
+        if (speech != null) {
+            speech.stop();
+            speech.shutdown();
+            speech = null;
+        }
         try {
-            speech = new WamTripSpeech(this, TripPrefs.speechRate(this), TripPrefs.ttsEngine(this));
+            speech = new WamTripSpeech(this, rate, engine);
+            currentEngine = engine;
+            currentRate = rate;
         } catch (Throwable ignored) {
+            speech = null;
         }
     }
 
@@ -98,6 +117,7 @@ public final class WamReminderService extends Service {
         } else {
             startForeground(NOTIFICATION_ID, notification);
         }
+        ensureSpeech();
         WamReminderStore.removeExpired(this, System.currentTimeMillis());
         if (WamReminderStore.load(this).isEmpty()) {
             stopSelf();

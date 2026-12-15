@@ -66,7 +66,9 @@ import com.noillicedert.bus_unofficial_client.recycler.WamForecastA11y;
 import com.noillicedert.bus_unofficial_client.trip.Journey;
 import com.noillicedert.bus_unofficial_client.trip.JourneyPlanner;
 import com.noillicedert.bus_unofficial_client.trip.RoutePath;
+import com.noillicedert.bus_unofficial_client.trip.TripPrefs;
 import com.noillicedert.bus_unofficial_client.trip.TripService;
+import com.noillicedert.bus_unofficial_client.trip.WamTripSpeech;
 import com.noillicedert.bus_unofficial_client.utils.ForecastCache;
 import com.noillicedert.bus_unofficial_client.utils.HtmlHelper;
 import com.noillicedert.bus_unofficial_client.utils.MenuTintUtils;
@@ -128,6 +130,9 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
     private int updateIntervalSec;
     public boolean wamAnnounceResult;
     private long lastCacheAnnouncedAt = -1L;
+    private WamTripSpeech announcementSpeech;
+    private String announcementSpeechEngine = "";
+    private float announcementSpeechRate = -1.0f;
 
     /** Крупная кнопка «Начать поездку» внизу экрана прогноза остановки. */
     private Button tripButton;
@@ -582,6 +587,32 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
             getVehicles.cancel(true);
             this.getVehiclesTask = null;
         }
+    }
+
+    @Override
+    public void onDestroy() {
+        if (this.announcementSpeech != null) {
+            this.announcementSpeech.shutdown();
+            this.announcementSpeech = null;
+        }
+        super.onDestroy();
+    }
+
+    private WamTripSpeech announcementSpeech() {
+        String engine = TripPrefs.ttsEngine(this);
+        float rate = TripPrefs.speechRate(this);
+        if (this.announcementSpeech == null
+                || !engine.equals(this.announcementSpeechEngine)
+                || rate != this.announcementSpeechRate) {
+            if (this.announcementSpeech != null) {
+                this.announcementSpeech.shutdown();
+                this.announcementSpeech = null;
+            }
+            this.announcementSpeech = new WamTripSpeech(this, rate, engine);
+            this.announcementSpeechEngine = engine;
+            this.announcementSpeechRate = rate;
+        }
+        return this.announcementSpeech;
     }
 
     // ------------------------------------------------------------------
@@ -1507,7 +1538,8 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
                 WamA11yFocus.restore(ForecastActivity.this.mRecyclerView, focused);
             }
             if (!this.fromCache && !this.staleExpired && !this.noInternet && !this.loadFailed) {
-                WamEta.announceChanges(ForecastActivity.this.mSwipeLayout, arrayList2, arrayList);
+                WamEta.announceChanges(ForecastActivity.this.mSwipeLayout,
+                        ForecastActivity.this.announcementSpeech(), arrayList2, arrayList);
             }
             if (this.staleExpired) {
                 ForecastActivity.this.mLastUpdate.setText("Сохранённый прогноз устарел (на " + cachedTime + ")");

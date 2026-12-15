@@ -2,8 +2,11 @@ package com.noillicedert.bus_unofficial_client.activities;
 
 import android.content.DialogInterface;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.preference.EditTextPreference;
 import android.preference.Preference;
+import android.preference.PreferenceCategory;
 import android.preference.PreferenceFragment;
 import android.preference.PreferenceScreen;
 import android.view.MenuItem;
@@ -16,8 +19,12 @@ import com.noillicedert.bus_unofficial_client.R;
 import com.noillicedert.bus_unofficial_client.GuestCityPrefs;
 import com.noillicedert.bus_unofficial_client.WamInstaller;
 import com.noillicedert.bus_unofficial_client.WamSettings;
+import com.noillicedert.bus_unofficial_client.WamSpeech;
 import com.noillicedert.bus_unofficial_client.activities.PrefActivity;
 import com.noillicedert.bus_unofficial_client.entities.NewCity;
+import com.noillicedert.bus_unofficial_client.trip.TripPrefs;
+import com.noillicedert.bus_unofficial_client.trip.TripService;
+import com.noillicedert.bus_unofficial_client.trip.WamTripSpeech;
 import com.noillicedert.bus_unofficial_client.utils.TransportIconCreator;
 import com.noillicedert.bus_unofficial_client.utils.db.CityDatabaseHelper;
 import com.noillicedert.bus_unofficial_client.utils.db.GlobalDatabaseHelper;
@@ -59,6 +66,11 @@ public class PrefActivity extends AppCompatActivity {
 
     /* loaded from: classes.dex */
     public static class MyPreferenceFragment extends PreferenceFragment {
+        private Preference speechEnginePref;
+        private Preference speechRatePref;
+        private WamTripSpeech preview;
+        private final Handler speechHandler = new Handler(Looper.getMainLooper());
+
         /* JADX INFO: Access modifiers changed from: package-private */
         public static /* synthetic */ void lambda$null$0(DialogInterface dialogInterface, int i) {
         }
@@ -69,6 +81,7 @@ public class PrefActivity extends AppCompatActivity {
             addPreferencesFromResource(R.xml.pref);
             PreferenceScreen preferenceScreen = getPreferenceScreen();
             WamSettings.install(preferenceScreen);
+            installSpeechSettings(preferenceScreen);
             PrefActivity.cityPref = preferenceScreen.findPreference("current_city");
             PrefActivity.cityPref.setSummary(new GlobalDatabaseHelper(getActivity()).getCityInfo(GlobalDatabaseHelper.getCurrentCityId(getActivity())).getName());
             PrefActivity.guestPref = preferenceScreen.findPreference("pref_guest_city");
@@ -109,6 +122,212 @@ public class PrefActivity extends AppCompatActivity {
                     return PrefActivity.MyPreferenceFragment.lambda$onCreate$2(editTextPreference, preference, obj);
                 }
             });
+        }
+
+        private void installSpeechSettings(PreferenceScreen screen) {
+            android.content.Context context = getActivity();
+            if (context == null) {
+                return;
+            }
+            PreferenceCategory category = new PreferenceCategory(context);
+            category.setTitle("Настройки речи");
+            screen.addPreference(category);
+
+            speechEnginePref = new Preference(context);
+            speechEnginePref.setKey("pref_speech_engine");
+            speechEnginePref.setTitle("Синтезатор речи для объявлений");
+            speechEnginePref.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
+                @Override
+                public boolean onPreferenceClick(Preference preference) {
+                    showVoiceDialog();
+                    return true;
+                }
+            });
+            category.addPreference(speechEnginePref);
+
+            speechRatePref = new Preference(context);
+            speechRatePref.setKey("pref_speech_rate");
+            speechRatePref.setTitle("Скорость речи");
+            speechRatePref.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
+                @Override
+                public boolean onPreferenceClick(Preference preference) {
+                    showRateDialog();
+                    return true;
+                }
+            });
+            category.addPreference(speechRatePref);
+
+            Preference test = new Preference(context);
+            test.setKey("pref_speech_test");
+            test.setTitle("Проверить синтезатор речи");
+            test.setSummary("Произнести короткий пример выбранным голосом");
+            test.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
+                @Override
+                public boolean onPreferenceClick(Preference preference) {
+                    android.content.Context context = getActivity();
+                    if (context != null) {
+                        previewEngine(TripPrefs.ttsEngine(context));
+                    }
+                    return true;
+                }
+            });
+            category.addPreference(test);
+            updateSpeechSummaries();
+        }
+
+        private void updateSpeechSummaries() {
+            android.content.Context context = getActivity();
+            if (context == null) {
+                return;
+            }
+            if (speechEnginePref != null) {
+                speechEnginePref.setSummary("Сейчас: " + WamSpeech.engineLabel(context,
+                        TripPrefs.ttsEngine(context)));
+            }
+            if (speechRatePref != null) {
+                speechRatePref.setSummary("Сейчас: " + WamSpeech.rateLabel(TripPrefs.speechRate(context)));
+            }
+        }
+
+        private void showVoiceDialog() {
+            final android.content.Context context = getActivity();
+            if (context == null) {
+                return;
+            }
+            ArrayList<WamSpeech.EngineEntry> engines = WamSpeech.listEngines(context);
+            final ArrayList<String> items = new ArrayList<>();
+            final ArrayList<String> values = new ArrayList<>();
+            items.add("Системный (по умолчанию)");
+            values.add("");
+            String current = TripPrefs.ttsEngine(context);
+            int checked = current.isEmpty() ? 0 : -1;
+            for (int i = 0; i < engines.size(); i++) {
+                WamSpeech.EngineEntry engine = engines.get(i);
+                items.add(engine.label);
+                values.add(engine.packageName);
+                if (engine.packageName.equals(current)) {
+                    checked = items.size() - 1;
+                }
+            }
+            if (checked < 0) {
+                checked = 0;
+            }
+            new AlertDialog.Builder(context)
+                    .setTitle("Синтезатор речи для объявлений")
+                    .setSingleChoiceItems(items.toArray(new String[0]), checked,
+                            new DialogInterface.OnClickListener() {
+                                @Override
+                                public void onClick(DialogInterface dialog, int which) {
+                                    String engine = values.get(which);
+                                    TripPrefs.setTtsEngine(context, engine);
+                                    updateSpeechSummaries();
+                                    WamSpeech.apply(context);
+                                    dialog.dismiss();
+                                    if (!TripService.isRunning()) {
+                                        previewEngine(engine);
+                                    }
+                                }
+                            })
+                    .setNegativeButton("Отмена", null)
+                    .show();
+        }
+
+        private void showRateDialog() {
+            final android.content.Context context = getActivity();
+            if (context == null) {
+                return;
+            }
+            final float[] rates = TripPrefs.SPEECH_RATES;
+            String[] items = new String[rates.length];
+            int checked = 0;
+            float current = TripPrefs.speechRate(context);
+            float bestDiff = Float.MAX_VALUE;
+            for (int i = 0; i < rates.length; i++) {
+                items[i] = WamSpeech.rateLabel(rates[i]);
+                float diff = Math.abs(rates[i] - current);
+                if (diff < bestDiff) {
+                    bestDiff = diff;
+                    checked = i;
+                }
+            }
+            new AlertDialog.Builder(context)
+                    .setTitle("Скорость речи")
+                    .setSingleChoiceItems(items, checked, new DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(DialogInterface dialog, int which) {
+                            TripPrefs.setSpeechRate(context, rates[which]);
+                            updateSpeechSummaries();
+                            WamSpeech.apply(context);
+                            dialog.dismiss();
+                        }
+                    })
+                    .setNegativeButton("Отмена", null)
+                    .show();
+        }
+
+        private void previewEngine(String engine) {
+            stopPreview();
+            final android.content.Context context = getActivity();
+            if (context == null) {
+                return;
+            }
+            final WamTripSpeech player;
+            try {
+                player = new WamTripSpeech(context, TripPrefs.speechRate(context), engine);
+            } catch (Throwable error) {
+                Toast.makeText(context, "Не удалось запустить синтезатор: "
+                        + error.getClass().getSimpleName(), Toast.LENGTH_LONG).show();
+                return;
+            }
+            preview = player;
+            speechHandler.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    if (preview != player) {
+                        return;
+                    }
+                    if (player.isFailed()) {
+                        Toast.makeText(context, "Синтезатор речи не запустился.",
+                                Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    if (player.isLanguageMissing()) {
+                        Toast.makeText(context, "Этот синтезатор не поддерживает русский язык.",
+                                Toast.LENGTH_LONG).show();
+                    }
+                    player.speak("Проверка синтезатора речи. Следующая остановка «Площадь Победы».");
+                }
+            }, 1200L);
+            speechHandler.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    if (preview == player) {
+                        player.shutdown();
+                        preview = null;
+                    }
+                }
+            }, 9000L);
+        }
+
+        private void stopPreview() {
+            if (preview != null) {
+                preview.stop();
+                preview.shutdown();
+                preview = null;
+            }
+        }
+
+        @Override
+        public void onPause() {
+            stopPreview();
+            super.onPause();
+        }
+
+        @Override
+        public void onDestroy() {
+            stopPreview();
+            speechHandler.removeCallbacksAndMessages(null);
+            super.onDestroy();
         }
 
         public static /* synthetic */ boolean lambda$onCreate$1(MyPreferenceFragment myPreferenceFragment, Preference preference, Object obj) {

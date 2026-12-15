@@ -9,6 +9,7 @@ import android.view.View;
 
 import com.noillicedert.bus_unofficial_client.entities.Transport;
 import com.noillicedert.bus_unofficial_client.recycler.WamForecastA11y;
+import com.noillicedert.bus_unofficial_client.trip.WamTripSpeech;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -25,7 +26,8 @@ import java.util.Iterator;
  */
 public class WamEta {
 
-    public static void announceChanges(View view, ArrayList oldData, ArrayList newData) {
+    public static void announceChanges(View view, WamTripSpeech speech,
+            ArrayList oldData, ArrayList newData) {
         if (view == null || newData == null) {
             return;
         }
@@ -83,7 +85,11 @@ public class WamEta {
         }
         message.append(".");
         Log.i("WamEta", message.toString());
-        view.announceForAccessibility(message.toString());
+        if (speech != null && !speech.isFailed()) {
+            speech.speak(message.toString());
+        } else {
+            view.announceForAccessibility(message.toString());
+        }
         vibrate(view, !departed.isEmpty());
     }
 
