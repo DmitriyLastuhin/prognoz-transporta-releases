@@ -2,6 +2,8 @@
 
 Здесь перечислены только релизные сборки. Бета-версии в публичный репозиторий и Яндекс-папку не попадают.
 
+[Раздел «Релизы» на GitFlic](https://gitflic.ru/project/lastuhin/prognoz-transporta-releases/release) заполнен для всех перечисленных версий.
+
 - **1240** — [15.12.2026, rebuild66](https://gitflic.ru/project/lastuhin/prognoz-transporta-releases/tag/v15.12.2026-a11y-rebuild66)
 - **1239** — [15.12.2026, rebuild65](https://gitflic.ru/project/lastuhin/prognoz-transporta-releases/tag/v15.12.2026-a11y-rebuild65)
 - **1238** — [15.12.2026, rebuild64](https://gitflic.ru/project/lastuhin/prognoz-transporta-releases/tag/v15.12.2026-a11y-rebuild64)
