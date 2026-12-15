@@ -572,8 +572,8 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
             return;
         }
         item.setTitle(WamLowVision.isEnabled(this)
-                ? "Для слабовидящих: Включено"
-                : "Для слабовидящих: Отключено");
+                ? "Режим для слабовидящих: Включено"
+                : "Режим для слабовидящих: Отключено");
     }
 
     public void toggleLowVision() {
