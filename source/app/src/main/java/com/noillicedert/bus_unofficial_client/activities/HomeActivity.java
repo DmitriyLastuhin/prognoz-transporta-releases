@@ -438,7 +438,10 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
         if (this.currentSection != 1 && this.currentSection != 2) {
             return;
         }
-        announceText("Выход из меню");
+        String where = this.currentSection == 1
+                ? "Избранные остановки"
+                : "Главный экран";
+        announceText("Выход из меню, " + where);
     }
 
     private void announceText(final String message) {
