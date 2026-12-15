@@ -18,6 +18,28 @@ public final class WamSettings {
     private static final String KEY_THEME = "pref_theme";
     public static final String THEME_SYSTEM = "system";
     private static final String THEME_TITLE = "Как в системе";
+    private static final String KEY_THEME_DEFAULTED = "theme_default_system_v1";
+
+    /**
+     * Один раз переводит старые сохранённые «Светлая»/«Тёмная» на системную
+     * тему. После этого выбор пользователя больше не перезаписывается.
+     */
+    public static void applyDefaultThemeOnce(Context context) {
+        if (context == null) {
+            return;
+        }
+        try {
+            SharedPreferences preferences = prefs(context);
+            if (preferences.getBoolean(KEY_THEME_DEFAULTED, false)) {
+                return;
+            }
+            preferences.edit()
+                    .putString(KEY_THEME, THEME_SYSTEM)
+                    .putBoolean(KEY_THEME_DEFAULTED, true)
+                    .apply();
+        } catch (Throwable ignored) {
+        }
+    }
 
     public static boolean isNightNow(Context context) {
         if (context != null) {

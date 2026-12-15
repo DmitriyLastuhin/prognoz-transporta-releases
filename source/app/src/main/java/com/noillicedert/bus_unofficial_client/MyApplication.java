@@ -53,6 +53,7 @@ public class MyApplication extends Application {
                 MyApplication.lambda$onCreate$0((Throwable) obj);
             }
         });
+        WamSettings.applyDefaultThemeOnce(this);
         AppCompatDelegate.setDefaultNightMode(WamSettings.themeMode(this));
         try {
             WamRoutesScheduler.schedule(this);
