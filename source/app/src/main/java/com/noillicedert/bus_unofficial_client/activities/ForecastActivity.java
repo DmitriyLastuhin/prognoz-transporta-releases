@@ -1383,8 +1383,21 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
                     hashSet.add(Integer.valueOf(i3));
                     String string2 = jSONObject.getString("vehid");
                     String string3 = jSONObject.getString("rtype");
-                    Transport transport = new Transport(i2, ForecastActivity.this.cityDB.getRoute(i3, string3), string2, string, Storage.getTransportColor(ForecastActivity.this, string3));
-                    transport.addDirection(jSONObject.optString("where", ""));
+                    NewRoute vehicleRoute = ForecastActivity.this.cityDB.getRoute(i3, string3);
+                    Transport transport = new Transport(i2, vehicleRoute, string2, string,
+                            Storage.getTransportColor(ForecastActivity.this, string3));
+                    String direction = jSONObject.optString("where", "").trim();
+                    if (direction.length() == 0 && vehicleRoute != null) {
+                        NewStop lastStation = ForecastActivity.this.cityDB.getLastStation(vehicleRoute);
+                        if (lastStation != null && lastStation.getName() != null) {
+                            String last = lastStation.getName().trim();
+                            if (last.length() > 0 && (ForecastActivity.this.stop == null
+                                    || !last.equals(ForecastActivity.this.stop.getName()))) {
+                                direction = last;
+                            }
+                        }
+                    }
+                    transport.addDirection(direction);
                     if (i2 <= 30 && (newStop = ForecastActivity.this.stop) != null) {
                         transport.stop = newStop.getName();
                     }
