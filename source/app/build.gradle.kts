@@ -121,9 +121,9 @@ dependencies {
 }
 
 // Release-сборка автоматически выкладывает APK в корень проекта
-// под именем «Прогноз_транспорта-<versionName>.apk» (versionName берётся из
+// под именем «prognoz-transporta-<versionName>.apk» (versionName берётся из
 // defaultConfig этого файла, поэтому имя меняется вместе с версией).
-val apkExportName = "Прогноз_транспорта-${android.defaultConfig.versionName}.apk"
+val apkExportName = "prognoz-transporta-${android.defaultConfig.versionName}.apk"
 
 val exportReleaseApk = tasks.register("exportReleaseApk") {
     group = "build"

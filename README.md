@@ -48,7 +48,7 @@ gradle :app:assembleRelease
 ```
 
 Готовый APK появляется в `source/app/build/outputs/apk/release/` и копируется
-в корень проекта как `Прогноз_транспорта-<versionName>.apk`.
+в корень проекта как `prognoz-transporta-<versionName>.apk`.
 
 Для локальной сборки нужны `source/local.properties` с путём к SDK и
 `source/keystore.properties` с параметрами ключа. Оба файла исключены из Git.
