@@ -145,17 +145,13 @@ public class PrefActivity extends WamLowVisionActivity {
             enable.setTitle("Режим для слабовидящих");
             enable.setDefaultValue(Boolean.FALSE);
             enable.setChecked(WamLowVision.isEnabled(context));
-            enable.setSummary(WamLowVision.isEnabled(context)
-                    ? "Включён: высокий контраст, крупный шрифт и крупные элементы"
-                    : "Выключен. Нажмите, чтобы включить высокий контраст и крупный шрифт");
+            enable.setSummary(WamLowVision.isEnabled(context) ? "Включено" : "Отключено");
             enable.setOnPreferenceChangeListener(new Preference.OnPreferenceChangeListener() {
                 @Override
                 public boolean onPreferenceChange(Preference preference, Object value) {
                     boolean enabled = Boolean.TRUE.equals(value);
                     WamLowVision.setEnabled(context, enabled);
-                    preference.setSummary(enabled
-                            ? "Включён: высокий контраст, крупный шрифт и крупные элементы"
-                            : "Выключен. Нажмите, чтобы включить высокий контраст и крупный шрифт");
+                    preference.setSummary(enabled ? "Включено" : "Отключено");
                     if (getActivity() != null) {
                         getActivity().recreate();
                     }
