@@ -133,9 +133,12 @@ public class PrefActivity extends WamLowVisionActivity {
             if (context == null) {
                 return;
             }
-            PreferenceCategory category = new PreferenceCategory(context);
-            category.setTitle("Для слабовидящих");
-            screen.addPreference(category);
+            PreferenceCategory category = (PreferenceCategory) screen.findPreference("category_accessibility");
+            if (category == null) {
+                category = new PreferenceCategory(context);
+                category.setTitle("Специальные возможности");
+                screen.addPreference(category);
+            }
 
             final CheckBoxPreference enable = new CheckBoxPreference(context);
             enable.setKey(WamLowVision.KEY_ENABLED);
@@ -208,9 +211,12 @@ public class PrefActivity extends WamLowVisionActivity {
             if (context == null) {
                 return;
             }
-            PreferenceCategory category = new PreferenceCategory(context);
-            category.setTitle("Настройки речи");
-            screen.addPreference(category);
+            PreferenceCategory category = (PreferenceCategory) screen.findPreference("category_speech");
+            if (category == null) {
+                category = new PreferenceCategory(context);
+                category.setTitle("Настройки речи");
+                screen.addPreference(category);
+            }
 
             speechEnginePref = new Preference(context);
             speechEnginePref.setKey("pref_speech_engine");
@@ -548,10 +554,10 @@ public class PrefActivity extends WamLowVisionActivity {
     public static String guestSummary(android.content.Context context) {
         String guest = GuestCityPrefs.getGuest(context);
         if (guest.length() == 0) {
-            return "Не выбран. Кнопка переключения появится на главном экране.";
+            return "Не выбран. Пункт переключения появится в боковом меню.";
         }
         NewCity city = new GlobalDatabaseHelper(context).getCityInfo(guest);
         String name = city == null ? guest : city.getName();
-        return "Гостевой город: " + name + ". Кнопка переключения — на главном экране.";
+        return "Гостевой город: " + name + ". Пункт переключения — в боковом меню.";
     }
 }

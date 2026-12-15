@@ -4,6 +4,8 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.preference.CheckBoxPreference;
 import android.preference.Preference;
+import android.preference.PreferenceCategory;
+import android.preference.PreferenceGroup;
 import android.preference.PreferenceManager;
 import android.preference.PreferenceScreen;
 /* loaded from: classes.dex */
@@ -92,6 +94,14 @@ public final class WamSettings {
             if (preferenceScreen.findPreference(KEY_AUTO_REFRESH) != null || context == null) {
                 return;
             }
+            PreferenceGroup target = preferenceScreen;
+            try {
+                Preference general = preferenceScreen.findPreference("category_general");
+                if (general instanceof PreferenceCategory) {
+                    target = (PreferenceCategory) general;
+                }
+            } catch (Throwable ignored) {
+            }
             CheckBoxPreference checkBoxPreference = new CheckBoxPreference(context);
             checkBoxPreference.setKey(KEY_AUTO_REFRESH);
             checkBoxPreference.setTitle(AUTO_TITLE);
@@ -106,7 +116,7 @@ public final class WamSettings {
                     return true;
                 }
             });
-            preferenceScreen.addPreference(checkBoxPreference);
+            target.addPreference(checkBoxPreference);
         } catch (Throwable th) {
         }
     }

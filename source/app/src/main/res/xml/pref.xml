@@ -1,14 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PreferenceScreen
   xmlns:android="http://schemas.android.com/apk/res/android">
-    <Preference android:title="Город" android:key="current_city" android:summary="%s" android:defaultValue="ryazan">
-        <intent android:action=".CityPickerActivity" />
-    </Preference>
-    <CheckBoxPreference android:title="Определять город по геолокации" android:key="pref_auto_city" android:summary="Предлагать переключить город, если вы явно в другом городе" android:defaultValue="true" />
-    <Preference android:title="Гостевой город" android:key="pref_guest_city" android:summary="Второй город для быстрых поездок" />
-    <CheckBoxPreference android:title="Искать в двух городах" android:key="pref_search_both_cities" android:summary="Показывать в поиске остановки основного и гостевого города" android:defaultValue="true" />
-    <Preference android:title="Удалить скачанный город" android:key="pref_delete_city" android:summary="Освободить место; избранное и списки этого города удалятся" />
-    <ListPreference android:entries="@array/theme_entries" android:title="@string/theme_pref_title" android:key="pref_theme" android:summary="%s" android:defaultValue="light" android:dialogTitle="@string/theme_pref_title" android:entryValues="@array/theme_values" />
-    <ListPreference android:entries="@array/autoupdate_entries" android:title="@string/auto_update_int" android:key="auto_update_interval" android:summary="%s" android:defaultValue="15" android:dialogTitle="@string/auto_update_int" android:entryValues="@array/autoupdate_values" />
-    <EditTextPreference android:singleLine="true" android:selectAllOnFocus="true" android:maxLength="5" android:title="Размер номера маршрута на карте" android:key="marker_font_size" android:summary="%d" android:defaultValue="14" android:inputType="numberDecimal" />
+    <PreferenceCategory android:title="Город и поиск" android:key="category_city">
+        <Preference android:title="Город" android:key="current_city" android:summary="%s" android:defaultValue="ryazan">
+            <intent android:action=".CityPickerActivity" />
+        </Preference>
+        <CheckBoxPreference android:title="Определять город по геолокации" android:key="pref_auto_city" android:summary="Предлагать переключить город, если вы явно в другом городе" android:defaultValue="true" />
+        <Preference android:title="Гостевой город" android:key="pref_guest_city" android:summary="Второй город для быстрых поездок" />
+        <CheckBoxPreference android:title="Искать в двух городах" android:key="pref_search_both_cities" android:summary="Показывать в поиске остановки основного и гостевого города" android:defaultValue="true" />
+        <Preference android:title="Удалить скачанный город" android:key="pref_delete_city" android:summary="Освободить место; избранное и списки этого города удалятся" />
+    </PreferenceCategory>
+    <PreferenceCategory android:title="Общие" android:key="category_general">
+        <ListPreference android:entries="@array/theme_entries" android:title="@string/theme_pref_title" android:key="pref_theme" android:summary="%s" android:defaultValue="light" android:dialogTitle="@string/theme_pref_title" android:entryValues="@array/theme_values" />
+        <ListPreference android:entries="@array/autoupdate_entries" android:title="@string/auto_update_int" android:key="auto_update_interval" android:summary="%s" android:defaultValue="15" android:dialogTitle="@string/auto_update_int" android:entryValues="@array/autoupdate_values" />
+        <EditTextPreference android:singleLine="true" android:selectAllOnFocus="true" android:maxLength="5" android:title="Размер номера маршрута на карте" android:key="marker_font_size" android:summary="%d" android:defaultValue="14" android:inputType="numberDecimal" />
+    </PreferenceCategory>
+    <PreferenceCategory android:title="Специальные возможности" android:key="category_accessibility" />
+    <PreferenceCategory android:title="Настройки речи" android:key="category_speech" />
 </PreferenceScreen>
