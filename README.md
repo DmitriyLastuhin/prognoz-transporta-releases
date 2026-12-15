@@ -10,6 +10,8 @@ Android-приложение с полной поддержкой TalkBack дл�
 
 **Манифест автообновления:** [version.json](https://gitflic.ru/project/lastuhin/prognoz-transporta-releases/blob/raw?branch=main&file=version.json)
 
+**Список релизов:** [RELEASES.md](/blob/main/RELEASES.md)
+
 Исходники находятся в приватном репозитории и в публичный репозиторий не входят.
 
 ---
