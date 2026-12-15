@@ -236,7 +236,7 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
                 HomeActivity.this.drawerItemSelected = false;
                 HomeActivity.this.drawerMainDestination = false;
                 if (mainDestination) {
-                    HomeActivity.this.announceMainScreen();
+                    HomeActivity.this.announceMenuExit();
                 }
             }
         });
@@ -434,13 +434,11 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
         return this.currentSection == 3 || this.currentSection == 4;
     }
 
-    private void announceMainScreen() {
+    private void announceMenuExit() {
         if (this.currentSection != 1 && this.currentSection != 2) {
             return;
         }
-        announceText(this.currentSection == 1
-                ? "Вы на главном экране. Избранные остановки"
-                : "Вы на главном экране. Ближайшие остановки");
+        announceText("Выход из меню");
     }
 
     private void announceText(final String message) {
