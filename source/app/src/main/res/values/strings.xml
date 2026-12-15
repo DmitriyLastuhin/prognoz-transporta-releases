@@ -107,4 +107,5 @@
     <string name="trip_to_destination">Поездка до этой остановки</string>
     <string name="trip_stop">Остановить поездку</string>
     <string name="trip_repeat">Повторить объявление</string>
+    <string name="low_vision_toggle">Режим для слабовидящих</string>
     </resources>

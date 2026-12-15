@@ -4,7 +4,9 @@ import android.content.DialogInterface;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.preference.CheckBoxPreference;
 import android.preference.EditTextPreference;
+import android.preference.ListPreference;
 import android.preference.Preference;
 import android.preference.PreferenceCategory;
 import android.preference.PreferenceFragment;
@@ -18,6 +20,7 @@ import androidx.appcompat.widget.Toolbar;
 import com.noillicedert.bus_unofficial_client.R;
 import com.noillicedert.bus_unofficial_client.GuestCityPrefs;
 import com.noillicedert.bus_unofficial_client.WamInstaller;
+import com.noillicedert.bus_unofficial_client.WamLowVision;
 import com.noillicedert.bus_unofficial_client.WamSettings;
 import com.noillicedert.bus_unofficial_client.WamSpeech;
 import com.noillicedert.bus_unofficial_client.activities.PrefActivity;
@@ -30,7 +33,7 @@ import com.noillicedert.bus_unofficial_client.utils.db.CityDatabaseHelper;
 import com.noillicedert.bus_unofficial_client.utils.db.GlobalDatabaseHelper;
 import java.util.ArrayList;
 /* loaded from: classes.dex */
-public class PrefActivity extends AppCompatActivity {
+public class PrefActivity extends WamLowVisionActivity {
     protected static Preference cityPref;
     protected static Preference guestPref;
     private GlobalDatabaseHelper globalDB;
@@ -82,6 +85,7 @@ public class PrefActivity extends AppCompatActivity {
             PreferenceScreen preferenceScreen = getPreferenceScreen();
             WamSettings.install(preferenceScreen);
             installSpeechSettings(preferenceScreen);
+            installLowVisionSettings(preferenceScreen);
             PrefActivity.cityPref = preferenceScreen.findPreference("current_city");
             PrefActivity.cityPref.setSummary(new GlobalDatabaseHelper(getActivity()).getCityInfo(GlobalDatabaseHelper.getCurrentCityId(getActivity())).getName());
             PrefActivity.guestPref = preferenceScreen.findPreference("pref_guest_city");
@@ -122,6 +126,81 @@ public class PrefActivity extends AppCompatActivity {
                     return PrefActivity.MyPreferenceFragment.lambda$onCreate$2(editTextPreference, preference, obj);
                 }
             });
+        }
+
+        private void installLowVisionSettings(PreferenceScreen screen) {
+            final android.content.Context context = getActivity();
+            if (context == null) {
+                return;
+            }
+            PreferenceCategory category = new PreferenceCategory(context);
+            category.setTitle("Для слабовидящих");
+            screen.addPreference(category);
+
+            final CheckBoxPreference enable = new CheckBoxPreference(context);
+            enable.setKey(WamLowVision.KEY_ENABLED);
+            enable.setTitle("Режим для слабовидящих");
+            enable.setDefaultValue(Boolean.FALSE);
+            enable.setChecked(WamLowVision.isEnabled(context));
+            enable.setSummary(WamLowVision.isEnabled(context)
+                    ? "Включён: высокий контраст, крупный шрифт и крупные элементы"
+                    : "Выключен. Нажмите, чтобы включить высокий контраст и крупный шрифт");
+            enable.setOnPreferenceChangeListener(new Preference.OnPreferenceChangeListener() {
+                @Override
+                public boolean onPreferenceChange(Preference preference, Object value) {
+                    boolean enabled = Boolean.TRUE.equals(value);
+                    WamLowVision.setEnabled(context, enabled);
+                    preference.setSummary(enabled
+                            ? "Включён: высокий контраст, крупный шрифт и крупные элементы"
+                            : "Выключен. Нажмите, чтобы включить высокий контраст и крупный шрифт");
+                    if (getActivity() != null) {
+                        getActivity().recreate();
+                    }
+                    return true;
+                }
+            });
+            category.addPreference(enable);
+
+            final ListPreference theme = new ListPreference(context);
+            theme.setKey(WamLowVision.KEY_THEME);
+            theme.setTitle("Фон в режиме для слабовидящих");
+            theme.setEntries(new CharSequence[]{
+                    "Как в системе",
+                    "Светлый: чёрный текст на белом",
+                    "Тёмный: белый текст на чёрном"
+            });
+            theme.setEntryValues(new CharSequence[]{
+                    WamLowVision.THEME_SYSTEM,
+                    WamLowVision.THEME_LIGHT,
+                    WamLowVision.THEME_DARK
+            });
+            theme.setDefaultValue(WamLowVision.THEME_SYSTEM);
+            theme.setValue(WamLowVision.themeMode(context));
+            theme.setSummary(lowVisionThemeSummary(WamLowVision.themeMode(context)));
+            theme.setEnabled(WamLowVision.isEnabled(context));
+            theme.setOnPreferenceChangeListener(new Preference.OnPreferenceChangeListener() {
+                @Override
+                public boolean onPreferenceChange(Preference preference, Object value) {
+                    String mode = String.valueOf(value);
+                    WamLowVision.setThemeMode(context, mode);
+                    preference.setSummary(lowVisionThemeSummary(mode));
+                    if (WamLowVision.isEnabled(context) && getActivity() != null) {
+                        getActivity().recreate();
+                    }
+                    return true;
+                }
+            });
+            category.addPreference(theme);
+        }
+
+        private String lowVisionThemeSummary(String mode) {
+            if (WamLowVision.THEME_LIGHT.equals(mode)) {
+                return "Чёрный текст на белом фоне";
+            }
+            if (WamLowVision.THEME_DARK.equals(mode)) {
+                return "Белый текст на чёрном фоне";
+            }
+            return "Светлый или тёмный — по теме телефона";
         }
 
         private void installSpeechSettings(PreferenceScreen screen) {

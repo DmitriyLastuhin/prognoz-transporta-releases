@@ -14,6 +14,7 @@ import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.noillicedert.bus_unofficial_client.R;
+import com.noillicedert.bus_unofficial_client.WamLowVision;
 import com.noillicedert.bus_unofficial_client.WamRouteRowA11y;
 import com.noillicedert.bus_unofficial_client.WamSettings;
 import com.noillicedert.bus_unofficial_client.activities.TransportLocationActivity;
@@ -83,8 +84,12 @@ public class TransportRoutesFragment extends Fragment {
             viewHolder.textView2.setText(transportRouteItem.second);
             viewHolder.routeNum.setText(transportRouteItem.routeNum);
             WamRouteRowA11y.label(viewHolder.itemView, viewHolder.routeNum, viewHolder.textView1, viewHolder.textView2);
-            viewHolder.routeNum.setTextColor(this.mColor);
-            Storage.setTextViewBackground(viewHolder.routeNum, this.mDrawable);
+            if (WamLowVision.isEnabled(viewHolder.routeNum.getContext())) {
+                WamLowVision.styleRouteBadge(viewHolder.routeNum);
+            } else {
+                viewHolder.routeNum.setTextColor(this.mColor);
+                Storage.setTextViewBackground(viewHolder.routeNum, this.mDrawable);
+            }
         }
 
         @Override // androidx.recyclerview.widget.RecyclerView.Adapter

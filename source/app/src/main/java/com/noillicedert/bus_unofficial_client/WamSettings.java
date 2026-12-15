@@ -30,6 +30,9 @@ public final class WamSettings {
     public static boolean isNightNow(Context context) {
         if (context != null) {
             try {
+                if (WamLowVision.isEnabled(context)) {
+                    return WamLowVision.isDark(context);
+                }
                 return (context.getResources().getConfiguration().uiMode & 48) == 32;
             } catch (Throwable th) {
                 return false;

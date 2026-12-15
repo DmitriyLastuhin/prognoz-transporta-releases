@@ -13,6 +13,7 @@ import android.os.Looper;
 import android.os.Parcelable;
 import android.text.SpannableString;
 import android.text.style.BackgroundColorSpan;
+import android.text.style.ForegroundColorSpan;
 import android.util.SparseArray;
 import android.view.LayoutInflater;
 import android.view.Menu;
@@ -48,6 +49,7 @@ import com.noillicedert.bus_unofficial_client.R;
 import com.noillicedert.bus_unofficial_client.CityBounds;
 import com.noillicedert.bus_unofficial_client.GuestCityPrefs;
 import com.noillicedert.bus_unofficial_client.WamA11yActions;
+import com.noillicedert.bus_unofficial_client.WamLowVision;
 import com.noillicedert.bus_unofficial_client.WamSettings;
 import com.noillicedert.bus_unofficial_client.WamDebug;
 import com.noillicedert.bus_unofficial_client.activities.SearchActivity;
@@ -85,7 +87,7 @@ import org.jetbrains.anko.AsyncKt;
 import org.osmdroid.util.GeoPoint;
 /* compiled from: SearchActivity.kt */
 /* loaded from: classes.dex */
-public final class SearchActivity extends AppCompatActivity {
+public final class SearchActivity extends WamLowVisionActivity {
     public static final Companion Companion = new Companion(null);
     private static final Function1<View, Unit> mStopEntryListener = new Function1<View, Unit>() { // from class: com.noillicedert.bus_unofficial_client.activities.SearchActivity$Companion$mStopEntryListener$1
         @Override // kotlin.jvm.functions.Function1
@@ -1240,7 +1242,12 @@ public final class SearchActivity extends AppCompatActivity {
             }
             if (stopId.getIntType() == 1) {
                 SpannableString spannableString = new SpannableString(" (Тр)  " + descr);
-                spannableString.setSpan(new BackgroundColorSpan(ContextCompat.getColor(context, R.color.accent)), 0, 6, 33);
+                if (WamLowVision.isEnabled(context)) {
+                    spannableString.setSpan(new BackgroundColorSpan(WamLowVision.accentColor(context)), 0, 6, 33);
+                    spannableString.setSpan(new ForegroundColorSpan(WamLowVision.accentTextColor(context)), 0, 6, 33);
+                } else {
+                    spannableString.setSpan(new BackgroundColorSpan(ContextCompat.getColor(context, R.color.accent)), 0, 6, 33);
+                }
                 stopViewHolder.getDescription$app_release().setText(spannableString);
             } else {
                 stopViewHolder.getDescription$app_release().setText(descr);

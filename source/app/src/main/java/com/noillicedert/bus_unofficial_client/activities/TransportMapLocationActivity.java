@@ -65,7 +65,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import org.osmdroid.util.GeoPoint;
 /* loaded from: classes.dex */
-public class TransportMapLocationActivity extends AppCompatActivity implements GoogleApiClient.ConnectionCallbacks, TransportMapFragment.OnFragmentInteractionListener {
+public class TransportMapLocationActivity extends WamLowVisionActivity implements GoogleApiClient.ConnectionCallbacks, TransportMapFragment.OnFragmentInteractionListener {
     private Timer autoUpdateTimer;
     private LinearLayout bottomView;
     private NewCity cityConfig;

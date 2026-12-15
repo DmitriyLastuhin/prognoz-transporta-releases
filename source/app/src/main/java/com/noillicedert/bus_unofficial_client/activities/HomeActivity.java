@@ -30,6 +30,7 @@ import com.noillicedert.bus_unofficial_client.WamAbout;
 import com.noillicedert.bus_unofficial_client.WamCityClick;
 import com.noillicedert.bus_unofficial_client.WamHeaderA11y;
 import com.noillicedert.bus_unofficial_client.WamHelp;
+import com.noillicedert.bus_unofficial_client.WamLowVision;
 import com.noillicedert.bus_unofficial_client.WamNearby;
 import com.noillicedert.bus_unofficial_client.WamSupport;
 import com.noillicedert.bus_unofficial_client.WamTabs;
@@ -46,9 +47,10 @@ import com.noillicedert.bus_unofficial_client.utils.db.GlobalDatabaseHelper;
 import com.wam.license.WamLicense;
 import java.util.ArrayDeque;
 /* loaded from: classes.dex */
-public class HomeActivity extends AppCompatActivity implements FavoriteStopsFragment.OnFragmentInteractionListener, NearestStopsFragment.OnFragmentInteractionListener {
+public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsFragment.OnFragmentInteractionListener, NearestStopsFragment.OnFragmentInteractionListener {
     private TextView city;
     private Button guestButton;
+    private Button lowVisionButton;
     private CityDatabaseHelper cityDB;
     private String currentCityId;
     private Fragment currentFragment;
@@ -197,6 +199,8 @@ public class HomeActivity extends AppCompatActivity implements FavoriteStopsFrag
         WamNearby.onCreate(this, bundle);
         WamLicense.enforce(this);
         setContentView(R.layout.activity_home);
+        this.lowVisionButton = (Button) findViewById(R.id.low_vision_button);
+        WamLowVision.bindToggle(this, this.lowVisionButton);
         this.guestButton = (Button) findViewById(R.id.guest_city_button);
         if (this.guestButton != null) {
             this.guestButton.setOnClickListener(view -> switchGuestCity());
@@ -207,6 +211,7 @@ public class HomeActivity extends AppCompatActivity implements FavoriteStopsFrag
         this.mToggle = new ActionBarDrawerToggle(this, this.mDrawer, toolbar, R.string.navigation_drawer_open, R.string.navigation_drawer_close);
         this.mToggle.setDrawerIndicatorEnabled(true);
         this.mNavView = (NavigationView) findViewById(R.id.navigation_view);
+        WamLowVision.fitNavigationView(this, this.mNavView);
         this.mNavView.setNavigationItemSelectedListener(new NavigationView.OnNavigationItemSelectedListener() { // from class: com.noillicedert.bus_unofficial_client.activities.-$$Lambda$HomeActivity$R8zYyxm6r0hjjEVRUM6lhQjB2Tg
             @Override // com.google.android.material.navigation.NavigationView.OnNavigationItemSelectedListener
             public final boolean onNavigationItemSelected(MenuItem menuItem) {
@@ -512,6 +517,7 @@ public class HomeActivity extends AppCompatActivity implements FavoriteStopsFrag
         }
         registerReceiver(this.mLocationStateReceiver, new IntentFilter("android.location.PROVIDERS_CHANGED"));
         super.onResume();
+        WamLowVision.syncToggle(this.lowVisionButton, WamLowVision.isEnabled(this));
         updateGuestButton();
         getWindow().getDecorView().postDelayed(new Runnable() {
             @Override

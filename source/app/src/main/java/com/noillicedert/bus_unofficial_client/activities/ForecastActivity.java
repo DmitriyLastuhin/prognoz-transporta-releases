@@ -97,7 +97,7 @@ import java.util.TreeSet;
 import org.json.JSONArray;
 import org.json.JSONObject;
 /* loaded from: classes.dex */
-public class ForecastActivity extends AppCompatActivity implements TransportMapFragment.OnFragmentInteractionListener {
+public class ForecastActivity extends WamLowVisionActivity implements TransportMapFragment.OnFragmentInteractionListener {
     private final int REQUEST_CODE_STORAGE_PERMISSION = 123;
     private static final int REQUEST_TRIP_LOCATION = 301;
     private static final int REQUEST_TRIP_NOTIFICATIONS = 302;

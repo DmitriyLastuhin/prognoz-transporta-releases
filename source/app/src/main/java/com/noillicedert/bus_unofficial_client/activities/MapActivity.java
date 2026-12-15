@@ -47,7 +47,7 @@ import org.jetbrains.anko.AsyncKt;
 import org.osmdroid.util.GeoPoint;
 /* compiled from: MapActivity.kt */
 /* loaded from: classes.dex */
-public final class MapActivity extends AppCompatActivity implements GoogleApiClient.ConnectionCallbacks, TransportMapFragment.OnFragmentInteractionListener {
+public final class MapActivity extends WamLowVisionActivity implements GoogleApiClient.ConnectionCallbacks, TransportMapFragment.OnFragmentInteractionListener {
     public static final Companion Companion = new Companion(null);
     private CityDatabaseHelper cityDB;
     private FloatingActionButton fabIn;

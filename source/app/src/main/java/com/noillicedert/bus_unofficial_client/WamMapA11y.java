@@ -157,6 +157,7 @@ public final class WamMapA11y {
         button.setMinHeight(dp(activity, 48));
         button.setMinimumHeight(dp(activity, 48));
         button.setPadding(dp(activity, 12), dp(activity, 8), dp(activity, 12), dp(activity, 8));
+        WamLowVision.styleOverlayButton(button);
         button.setImportantForAccessibility(1);
         button.setOnClickListener(new View.OnClickListener() { // from class: com.noillicedert.bus_unofficial_client.WamMapA11y.1
             @Override // android.view.View.OnClickListener
@@ -851,6 +852,7 @@ public final class WamMapA11y {
         button.setMinHeight(dp(activity, 48));
         button.setMinimumHeight(dp(activity, 48));
         button.setPadding(dp(activity, 12), dp(activity, 8), dp(activity, 12), dp(activity, 8));
+        WamLowVision.styleOverlayButton(button);
         button.setImportantForAccessibility(1);
         button.setOnClickListener(new View.OnClickListener() { // from class: com.noillicedert.bus_unofficial_client.WamMapA11y.10
             @Override // android.view.View.OnClickListener

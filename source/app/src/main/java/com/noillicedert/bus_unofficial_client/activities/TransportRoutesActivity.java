@@ -35,7 +35,7 @@ import java.util.List;
 import java.util.TreeSet;
 import java.util.concurrent.Callable;
 /* loaded from: classes.dex */
-public class TransportRoutesActivity extends AppCompatActivity {
+public class TransportRoutesActivity extends WamLowVisionActivity {
     private TabModel model;
 
     /* loaded from: classes.dex */

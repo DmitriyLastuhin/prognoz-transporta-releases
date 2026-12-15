@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="lv_black">#ff000000</color>
+    <color name="lv_white">#ffffffff</color>
+    <color name="lv_yellow">#ffffe600</color>
+    <color name="lv_paper">#ffffffff</color>
+    <color name="lv_ink">#ff000000</color>
+    <color name="lv_ink_inverse">#ffffffff</color>
+    <color name="lv_disabled_text">#ff4d4d4d</color>
+</resources>

@@ -162,6 +162,23 @@ public final class WamA11y {
         if (labelFor != null && view.getContentDescription() == null) {
             view.setContentDescription(labelFor);
         }
+        if (view instanceof TextView) {
+            TextView textView = (TextView) view;
+            try {
+                if (WamLowVision.isEnabled(view.getContext())) {
+                    textView.setAllCaps(false);
+                    if (textView.getLineSpacingMultiplier() < 1.3f) {
+                        textView.setLineSpacing(0.0f, 1.3f);
+                    }
+                    if (id == android.R.id.title && textView.getMaxLines() == 1) {
+                        textView.setSingleLine(false);
+                        textView.setMaxLines(3);
+                        textView.setEllipsize(null);
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        }
         if (view instanceof Toolbar) {
             Toolbar toolbar = (Toolbar) view;
             if (toolbar.getNavigationContentDescription() == null && toolbar.getNavigationIcon() != null) {

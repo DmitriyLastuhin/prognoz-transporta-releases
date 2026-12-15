@@ -19,6 +19,7 @@ import androidx.core.content.ContextCompat;
 import androidx.core.content.res.ResourcesCompat;
 import androidx.fragment.app.Fragment;
 import com.noillicedert.bus_unofficial_client.R;
+import com.noillicedert.bus_unofficial_client.WamLowVision;
 import com.noillicedert.bus_unofficial_client.WamMapA11y;
 import com.noillicedert.bus_unofficial_client.activities.TransportMapLocationActivity;
 import com.noillicedert.bus_unofficial_client.entities.NewRoute;
@@ -48,6 +49,7 @@ import org.osmdroid.views.Projection;
 import org.osmdroid.views.overlay.Marker;
 import org.osmdroid.views.overlay.Overlay;
 import org.osmdroid.views.overlay.Polyline;
+import org.osmdroid.views.overlay.TilesOverlay;
 import org.osmdroid.views.overlay.infowindow.MarkerInfoWindow;
 /* loaded from: classes.dex */
 public class TransportMapFragment extends Fragment {
@@ -85,6 +87,13 @@ public class TransportMapFragment extends Fragment {
         if (this.mapView == null) {
             this.mapView = new MapView(getContext());
             this.mapView.setTileSource(TileSourceFactory.MAPNIK);
+            if (WamLowVision.isEnabled(getContext())) {
+                TilesOverlay tiles = this.mapView.getOverlayManager().getTilesOverlay();
+                if (tiles != null) {
+                    tiles.setColorFilter(WamLowVision.isDark(getContext())
+                            ? TilesOverlay.INVERT_COLORS : WamLowVision.highContrastMapFilter());
+                }
+            }
             this.mapView.setClickable(true);
             this.mapView.setMultiTouchControls(true);
             this.mapView.getController().setZoom(15.0d);

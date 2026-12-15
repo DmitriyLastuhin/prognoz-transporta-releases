@@ -2,6 +2,7 @@
 <resources>
     <item type="id" name="forecast_offline_banner" />
     <item type="id" name="forecast_reminder" />
+    <item type="id" name="low_vision_button" />
     <item type="id" name="action_reminder" />
     <item type="id" name="TabHost02" />
     <item type="id" name="action0" />

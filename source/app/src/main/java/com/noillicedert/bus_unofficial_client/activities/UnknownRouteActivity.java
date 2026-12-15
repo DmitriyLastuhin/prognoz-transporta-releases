@@ -24,7 +24,7 @@ import io.reactivex.android.schedulers.AndroidSchedulers;
 import io.reactivex.disposables.Disposable;
 import io.reactivex.schedulers.Schedulers;
 /* loaded from: classes.dex */
-public class UnknownRouteActivity extends AppCompatActivity {
+public class UnknownRouteActivity extends WamLowVisionActivity {
     private Disposable mDisposable;
     private ProgressDialog mProgressDialog;
 

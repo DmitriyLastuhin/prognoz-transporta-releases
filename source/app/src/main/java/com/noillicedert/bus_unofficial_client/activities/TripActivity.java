@@ -37,7 +37,7 @@ import com.noillicedert.bus_unofficial_client.trip.TripService;
  * последнее объявление и настройки озвучки. Всё управление доступно TalkBack:
  * подписи у кнопок и флажков, состояние поездки объявляется само (live region).
  */
-public class TripActivity extends AppCompatActivity {
+public class TripActivity extends WamLowVisionActivity {
 
     private static final int REQUEST_LOCATION = 201;
     private static final int REQUEST_NOTIFICATIONS = 202;

@@ -49,7 +49,7 @@ import org.jetbrains.anko.AnkoAsyncContext;
 import org.jetbrains.anko.AsyncKt;
 /* compiled from: EditRoutesListActivity.kt */
 /* loaded from: classes.dex */
-public final class EditRoutesListActivity extends AppCompatActivity {
+public final class EditRoutesListActivity extends WamLowVisionActivity {
     public static final Companion Companion = new Companion(null);
     private CityDatabaseHelper cityDB;
     private EditText editText;

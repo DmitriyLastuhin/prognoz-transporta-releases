@@ -12,6 +12,7 @@ import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 import com.noillicedert.bus_unofficial_client.R;
 import com.noillicedert.bus_unofficial_client.WamA11yActions;
+import com.noillicedert.bus_unofficial_client.WamLowVision;
 import com.noillicedert.bus_unofficial_client.entities.NearStop;
 import com.noillicedert.bus_unofficial_client.entities.NewStop;
 import com.noillicedert.bus_unofficial_client.entities.StopId;
@@ -110,6 +111,10 @@ public class NearestAdapter extends RecyclerView.Adapter<NearestAdapter.ViewHold
             this.descriptionText = (TextView) view.findViewById(R.id.item_description);
             this.distance = (TextView) view.findViewById(R.id.distanceText);
             Storage.setTextViewBackground(this.distance, Storage.getTransportDrawable(ContextCompat.getColor(this.distance.getContext(), R.color.accent)));
+            if (WamLowVision.isEnabled(this.distance.getContext())) {
+                this.distance.setTextColor(WamLowVision.BLACK);
+                Storage.setTextViewBackground(this.distance, Storage.getTransportDrawable(WamLowVision.HIGH_CONTRAST_ACCENT));
+            }
             view.setOnClickListener(this);
             this.mItemClicks = recyclerItemClicks;
             ImageView imageView = (ImageView) view.findViewById(R.id.favicon);

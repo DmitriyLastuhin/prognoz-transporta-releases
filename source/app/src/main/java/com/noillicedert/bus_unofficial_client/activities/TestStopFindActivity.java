@@ -25,7 +25,7 @@ import org.json.JSONObject;
 import org.osmdroid.bonuspack.routing.Road;
 import org.osmdroid.util.GeoPoint;
 /* loaded from: classes.dex */
-public class TestStopFindActivity extends AppCompatActivity implements TransportMapFragment.OnFragmentInteractionListener {
+public class TestStopFindActivity extends WamLowVisionActivity implements TransportMapFragment.OnFragmentInteractionListener {
     private CityDatabaseHelper cityDB;
     private EditText edit;
     private TransportMapFragment fragment;

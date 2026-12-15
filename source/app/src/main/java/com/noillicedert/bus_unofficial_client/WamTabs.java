@@ -95,7 +95,13 @@ public final class WamTabs {
                 } catch (Throwable th) {
                 }
                 linearLayout.addView(frameLayout, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-                linearLayout.addView(buildBar(activity), new LinearLayout.LayoutParams(-1, dp(activity, 60)));
+                boolean lowVision = WamLowVision.isEnabled(activity);
+                int barHeight = 60;
+                if (lowVision) {
+                    float fontScale = activity.getResources().getConfiguration().fontScale;
+                    barHeight = (int) Math.ceil(44.0f + 42.0f * fontScale);
+                }
+                linearLayout.addView(buildBar(activity), new LinearLayout.LayoutParams(-1, dp(activity, barHeight)));
                 viewGroup.addView(linearLayout, new LinearLayout.LayoutParams(-1, -1));
                 sync(activity);
             }
@@ -104,11 +110,12 @@ public final class WamTabs {
     }
 
     private static View buildBar(Activity activity) {
+        boolean lowVision = WamLowVision.isEnabled(activity);
         LinearLayout linearLayout = new LinearLayout(activity);
         linearLayout.setOrientation(1);
-        linearLayout.setBackgroundColor(color(activity, "primary", -6543440));
+        linearLayout.setBackgroundColor(lowVision ? WamLowVision.BLACK : color(activity, "primary", -6543440));
         View view = new View(activity);
-        view.setBackgroundColor(855638016);
+        view.setBackgroundColor(lowVision ? WamLowVision.WHITE : 855638016);
         linearLayout.addView(view, new LinearLayout.LayoutParams(-1, Math.max(1, dp(activity, 1))));
         LinearLayout linearLayout2 = new LinearLayout(activity);
         linearLayout2.setOrientation(0);
@@ -140,11 +147,12 @@ public final class WamTabs {
         if (identifier != 0) {
             imageView.setImageResource(identifier);
         }
-        imageView.setLayoutParams(new LinearLayout.LayoutParams(dp(activity, 22), dp(activity, 22)));
+        boolean lowVision = WamLowVision.isEnabled(activity);
+        imageView.setLayoutParams(new LinearLayout.LayoutParams(dp(activity, lowVision ? 28 : 22), dp(activity, lowVision ? 28 : 22)));
         hideFromA11y(imageView);
         TextView textView = new TextView(activity);
         textView.setText(str4);
-        textView.setTextSize(11.0f);
+        textView.setTextSize(lowVision ? 14.0f : 11.0f);
         textView.setGravity(17);
         textView.setMaxLines(2);
         textView.setLayoutParams(new LinearLayout.LayoutParams(-2, -2));
@@ -171,7 +179,14 @@ public final class WamTabs {
     private static void applyTabState(Activity activity, View view, int i, boolean z) {
         try {
             view.setSelected(z);
-            int color = z ? color(activity, "accent", -26624) : -419430401;
+            boolean lowVision = WamLowVision.isEnabled(activity);
+            int color;
+            if (lowVision) {
+                view.setBackgroundColor(z ? WamLowVision.HIGH_CONTRAST_ACCENT : 0);
+                color = z ? WamLowVision.BLACK : WamLowVision.WHITE;
+            } else {
+                color = z ? color(activity, "accent", -26624) : -419430401;
+            }
             if (view instanceof ViewGroup) {
                 ViewGroup viewGroup = (ViewGroup) view;
                 for (int i2 = 0; i2 < viewGroup.getChildCount(); i2++) {

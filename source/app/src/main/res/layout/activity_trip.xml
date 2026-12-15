@@ -14,7 +14,7 @@
 
             <TextView android:textSize="16sp" android:textColor="?android:attr/textColorSecondary" android:id="@id/trip_last" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" />
 
-            <TextView android:textSize="16sp" android:textColor="@color/accent" android:id="@id/trip_warning" android:visibility="gone" android:accessibilityLiveRegion="polite" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Синтезатор речи недоступен — объявления не озвучиваются. Проверьте синтез речи в настройках системы." />
+            <TextView android:textSize="16sp" android:textColor="?android:attr/textColorPrimary" android:id="@id/trip_warning" android:visibility="gone" android:accessibilityLiveRegion="polite" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Синтезатор речи недоступен — объявления не озвучиваются. Проверьте синтез речи в настройках системы." />
 
             <Button android:textSize="20sp" android:id="@id/trip_button" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:minHeight="64dp" android:textAllCaps="false" android:text="Начать поездку" />
 
