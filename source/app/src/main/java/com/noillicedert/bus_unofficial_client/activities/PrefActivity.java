@@ -145,13 +145,13 @@ public class PrefActivity extends WamLowVisionActivity {
             enable.setTitle("Режим для слабовидящих");
             enable.setDefaultValue(Boolean.FALSE);
             enable.setChecked(WamLowVision.isEnabled(context));
-            enable.setSummary(WamLowVision.isEnabled(context) ? "Включено" : "Отключено");
+            enable.setSummary(WamLowVision.isEnabled(context) ? "Включён" : "Выключен");
             enable.setOnPreferenceChangeListener(new Preference.OnPreferenceChangeListener() {
                 @Override
                 public boolean onPreferenceChange(Preference preference, Object value) {
                     boolean enabled = Boolean.TRUE.equals(value);
                     WamLowVision.setEnabled(context, enabled);
-                    preference.setSummary(enabled ? "Включено" : "Отключено");
+                    preference.setSummary(enabled ? "Включён" : "Выключен");
                     if (getActivity() != null) {
                         getActivity().recreate();
                     }
