@@ -284,9 +284,13 @@ public final class WamUpdater {
                     }
                 }
                 String downloadUrl = WamUpdater.chooseFaster(optString2, yandexUrl);
+                if (this.manual) {
+                    WamUpdater.toast(this.ctx, downloadUrl.equals(optString2)
+                            ? "Скачиваю с GitFlic…" : "Скачиваю с Яндекс Диска…");
+                }
                 String download = null;
                 try {
-                    download = WamUpdater.download(downloadUrl, file);
+                    download = WamUpdater.download(downloadUrl, file, true);
                 } catch (Throwable ignored) {
                     file.delete();
                 }
@@ -438,6 +442,10 @@ public final class WamUpdater {
 
     /* JADX INFO: Access modifiers changed from: private */
     public static String download(String str, File file) throws Exception {
+        return download(str, file, false);
+    }
+
+    private static String download(String str, File file, boolean abortSlow) throws Exception {
         HttpURLConnection httpURLConnection = (HttpURLConnection) new URL(str).openConnection();
         try {
             httpURLConnection.setConnectTimeout(20000);
@@ -451,11 +459,18 @@ public final class WamUpdater {
             BufferedInputStream bufferedInputStream = new BufferedInputStream(httpURLConnection.getInputStream());
             FileOutputStream fileOutputStream = new FileOutputStream(file);
             byte[] bArr = new byte[65536];
+            long total = 0L;
+            long started = System.nanoTime();
             while (true) {
                 int read = bufferedInputStream.read(bArr);
                 if (read > 0) {
                     fileOutputStream.write(bArr, 0, read);
                     messageDigest.update(bArr, 0, read);
+                    total += read;
+                    if (abortSlow && total >= 524288L
+                            && System.nanoTime() - started > 5000000000L) {
+                        throw new Exception("источник оказался медленным");
+                    }
                 } else {
                     fileOutputStream.flush();
                     fileOutputStream.close();
