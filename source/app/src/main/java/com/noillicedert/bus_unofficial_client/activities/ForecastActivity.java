@@ -204,6 +204,45 @@ public class ForecastActivity extends WamLowVisionActivity implements TransportM
         WamHeaderA11y.installStopHeader(this);
         updateTripButton();
         focusUpButtonForTalkBack();
+        announceStopForTalkBack();
+    }
+
+    /** При открытии остановки TalkBack называет, на какую остановку зашли. */
+    private void announceStopForTalkBack() {
+        try {
+            if (this.stop == null) {
+                return;
+            }
+            String name = this.stop.getName();
+            String descr = this.stop.getDescr();
+            StringBuilder message = new StringBuilder();
+            if (name != null && name.trim().length() > 0) {
+                message.append("Остановка: ").append(name.trim());
+            }
+            if (descr != null && descr.trim().length() > 0) {
+                if (message.length() > 0) {
+                    message.append(", ");
+                }
+                message.append(descr.trim());
+            }
+            if (message.length() == 0) {
+                return;
+            }
+            final String text = message.toString();
+            final View decor = getWindow().getDecorView();
+            decor.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        if (!isFinishing() && !isDestroyed()) {
+                            decor.announceForAccessibility(text);
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }, 950L);
+        } catch (Throwable ignored) {
+        }
     }
 
     /** При открытии остановки TalkBack начинает с кнопки «Перейти вверх». */
