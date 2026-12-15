@@ -44,6 +44,9 @@ import com.noillicedert.bus_unofficial_client.WamA11yFocus;
 import com.noillicedert.bus_unofficial_client.WamSettings;
 import com.noillicedert.bus_unofficial_client.WamHeaderA11y;
 import com.noillicedert.bus_unofficial_client.WamMapA11y;
+import com.noillicedert.bus_unofficial_client.WamReminder;
+import com.noillicedert.bus_unofficial_client.WamReminderService;
+import com.noillicedert.bus_unofficial_client.WamReminderStore;
 import com.noillicedert.bus_unofficial_client.WamVehicleCardA11y;
 import com.noillicedert.bus_unofficial_client.activities.ForecastActivity;
 import com.noillicedert.bus_unofficial_client.entities.FavoriteStop;
@@ -57,6 +60,7 @@ import com.noillicedert.bus_unofficial_client.entities.Transport;
 import com.noillicedert.bus_unofficial_client.entities.TransportMarkerInfo;
 import com.noillicedert.bus_unofficial_client.fragments.TransportMapFragment;
 import com.noillicedert.bus_unofficial_client.recycler.ForecastListAdapter;
+import com.noillicedert.bus_unofficial_client.recycler.WamForecastA11y;
 import com.noillicedert.bus_unofficial_client.trip.Journey;
 import com.noillicedert.bus_unofficial_client.trip.JourneyPlanner;
 import com.noillicedert.bus_unofficial_client.trip.RoutePath;
@@ -1181,6 +1185,55 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
 
     /* JADX INFO: Access modifiers changed from: private */
     /* loaded from: classes.dex */
+    private void showReminderDialog(final NewRoute route) {
+        if (route == null || this.stop == null || this.cityConfig == null) {
+            return;
+        }
+        final String routeLabel = WamForecastA11y.routeOf(route.getType() + "-" + route.getNum());
+        final String label = routeLabel == null ? route.getType() + "-" + route.getNum() : routeLabel;
+        final String key = this.cityConfig.getId() + ":" + this.stop.getStopId().getType()
+                + ":" + this.stop.getStopId().getId() + ":" + route.getType() + ":" + route.getId();
+        final boolean active = WamReminderStore.has(this, key, System.currentTimeMillis());
+        final String[] items = active
+                ? new String[]{"15 минут", "30 минут", "1 час", "Остановить напоминание"}
+                : new String[]{"15 минут", "30 минут", "1 час"};
+        new AlertDialog.Builder(this)
+                .setTitle("Напоминание: " + label)
+                .setItems(items, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        if (which == 3) {
+                            WamReminderStore.remove(ForecastActivity.this, key);
+                            WamReminderService.refresh(ForecastActivity.this);
+                            Toast.makeText(ForecastActivity.this,
+                                    "Напоминание остановлено", Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        int[] durations = {15, 30, 60};
+                        int duration = durations[which];
+                        WamReminder reminder = new WamReminder();
+                        reminder.cityId = ForecastActivity.this.cityConfig.getId();
+                        reminder.stopType = ForecastActivity.this.stop.getStopId().getType();
+                        reminder.stopId = ForecastActivity.this.stop.getStopId().getId();
+                        reminder.stopName = ForecastActivity.this.stop.getName();
+                        reminder.routeType = route.getType();
+                        reminder.routeId = route.getId();
+                        reminder.routeLabel = label;
+                        reminder.forecastUrl = ForecastActivity.this.cityConfig
+                                .getStationForecastUrl(ForecastActivity.this.stop.getStopId());
+                        reminder.durationMinutes = duration;
+                        reminder.expiresAt = System.currentTimeMillis() + duration * 60000L;
+                        WamReminderStore.put(ForecastActivity.this, reminder);
+                        WamReminderService.start(ForecastActivity.this);
+                        String message = "Напоминание о маршруте " + label + " включено на "
+                                + duration + " минут";
+                        Toast.makeText(ForecastActivity.this, message, Toast.LENGTH_SHORT).show();
+                        ForecastActivity.this.mSwipeLayout.announceForAccessibility(message);
+                    }
+                })
+                .show();
+    }
+
     public class GetVehicles extends AsyncTask<String, Void, ArrayList<ArrayList<Transport>>> {
         private int count;
         private boolean loadFailed;
@@ -1386,6 +1439,11 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
                     @Override // com.noillicedert.bus_unofficial_client.recycler.ForecastListAdapter.ViewHolder.RecyclerItemClicks
                     public final void onItemClick(NewRoute newRoute) {
                         ForecastActivity.GetVehicles.this.lambda$onPostExecute$1(newRoute);
+                    }
+
+                    @Override
+                    public void onReminderClick(NewRoute newRoute) {
+                        ForecastActivity.this.showReminderDialog(newRoute);
                     }
                 }, ForecastActivity.this, WamSettings.isNightNow(ForecastActivity.this));
                 ForecastActivity.this.mRecyclerView.setAdapter(ForecastActivity.this.mAdapter);

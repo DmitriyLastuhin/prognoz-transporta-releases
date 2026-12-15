@@ -80,6 +80,16 @@ public class ForecastListAdapter extends RecyclerView.Adapter<ForecastListAdapte
         WamForecastA11y.appendDirection(viewHolder.itemView, transport.direction);
         viewHolder.route = newRoute;
         viewHolder.updateButtonA11y();
+        viewHolder.updateReminderA11y();
+        final ViewHolder reminderHolder = viewHolder;
+        WamA11yActions.setAction(viewHolder.itemView, R.id.action_reminder,
+                "Напоминание о маршруте " + newRoute.getType() + "-" + newRoute.getNum(),
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        ForecastListAdapter.this.mClicks.onReminderClick(reminderHolder.route);
+                    }
+                });
         ArrayList<Transport> arrayList = this.mDataset.get(i);
         if (arrayList.size() > 1) {
             viewHolder.fillHolder(arrayList.subList(1, arrayList.size()));
@@ -128,6 +138,7 @@ public class ForecastListAdapter extends RecyclerView.Adapter<ForecastListAdapte
     /* loaded from: classes.dex */
     public static class ViewHolder extends RecyclerView.ViewHolder {
         public ImageButton button;
+        public ImageButton reminder;
         private Drawable down;
         private DropDownClick dropDownClick;
         boolean isOpen;
@@ -148,6 +159,8 @@ public class ForecastListAdapter extends RecyclerView.Adapter<ForecastListAdapte
         /* loaded from: classes.dex */
         public interface RecyclerItemClicks {
             void onItemClick(NewRoute newRoute);
+
+            void onReminderClick(NewRoute newRoute);
         }
 
         public ViewHolder(View view, final RecyclerItemClicks recyclerItemClicks, DropDownClick dropDownClick) {
@@ -160,6 +173,16 @@ public class ForecastListAdapter extends RecyclerView.Adapter<ForecastListAdapte
             ImageButton imageButton = (ImageButton) view.findViewById(R.id.forecast_more);
             this.button = imageButton;
             imageButton.setContentDescription("Показать все рейсы");
+            ImageButton reminderButton = (ImageButton) view.findViewById(R.id.forecast_reminder);
+            this.reminder = reminderButton;
+            reminderButton.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view2) {
+                    if (ForecastListAdapter.ViewHolder.this.route != null) {
+                        recyclerItemClicks.onReminderClick(ForecastListAdapter.ViewHolder.this.route);
+                    }
+                }
+            });
             this.tabLayout = (TableLayout) view.findViewById(R.id.forecast_table);
             this.dropDownClick = dropDownClick;
             view.setOnClickListener(new View.OnClickListener() { // from class: com.noillicedert.bus_unofficial_client.recycler.-$$Lambda$ForecastListAdapter$ViewHolder$_cM5FGiV75l4Ktr6r1MRSW0cUQU
@@ -216,6 +239,17 @@ public class ForecastListAdapter extends RecyclerView.Adapter<ForecastListAdapte
             this.button.setContentDescription(this.isOpen
                     ? "Скрыть все рейсы" + suffix
                     : "Показать все рейсы" + suffix);
+        }
+
+        void updateReminderA11y() {
+            if (this.reminder == null) {
+                return;
+            }
+            String routeName = this.route == null
+                    ? ""
+                    : this.route.getType() + "-" + this.route.getNum();
+            String suffix = routeName.length() == 0 ? "" : " маршрута " + routeName;
+            this.reminder.setContentDescription("Напоминание" + suffix);
         }
 
         void fillHolder(List<Transport> list) {

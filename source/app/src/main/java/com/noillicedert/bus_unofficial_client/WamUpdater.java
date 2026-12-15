@@ -90,6 +90,12 @@ public final class WamUpdater {
         WamInstaller.resume(activity);
         resumePending(activity);
         maybeDaily(activity);
+        try {
+            if (!WamReminderStore.load(activity).isEmpty()) {
+                WamReminderService.start(activity);
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     public static void onPause(Activity activity) {
