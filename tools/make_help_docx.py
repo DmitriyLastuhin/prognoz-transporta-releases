@@ -1,4 +1,4 @@
-"""Собирает Справка_Прогноз_транспорта.docx из docs/HELP.md."""
+"""Собирает prognoz-transporta-help.docx из docs/HELP.md."""
 
 import re
 from pathlib import Path
@@ -7,7 +7,7 @@ from docx import Document
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "docs" / "HELP.md"
-TARGET = ROOT / "Справка_Прогноз_транспорта.docx"
+TARGET = ROOT / "prognoz-transporta-help.docx"
 
 text = SOURCE.read_text(encoding="utf-8")
 document = Document()
