@@ -175,14 +175,16 @@ public class ForecastListAdapter extends RecyclerView.Adapter<ForecastListAdapte
             imageButton.setContentDescription("Показать все рейсы");
             ImageButton reminderButton = (ImageButton) view.findViewById(R.id.forecast_reminder);
             this.reminder = reminderButton;
-            reminderButton.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View view2) {
-                    if (ForecastListAdapter.ViewHolder.this.route != null) {
-                        recyclerItemClicks.onReminderClick(ForecastListAdapter.ViewHolder.this.route);
+            if (reminderButton != null) {
+                reminderButton.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view2) {
+                        if (ForecastListAdapter.ViewHolder.this.route != null) {
+                            recyclerItemClicks.onReminderClick(ForecastListAdapter.ViewHolder.this.route);
+                        }
                     }
-                }
-            });
+                });
+            }
             this.tabLayout = (TableLayout) view.findViewById(R.id.forecast_table);
             this.dropDownClick = dropDownClick;
             view.setOnClickListener(new View.OnClickListener() { // from class: com.noillicedert.bus_unofficial_client.recycler.-$$Lambda$ForecastListAdapter$ViewHolder$_cM5FGiV75l4Ktr6r1MRSW0cUQU
