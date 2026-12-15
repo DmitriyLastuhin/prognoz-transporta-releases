@@ -203,6 +203,51 @@ public class ForecastActivity extends WamLowVisionActivity implements TransportM
         this.mToolbarSubtitle.setText(this.stop.getDescr());
         WamHeaderA11y.installStopHeader(this);
         updateTripButton();
+        focusUpButtonForTalkBack();
+    }
+
+    /** При открытии остановки TalkBack начинает с кнопки «Перейти вверх». */
+    private void focusUpButtonForTalkBack() {
+        try {
+            final View up = findViewWithDescription(this.mToolbar, "Перейти вверх");
+            if (up == null) {
+                return;
+            }
+            up.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        if (!isFinishing() && !isDestroyed() && up.isAttachedToWindow()
+                                && !up.isAccessibilityFocused()) {
+                            up.performAccessibilityAction(
+                                    AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }, 450L);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static View findViewWithDescription(View view, String description) {
+        if (view == null) {
+            return null;
+        }
+        CharSequence own = view.getContentDescription();
+        if (own != null && description.contentEquals(own)) {
+            return view;
+        }
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = findViewWithDescription(group.getChildAt(i), description);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
     }
 
     private Toolbar.OnMenuItemClickListener getOnMenuItemClickListener() {
@@ -1083,6 +1128,11 @@ public class ForecastActivity extends WamLowVisionActivity implements TransportM
     private void initializeTabs() {
         this.tabs = (TabHost) findViewById(R.id.TabHost02);
         this.tabs.setup();
+        // Корневой TabHost иначе получает начальный фокус TalkBack, но не имеет
+        // подписи и ничего не озвучивает. Детям фокус по-прежнему доступен.
+        this.tabs.setFocusable(false);
+        this.tabs.setFocusableInTouchMode(false);
+        this.tabs.setDescendantFocusability(android.view.ViewGroup.FOCUS_AFTER_DESCENDANTS);
         TabHost.TabSpec newTabSpec = this.tabs.newTabSpec("list");
         newTabSpec.setIndicator("Список");
         this.mRecyclerView = (RecyclerView) findViewById(R.id.forecast_list);

@@ -21,7 +21,6 @@ public final class WamHeaderA11y {
             View findViewById = activity.findViewById(R.id.toolbarF);
             TextView textView = (TextView) activity.findViewById(R.id.forecast_toolbar_title);
             TextView textView2 = (TextView) activity.findViewById(R.id.forecast_toolbar_subtitle);
-            compose("Остановка", textView, textView2);
             if (findViewById == null) {
                 return;
             }
@@ -50,18 +49,13 @@ public final class WamHeaderA11y {
     }
 
     private static void checkFocusable(View view, final TextView textView, final TextView textView2) {
-        view.setFocusable(true);
+        // Шапка не должна перехватывать начальный фокус TalkBack: иначе он
+        // оказывается на контейнере, а не на кнопке «Перейти вверх». Название
+        // и адрес остановки остаются отдельными доступными текстами.
+        view.setFocusable(false);
+        view.setFocusableInTouchMode(false);
         view.setImportantForAccessibility(1);
-        hide(textView);
-        hide(textView2);
-        view.setContentDescription(compose("Остановка", textView, textView2));
-        view.setAccessibilityDelegate(new View.AccessibilityDelegate() { // from class: com.noillicedert.bus_unofficial_client.WamHeaderA11y.2
-            @Override // android.view.View.AccessibilityDelegate
-            public void onInitializeAccessibilityNodeInfo(View view2, AccessibilityNodeInfo accessibilityNodeInfo) {
-                super.onInitializeAccessibilityNodeInfo(view2, accessibilityNodeInfo);
-                accessibilityNodeInfo.setContentDescription(WamHeaderA11y.compose("Остановка", textView, textView2));
-            }
-        });
+        view.setContentDescription(null);
     }
 
     private static void sayOnce(Activity activity, View viewParam, final String str) {
