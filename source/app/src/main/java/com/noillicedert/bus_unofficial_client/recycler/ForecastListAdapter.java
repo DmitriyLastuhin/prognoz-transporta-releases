@@ -250,7 +250,7 @@ public class ForecastListAdapter extends RecyclerView.Adapter<ForecastListAdapte
             String routeName = this.route == null
                     ? ""
                     : this.route.getType() + "-" + this.route.getNum();
-            String suffix = routeName.length() == 0 ? "" : " маршрута " + routeName;
+            String suffix = routeName.length() == 0 ? "" : " о маршруте " + routeName;
             this.reminder.setContentDescription("Напоминание" + suffix);
         }
 

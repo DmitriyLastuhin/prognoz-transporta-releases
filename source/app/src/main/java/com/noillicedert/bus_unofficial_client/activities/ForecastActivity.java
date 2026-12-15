@@ -18,8 +18,10 @@ import android.os.Parcelable;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.RelativeLayout;
 import android.widget.TabHost;
 import android.widget.TextView;
@@ -1194,44 +1196,92 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
         final String key = this.cityConfig.getId() + ":" + this.stop.getStopId().getType()
                 + ":" + this.stop.getStopId().getId() + ":" + route.getType() + ":" + route.getId();
         final boolean active = WamReminderStore.has(this, key, System.currentTimeMillis());
-        final String[] items = active
+
+        float density = getResources().getDisplayMetrics().density;
+        int padding = (int) (20.0f * density + 0.5f);
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(padding, padding, padding, padding);
+
+        final TextView explanation = new TextView(this);
+        explanation.setText("Выберите время, в течение которого приложение будет в фоне "
+                + "сообщать о движении ближайшей машины выбранного маршрута. "
+                + "После этого напоминание отключится само.");
+        explanation.setTextSize(16.0f);
+        explanation.setFocusable(true);
+        explanation.setFocusableInTouchMode(true);
+        content.addView(explanation, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        final AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Напоминание о маршруте " + label)
+                .setView(content)
+                .create();
+
+        final String[] labels = active
                 ? new String[]{"15 минут", "30 минут", "1 час", "Остановить напоминание"}
                 : new String[]{"15 минут", "30 минут", "1 час"};
-        new AlertDialog.Builder(this)
-                .setTitle("Напоминание: " + label)
-                .setItems(items, new DialogInterface.OnClickListener() {
+        for (int i = 0; i < labels.length; i++) {
+            final int which = i;
+            Button choice = new Button(this);
+            choice.setText(labels[i]);
+            choice.setAllCaps(false);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            params.topMargin = (int) (4.0f * density + 0.5f);
+            choice.setLayoutParams(params);
+            choice.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    dialog.dismiss();
+                    applyReminderChoice(route, label, key, which, active);
+                }
+            });
+            content.addView(choice);
+        }
+        dialog.setOnShowListener(new DialogInterface.OnShowListener() {
+            @Override
+            public void onShow(DialogInterface dialogInterface) {
+                explanation.post(new Runnable() {
                     @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        if (which == 3) {
-                            WamReminderStore.remove(ForecastActivity.this, key);
-                            WamReminderService.refresh(ForecastActivity.this);
-                            Toast.makeText(ForecastActivity.this,
-                                    "Напоминание остановлено", Toast.LENGTH_SHORT).show();
-                            return;
-                        }
-                        int[] durations = {15, 30, 60};
-                        int duration = durations[which];
-                        WamReminder reminder = new WamReminder();
-                        reminder.cityId = ForecastActivity.this.cityConfig.getId();
-                        reminder.stopType = ForecastActivity.this.stop.getStopId().getType();
-                        reminder.stopId = ForecastActivity.this.stop.getStopId().getId();
-                        reminder.stopName = ForecastActivity.this.stop.getName();
-                        reminder.routeType = route.getType();
-                        reminder.routeId = route.getId();
-                        reminder.routeLabel = label;
-                        reminder.forecastUrl = ForecastActivity.this.cityConfig
-                                .getStationForecastUrl(ForecastActivity.this.stop.getStopId());
-                        reminder.durationMinutes = duration;
-                        reminder.expiresAt = System.currentTimeMillis() + duration * 60000L;
-                        WamReminderStore.put(ForecastActivity.this, reminder);
-                        WamReminderService.start(ForecastActivity.this);
-                        String message = "Напоминание о маршруте " + label + " включено на "
-                                + duration + " минут";
-                        Toast.makeText(ForecastActivity.this, message, Toast.LENGTH_SHORT).show();
-                        ForecastActivity.this.mSwipeLayout.announceForAccessibility(message);
+                    public void run() {
+                        explanation.requestFocus();
+                        explanation.performAccessibilityAction(
+                                AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
                     }
-                })
-                .show();
+                });
+            }
+        });
+        dialog.show();
+    }
+
+    private void applyReminderChoice(NewRoute route, String label, String key,
+            int which, boolean active) {
+        if (which == 3) {
+            WamReminderStore.remove(this, key);
+            WamReminderService.refresh(this);
+            Toast.makeText(this, "Напоминание остановлено", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        int[] durations = {15, 30, 60};
+        int duration = durations[which];
+        WamReminder reminder = new WamReminder();
+        reminder.cityId = this.cityConfig.getId();
+        reminder.stopType = this.stop.getStopId().getType();
+        reminder.stopId = this.stop.getStopId().getId();
+        reminder.stopName = this.stop.getName();
+        reminder.routeType = route.getType();
+        reminder.routeId = route.getId();
+        reminder.routeLabel = label;
+        reminder.forecastUrl = this.cityConfig.getStationForecastUrl(this.stop.getStopId());
+        reminder.durationMinutes = duration;
+        reminder.expiresAt = System.currentTimeMillis() + duration * 60000L;
+        WamReminderStore.put(this, reminder);
+        WamReminderService.start(this);
+        String message = "Напоминание о маршруте " + label + " включено на "
+                + duration + " минут";
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+        this.mSwipeLayout.announceForAccessibility(message);
     }
 
     public class GetVehicles extends AsyncTask<String, Void, ArrayList<ArrayList<Transport>>> {
