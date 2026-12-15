@@ -14,6 +14,7 @@ import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.noillicedert.bus_unofficial_client.R;
+import com.noillicedert.bus_unofficial_client.WamInsets;
 import com.noillicedert.bus_unofficial_client.WamLowVision;
 import com.noillicedert.bus_unofficial_client.WamRouteRowA11y;
 import com.noillicedert.bus_unofficial_client.WamSettings;
@@ -43,6 +44,12 @@ public class TransportRoutesFragment extends Fragment {
 
     protected void setupRecyclerView(RecyclerView recyclerView) {
         Context context = recyclerView.getContext();
+        if (WamLowVision.isEnabled(context)) {
+            int extra = (int) (32.0f * context.getResources().getDisplayMetrics().density + 0.5f);
+            recyclerView.setPadding(recyclerView.getPaddingLeft(), recyclerView.getPaddingTop(),
+                    recyclerView.getPaddingRight(), recyclerView.getPaddingBottom() + extra);
+        }
+        WamInsets.padBottom(recyclerView);
         recyclerView.setLayoutManager(new LinearLayoutManager(context));
         recyclerView.setHasFixedSize(true);
         boolean z = WamSettings.isNightNow(context);

@@ -5,6 +5,7 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.location.Location;
 import android.os.AsyncTask;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.util.TypedValue;
@@ -24,6 +25,8 @@ import androidx.appcompat.app.AppCompatDelegate;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.FragmentTransaction;
 import com.google.android.gms.common.ConnectionResult;
 import com.google.android.gms.common.api.GoogleApiClient;
@@ -79,6 +82,7 @@ public class TransportMapLocationActivity extends WamLowVisionActivity implement
     private GoogleApiClient mGoogleApiClient;
     private VehicleForecast mVehForecastTask;
     private boolean noRoutes;
+    private int navBottomInset;
     private TextView noRoutesTV;
     private int previousCurk;
     private TextView rFrom;
@@ -147,6 +151,7 @@ public class TransportMapLocationActivity extends WamLowVisionActivity implement
                 if (i == 3 || i == 4) {
                     TransportMapLocationActivity.this.getSupportActionBar().setHomeAsUpIndicator(Storage.getColoredDrawable(TransportMapLocationActivity.this, R.drawable.all_close_24dp, R.color.icons));
                 }
+                TransportMapLocationActivity.this.updateFabInNavigationBarSpace();
             }
         });
         this.zoomIn = (FloatingActionButton) findViewById(R.id.fh_fab_zoom_in);
@@ -171,6 +176,22 @@ public class TransportMapLocationActivity extends WamLowVisionActivity implement
             }
         };
         this.fabLocation.setOnClickListener(this.locationButtonListener);
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.coordination),
+                new androidx.core.view.OnApplyWindowInsetsListener() {
+                    @Override
+                    public WindowInsetsCompat onApplyWindowInsets(View view, WindowInsetsCompat insets) {
+                        int bottom = 0;
+                        if (Build.VERSION.SDK_INT >= 35) {
+                            bottom = insets.getInsets(
+                                    WindowInsetsCompat.Type.navigationBars()
+                                            | WindowInsetsCompat.Type.displayCutout()).bottom;
+                        }
+                        TransportMapLocationActivity.this.navBottomInset = bottom;
+                        TransportMapLocationActivity.this.updateFabInNavigationBarSpace();
+                        return insets;
+                    }
+                });
+        ViewCompat.requestApplyInsets(findViewById(R.id.coordination));
         this.cityDB = CityDatabaseHelper.getInstance(this, GlobalDatabaseHelper.getCurrentCityId(this));
         this.cityConfig = new GlobalDatabaseHelper(this).getCityInfo(GlobalDatabaseHelper.getCurrentCityId(this));
         this.updateIntervalSec = PreferenceStorage.getAutoUpdateInterval(this);
@@ -612,6 +633,23 @@ public class TransportMapLocationActivity extends WamLowVisionActivity implement
 
     private float getHeaderHeight() {
         return getPixelsFromDp(78);
+    }
+
+    private void updateFabInNavigationBarSpace() {
+        float offset = 0.0f;
+        if (this.mBottomSheetBehavior != null
+                && this.mBottomSheetBehavior.getState() == 5) {
+            offset = -this.navBottomInset;
+        }
+        if (this.fabLocation != null) {
+            this.fabLocation.setTranslationY(offset);
+        }
+        if (this.zoomIn != null) {
+            this.zoomIn.setTranslationY(offset);
+        }
+        if (this.zoomOut != null) {
+            this.zoomOut.setTranslationY(offset);
+        }
     }
 
     private float getPixelsFromDp(int i) {
