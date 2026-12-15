@@ -84,8 +84,8 @@ public class PrefActivity extends WamLowVisionActivity {
             addPreferencesFromResource(R.xml.pref);
             PreferenceScreen preferenceScreen = getPreferenceScreen();
             WamSettings.install(preferenceScreen);
-            installSpeechSettings(preferenceScreen);
             installLowVisionSettings(preferenceScreen);
+            installSpeechSettings(preferenceScreen);
             PrefActivity.cityPref = preferenceScreen.findPreference("current_city");
             PrefActivity.cityPref.setSummary(new GlobalDatabaseHelper(getActivity()).getCityInfo(GlobalDatabaseHelper.getCurrentCityId(getActivity())).getName());
             PrefActivity.guestPref = preferenceScreen.findPreference("pref_guest_city");
@@ -211,10 +211,10 @@ public class PrefActivity extends WamLowVisionActivity {
             if (context == null) {
                 return;
             }
-            PreferenceCategory category = (PreferenceCategory) screen.findPreference("category_speech");
+            PreferenceCategory category = (PreferenceCategory) screen.findPreference("category_accessibility");
             if (category == null) {
                 category = new PreferenceCategory(context);
-                category.setTitle("Настройки речи");
+                category.setTitle("Специальные возможности");
                 screen.addPreference(category);
             }
 
