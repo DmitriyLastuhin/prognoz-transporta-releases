@@ -11,7 +11,7 @@
         <Preference android:title="Удалить скачанный город" android:key="pref_delete_city" android:summary="Освободить место; избранное и списки этого города удалятся" />
     </PreferenceCategory>
     <PreferenceCategory android:title="Общие" android:key="category_general">
-        <ListPreference android:entries="@array/theme_entries" android:title="@string/theme_pref_title" android:key="pref_theme" android:summary="%s" android:defaultValue="light" android:dialogTitle="@string/theme_pref_title" android:entryValues="@array/theme_values" />
+        <ListPreference android:entries="@array/theme_entries" android:title="@string/theme_pref_title" android:key="pref_theme" android:summary="%s" android:defaultValue="system" android:dialogTitle="@string/theme_pref_title" android:entryValues="@array/theme_values" />
         <ListPreference android:entries="@array/autoupdate_entries" android:title="@string/auto_update_int" android:key="auto_update_interval" android:summary="%s" android:defaultValue="15" android:dialogTitle="@string/auto_update_int" android:entryValues="@array/autoupdate_values" />
         <EditTextPreference android:singleLine="true" android:selectAllOnFocus="true" android:maxLength="5" android:title="Размер номера маршрута на карте" android:key="marker_font_size" android:summary="%d" android:defaultValue="14" android:inputType="numberDecimal" />
     </PreferenceCategory>

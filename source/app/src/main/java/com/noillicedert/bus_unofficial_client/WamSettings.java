@@ -8,6 +8,7 @@ import android.preference.PreferenceCategory;
 import android.preference.PreferenceGroup;
 import android.preference.PreferenceManager;
 import android.preference.PreferenceScreen;
+import androidx.appcompat.app.AppCompatDelegate;
 /* loaded from: classes.dex */
 public final class WamSettings {
     private static final String AUTO_OFF = "Транспорт сам не обновляется. Включите, чтобы данные обновлялись автоматически.";
@@ -18,22 +19,18 @@ public final class WamSettings {
     public static final String THEME_SYSTEM = "system";
     private static final String THEME_TITLE = "Как в системе";
 
-    private static void addSystemTheme(PreferenceScreen preferenceScreen) {
-        try {
-            Preference findPreference = preferenceScreen.findPreference(KEY_THEME);
-            if (findPreference == null) {
-                return;
-            }
-            preferenceScreen.removePreference(findPreference);
-        } catch (Throwable th) {
-        }
-    }
-
     public static boolean isNightNow(Context context) {
         if (context != null) {
             try {
                 if (WamLowVision.isEnabled(context)) {
                     return WamLowVision.isDark(context);
+                }
+                int mode = themeMode(context);
+                if (mode == AppCompatDelegate.MODE_NIGHT_YES) {
+                    return true;
+                }
+                if (mode == AppCompatDelegate.MODE_NIGHT_NO) {
+                    return false;
                 }
                 return (context.getResources().getConfiguration().uiMode & 48) == 32;
             } catch (Throwable th) {
@@ -44,7 +41,22 @@ public final class WamSettings {
     }
 
     public static int themeMode(Context context) {
-        return -1;
+        if (context != null) {
+            try {
+                if (WamLowVision.isEnabled(context)) {
+                    return AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM;
+                }
+                String value = prefs(context).getString(KEY_THEME, "system");
+                if ("dark".equals(value)) {
+                    return AppCompatDelegate.MODE_NIGHT_YES;
+                }
+                if ("light".equals(value)) {
+                    return AppCompatDelegate.MODE_NIGHT_NO;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM;
     }
 
     private WamSettings() {
@@ -85,7 +97,6 @@ public final class WamSettings {
         } catch (Throwable th) {
             context = null;
         }
-        addSystemTheme(preferenceScreen);
         addAutoRefresh(preferenceScreen, context);
     }
 
