@@ -8,7 +8,6 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuItem;
-import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.ActionBarDrawerToggle;
@@ -49,8 +48,6 @@ import java.util.ArrayDeque;
 /* loaded from: classes.dex */
 public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsFragment.OnFragmentInteractionListener, NearestStopsFragment.OnFragmentInteractionListener {
     private TextView city;
-    private Button guestButton;
-    private Button lowVisionButton;
     private CityDatabaseHelper cityDB;
     private String currentCityId;
     private Fragment currentFragment;
@@ -199,12 +196,6 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
         WamNearby.onCreate(this, bundle);
         WamLicense.enforce(this);
         setContentView(R.layout.activity_home);
-        this.lowVisionButton = (Button) findViewById(R.id.low_vision_button);
-        WamLowVision.bindToggle(this, this.lowVisionButton);
-        this.guestButton = (Button) findViewById(R.id.guest_city_button);
-        if (this.guestButton != null) {
-            this.guestButton.setOnClickListener(view -> switchGuestCity());
-        }
         Toolbar toolbar = (Toolbar) findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
         this.mDrawer = (DrawerLayout) findViewById(R.id.drawer_layout);
@@ -230,6 +221,11 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
         WamAbout.addMenuItem(this);
         WamHelp.addMenuItem(this);
         WamSupport.addMenuItem(this);
+        try {
+            updateLowVisionMenuItem();
+            updateGuestButton();
+        } catch (Throwable ignored) {
+        }
         try {
             wamSetupCityButton();
         } catch (Throwable unused) {
@@ -272,6 +268,12 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
             return false;
         } else {
             switch (itemId) {
+                case R.id.nav_low_vision:
+                    homeActivity.toggleLowVision();
+                    return true;
+                case R.id.nav_guest_city:
+                    homeActivity.switchGuestCity();
+                    return true;
                 case R.id.nav_favorites /* 2131362003 */:
                     menuItem.setChecked(true);
                     homeActivity.showFragment(1, true);
@@ -517,7 +519,7 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
         }
         registerReceiver(this.mLocationStateReceiver, new IntentFilter("android.location.PROVIDERS_CHANGED"));
         super.onResume();
-        WamLowVision.syncToggle(this.lowVisionButton, WamLowVision.isEnabled(this));
+        updateLowVisionMenuItem();
         updateGuestButton();
         getWindow().getDecorView().postDelayed(new Runnable() {
             @Override
@@ -561,13 +563,35 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
         updateGuestButton();
     }
 
+    private void updateLowVisionMenuItem() {
+        if (this.mNavView == null) {
+            return;
+        }
+        MenuItem item = this.mNavView.getMenu().findItem(R.id.nav_low_vision);
+        if (item == null) {
+            return;
+        }
+        item.setTitle(WamLowVision.isEnabled(this)
+                ? "Для слабовидящих: выключить"
+                : "Для слабовидящих: включить");
+    }
+
+    public void toggleLowVision() {
+        WamLowVision.setEnabled(this, !WamLowVision.isEnabled(this));
+        recreate();
+    }
+
     private void updateGuestButton() {
-        if (this.guestButton == null) {
+        if (this.mNavView == null || this.globalDB == null) {
+            return;
+        }
+        MenuItem item = this.mNavView.getMenu().findItem(R.id.nav_guest_city);
+        if (item == null) {
             return;
         }
         String guest = GuestCityPrefs.getGuest(this);
         if (guest.length() == 0 || !this.globalDB.isCityInDB(guest)) {
-            this.guestButton.setVisibility(8);
+            item.setVisible(false);
             return;
         }
         NewCity guestCity = this.globalDB.getCityInfo(guest);
@@ -575,18 +599,10 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
         String guestName = guestCity == null ? guest : guestCity.getName();
         String primaryName = primaryCity == null ? "основной город" : primaryCity.getName();
         boolean inGuest = guest.equals(this.currentCityId);
-        if (inGuest) {
-            this.guestButton.setText("Вернуться в " + primaryName);
-            this.guestButton.setContentDescription("Вы в гостевом городе " + guestName
-                    + ". Вернуться в основной город " + primaryName
-                    + ". Это кнопка переключения между основным и гостевым городом.");
-        } else {
-            this.guestButton.setText("Гостевой город: " + guestName);
-            this.guestButton.setContentDescription("Гостевой город " + guestName
-                    + ". Переключиться в гостевой город. Это второй город для поездок; "
-                    + "избранное и списки маршрутов у каждого города свои.");
-        }
-        this.guestButton.setVisibility(0);
+        item.setVisible(true);
+        item.setTitle(inGuest
+                ? "Вернуться в " + primaryName
+                : "Гостевой город: " + guestName);
     }
 
     @Override // com.noillicedert.bus_unofficial_client.fragments.FavoriteStopsFragment.OnFragmentInteractionListener

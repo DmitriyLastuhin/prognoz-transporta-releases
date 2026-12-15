@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu
   xmlns:android="http://schemas.android.com/apk/res/android">
+    <group android:id="@id/wam_quick_group" android:checkableBehavior="none">
+        <item android:icon="@drawable/ic_eye_24dp" android:id="@id/nav_low_vision" android:title="Для слабовидящих: включить" />
+        <item android:icon="@drawable/all_location_24dp" android:id="@id/nav_guest_city" android:title="Гостевой город" />
+    </group>
     <group android:id="@id/first_group" android:checkableBehavior="single">
         <item android:icon="@drawable/all_routeslists_24dp" android:id="@id/nav_routes_lists" android:title="@string/routes_lists" />
     </group>
