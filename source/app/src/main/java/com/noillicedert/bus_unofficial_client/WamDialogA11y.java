@@ -14,6 +14,17 @@ public final class WamDialogA11y {
     private WamDialogA11y() {
     }
 
+    public static void styleButton(Button button, Context context) {
+        if (button == null || context == null || !WamLowVision.isEnabled(context)) {
+            return;
+        }
+        try {
+            button.setTextColor(WamLowVision.isDark(context) ? Color.WHITE : Color.BLACK);
+            button.setAllCaps(false);
+        } catch (Throwable ignored) {
+        }
+    }
+
     public static void styleButtons(AlertDialog dialog, Context context) {
         if (dialog == null || context == null || !WamLowVision.isEnabled(context)) {
             return;

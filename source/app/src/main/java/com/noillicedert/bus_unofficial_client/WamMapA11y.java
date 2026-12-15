@@ -378,13 +378,38 @@ public final class WamMapA11y {
         linearLayout.addView(status, new LinearLayout.LayoutParams(-1, -2));
         listView = new ListView(activity);
         linearLayout.addView(listView, new LinearLayout.LayoutParams(-1, listHeight(activity)));
-        WamInsets.padBottom(linearLayout);
-        rebuild(activity);
+        final boolean lowVision = WamLowVision.isEnabled(activity);
+        final Button closeButton;
+        final Button routeButton;
         AlertDialog.Builder builder = new AlertDialog.Builder(activity);
         builder.setTitle("Остановки");
-        builder.setView(linearLayout);
-        builder.setPositiveButton("Маршрут…", (DialogInterface.OnClickListener) null);
-        builder.setNegativeButton("Закрыть", (DialogInterface.OnClickListener) null);
+        // В режиме слабовидящих системная панель кнопок при крупном шрифте
+        // складывает кнопки друг под друга и обрезает нижнюю. Своя строка всегда
+        // остаётся горизонтальной.
+        if (lowVision) {
+            closeButton = lowVisionDialogButton(activity, "Закрыть");
+            routeButton = lowVisionDialogButton(activity, "Маршрут…");
+            LinearLayout buttonRow = new LinearLayout(activity);
+            buttonRow.setOrientation(LinearLayout.HORIZONTAL);
+            buttonRow.setPadding(dp(activity, 4), dp(activity, 4), dp(activity, 4), dp(activity, 4));
+            buttonRow.addView(closeButton, new LinearLayout.LayoutParams(0, -2, 1.0f));
+            buttonRow.addView(routeButton, new LinearLayout.LayoutParams(0, -2, 1.0f));
+            LinearLayout root = new LinearLayout(activity);
+            root.setOrientation(LinearLayout.VERTICAL);
+            root.addView(linearLayout, new LinearLayout.LayoutParams(-1, -2));
+            root.addView(buttonRow, new LinearLayout.LayoutParams(-1, -2));
+            WamInsets.padBottom(root);
+            rebuild(activity);
+            builder.setView(root);
+        } else {
+            closeButton = null;
+            routeButton = null;
+            WamInsets.padBottom(linearLayout);
+            rebuild(activity);
+            builder.setView(linearLayout);
+            builder.setPositiveButton("Маршрут…", (DialogInterface.OnClickListener) null);
+            builder.setNegativeButton("Закрыть", (DialogInterface.OnClickListener) null);
+        }
         dialog = builder.create();
         dialog.setOnDismissListener(new DialogInterface.OnDismissListener() { // from class: com.noillicedert.bus_unofficial_client.WamMapA11y.4
             @Override // android.content.DialogInterface.OnDismissListener
@@ -396,14 +421,44 @@ public final class WamMapA11y {
             }
         });
         dialog.show();
-        WamDialogA11y.styleButtons(dialog, activity);
-        dialog.getButton(-1).setOnClickListener(new View.OnClickListener() { // from class: com.noillicedert.bus_unofficial_client.WamMapA11y.5
-            @Override // android.view.View.OnClickListener
-            public void onClick(View view) {
-                WamMapA11y.routePicker(activity);
-            }
-        });
+        if (lowVision) {
+            closeButton.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    if (WamMapA11y.dialog != null) {
+                        WamMapA11y.dialog.dismiss();
+                    }
+                }
+            });
+            routeButton.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    WamMapA11y.routePicker(activity);
+                }
+            });
+        } else {
+            WamDialogA11y.styleButtons(dialog, activity);
+            dialog.getButton(-1).setOnClickListener(new View.OnClickListener() { // from class: com.noillicedert.bus_unofficial_client.WamMapA11y.5
+                @Override // android.view.View.OnClickListener
+                public void onClick(View view) {
+                    WamMapA11y.routePicker(activity);
+                }
+            });
+        }
         listView.requestFocus();
+    }
+
+    private static Button lowVisionDialogButton(Activity activity, String text) {
+        Button button = new Button(activity, null, android.R.attr.borderlessButtonStyle);
+        button.setText(text);
+        button.setAllCaps(false);
+        button.setTextSize(18.0f);
+        button.setMinHeight(dp(activity, 64));
+        button.setMinimumHeight(dp(activity, 64));
+        button.setPadding(dp(activity, 8), dp(activity, 8), dp(activity, 8), dp(activity, 8));
+        button.setSingleLine(false);
+        WamDialogA11y.styleButton(button, activity);
+        return button;
     }
 
     private static int listHeight(Activity activity) {
