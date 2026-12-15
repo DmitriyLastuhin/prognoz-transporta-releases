@@ -293,6 +293,7 @@ public final class WamTabs {
                     return;
                 }
                 View childAt2 = viewGroup2.getChildAt(1);
+                childAt2.setVisibility(section == 1 || section == 2 ? View.VISIBLE : View.GONE);
                 if (!(childAt2 instanceof ViewGroup)) {
                     return;
                 }

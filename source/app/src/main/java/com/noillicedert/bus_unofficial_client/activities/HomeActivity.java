@@ -8,8 +8,10 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuItem;
+import android.view.View;
 import android.widget.TextView;
 import android.widget.Toast;
+import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.ActionBarDrawerToggle;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
@@ -17,6 +19,7 @@ import androidx.appcompat.view.ActionMode;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.GravityCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentTransaction;
@@ -52,6 +55,7 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
     private CityDatabaseHelper cityDB;
     private String currentCityId;
     private Fragment currentFragment;
+    private int currentSection;
     private ArrayDeque<Integer> fragmentsOrder;
     private GlobalDatabaseHelper globalDB;
     private ActionMode mActionMode;
@@ -159,7 +163,14 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
     public void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        WamTabs.applyIntent(this);
+        int tab = intent == null ? 0 : intent.getIntExtra("wam_tab", 0);
+        if (tab == 1 || tab == 2) {
+            WamTabs.applyIntent(this);
+            return;
+        }
+        if (this.currentFragment instanceof RoutesListsFragment) {
+            leaveRoutesLists();
+        }
     }
 
     public void showCityPicker() {
@@ -350,6 +361,8 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
             this.mActionMode.finish();
         } else if (this.mDrawer.isDrawerOpen(8388611)) {
             this.mDrawer.closeDrawer(8388611);
+        } else if (this.currentFragment instanceof RoutesListsFragment) {
+            leaveRoutesLists();
         } else if (this.fragmentsOrder.size() > 1) {
             this.fragmentsOrder.pollFirst();
             showFragment(this.fragmentsOrder.peekFirst().intValue(), false);
@@ -370,11 +383,65 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
         beginTransaction.setTransition(4097);
         beginTransaction.commit();
         this.currentFragment = fragment;
+        this.currentSection = i;
         if (z) {
             updateFragmentHistory(i);
         }
         supportInvalidateOptionsMenu();
         WamTabs.syncIndex(this, i);
+        applyToolbarNavigation(i);
+    }
+
+    private void leaveRoutesLists() {
+        if (this.fragmentsOrder != null) {
+            this.fragmentsOrder.clear();
+        }
+        showFragment(2, false);
+    }
+
+    private void applyToolbarNavigation(int section) {
+        try {
+            Toolbar toolbar = (Toolbar) findViewById(R.id.toolbar);
+            ActionBar actionBar = getSupportActionBar();
+            if (section == 3) {
+                if (this.mToggle != null) {
+                    this.mToggle.setDrawerIndicatorEnabled(false);
+                }
+                if (actionBar != null) {
+                    actionBar.setDisplayHomeAsUpEnabled(true);
+                }
+                if (toolbar != null) {
+                    toolbar.setNavigationIcon(R.drawable.ic_arrow_back_24dp);
+                    toolbar.setNavigationContentDescription("Перейти вверх");
+                    toolbar.setNavigationOnClickListener(new View.OnClickListener() {
+                        @Override
+                        public void onClick(View view) {
+                            leaveRoutesLists();
+                        }
+                    });
+                }
+            } else {
+                if (actionBar != null) {
+                    actionBar.setDisplayHomeAsUpEnabled(false);
+                }
+                if (this.mToggle != null) {
+                    this.mToggle.setDrawerIndicatorEnabled(true);
+                    this.mToggle.syncState();
+                }
+                if (toolbar != null) {
+                    toolbar.setNavigationContentDescription(R.string.navigation_drawer_open);
+                    toolbar.setNavigationOnClickListener(new View.OnClickListener() {
+                        @Override
+                        public void onClick(View view) {
+                            if (HomeActivity.this.mDrawer != null) {
+                                HomeActivity.this.mDrawer.openDrawer(GravityCompat.START);
+                            }
+                        }
+                    });
+                }
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     private boolean isAlreadyShown(int i) {
@@ -474,10 +541,16 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
     protected void onPostCreate(Bundle bundle) {
         super.onPostCreate(bundle);
         this.mToggle.syncState();
+        applyToolbarNavigation(this.currentSection);
     }
 
     @Override // android.app.Activity
     public boolean onOptionsItemSelected(MenuItem menuItem) {
+        if (menuItem.getItemId() == android.R.id.home
+                && this.currentFragment instanceof RoutesListsFragment) {
+            leaveRoutesLists();
+            return true;
+        }
         if (this.mToggle.onOptionsItemSelected(menuItem)) {
             return true;
         }
