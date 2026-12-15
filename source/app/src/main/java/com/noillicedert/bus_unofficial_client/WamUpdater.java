@@ -284,10 +284,6 @@ public final class WamUpdater {
                     }
                 }
                 String downloadUrl = WamUpdater.chooseFaster(optString2, yandexUrl);
-                if (this.manual) {
-                    WamUpdater.toast(this.ctx, downloadUrl.equals(optString2)
-                            ? "Скачиваю с GitFlic…" : "Скачиваю с Яндекс Диска…");
-                }
                 String download = null;
                 try {
                     download = WamUpdater.download(downloadUrl, file, true);
