@@ -34,7 +34,7 @@ public final class WamUpdater {
     private static final String RELEASES_PAGE =
             "https://gitflic.ru/project/lastuhin/prognoz-transporta-releases/blob/raw?branch=main&file=bus-update.apk";
     private static final long RETRY_MS = 259200000;
-    private static final int PROBE_BYTES = 524288;
+    private static final int PROBE_BYTES = 65536;
     private static WeakReference<View> anchor;
     public static String lastFile;
     private static volatile boolean running;
@@ -87,6 +87,7 @@ public final class WamUpdater {
 
     public static void onResume(Activity activity) {
         visible = new WeakReference<>(activity);
+        WamPackageReplacedReceiver.cancelOpenNotification(activity);
         WamInstaller.resume(activity);
         resumePending(activity);
         maybeDaily(activity);

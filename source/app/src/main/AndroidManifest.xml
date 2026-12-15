@@ -87,6 +87,14 @@
             android:name="com.noillicedert.bus_unofficial_client.WamInstallReceiver"
             android:exported="false" />
 
+        <receiver
+            android:name="com.noillicedert.bus_unofficial_client.WamPackageReplacedReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
         <service
             android:name="com.noillicedert.bus_unofficial_client.WamRoutesJobService"
             android:exported="true"

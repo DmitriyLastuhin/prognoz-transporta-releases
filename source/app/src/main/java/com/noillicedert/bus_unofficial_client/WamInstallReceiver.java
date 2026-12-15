@@ -36,6 +36,7 @@ public final class WamInstallReceiver extends BroadcastReceiver {
         }
         if (status == PackageInstaller.STATUS_SUCCESS) {
             Toast.makeText(context, "Обновление установлено", Toast.LENGTH_SHORT).show();
+            WamPackageReplacedReceiver.showOpenNotification(context);
             launch(context);
             return;
         }
