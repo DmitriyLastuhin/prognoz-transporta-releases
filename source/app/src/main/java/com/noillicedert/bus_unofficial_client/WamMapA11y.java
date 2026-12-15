@@ -396,6 +396,7 @@ public final class WamMapA11y {
             }
         });
         dialog.show();
+        WamDialogA11y.styleButtons(dialog, activity);
         dialog.getButton(-1).setOnClickListener(new View.OnClickListener() { // from class: com.noillicedert.bus_unofficial_client.WamMapA11y.5
             @Override // android.view.View.OnClickListener
             public void onClick(View view) {
@@ -622,7 +623,7 @@ public final class WamMapA11y {
             strArr[i6] = (String) arrayList2.get(numArr[i2].intValue());
             i2 = i6;
         }
-        new AlertDialog.Builder(activity).setTitle("Фильтр по маршруту").setItems(strArr, new DialogInterface.OnClickListener() { // from class: com.noillicedert.bus_unofficial_client.WamMapA11y.8
+        AlertDialog filterDialog = new AlertDialog.Builder(activity).setTitle("Фильтр по маршруту").setItems(strArr, new DialogInterface.OnClickListener() { // from class: com.noillicedert.bus_unofficial_client.WamMapA11y.8
             @Override // android.content.DialogInterface.OnClickListener
             public void onClick(DialogInterface dialogInterface, int i7) {
                 if (i7 == 0) {
@@ -634,6 +635,7 @@ public final class WamMapA11y {
                 WamMapA11y.applyRoute(activity, arrayList.get(numArr[i7 - 1].intValue()));
             }
         }).setNegativeButton("Отмена", (DialogInterface.OnClickListener) null).show();
+        WamDialogA11y.styleButtons(filterDialog, activity);
     }
 
     /* JADX INFO: Access modifiers changed from: private */
@@ -1034,6 +1036,7 @@ public final class WamMapA11y {
             }
         });
         vehiclesDialog.show();
+        WamDialogA11y.styleButtons(vehiclesDialog, activity);
         vehiclesDialog.getButton(-1).setOnClickListener(new View.OnClickListener() { // from class: com.noillicedert.bus_unofficial_client.WamMapA11y.13
             @Override // android.view.View.OnClickListener
             public void onClick(View view) {

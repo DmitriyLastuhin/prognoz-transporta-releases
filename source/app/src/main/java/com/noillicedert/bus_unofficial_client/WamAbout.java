@@ -118,11 +118,12 @@ public final class WamAbout {
             root.addView(button, buttonParams);
             LicenseUi.addButton(activity, root);
 
-            new AlertDialog.Builder(activity)
+            AlertDialog dialog = new AlertDialog.Builder(activity)
                     .setTitle(TITLE)
                     .setView(root)
                     .setPositiveButton("Закрыть", (DialogInterface.OnClickListener) null)
                     .show();
+            WamDialogA11y.styleButtons(dialog, activity);
         } catch (Throwable th) {
         }
     }

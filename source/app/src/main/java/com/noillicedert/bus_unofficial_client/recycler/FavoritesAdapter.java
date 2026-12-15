@@ -28,6 +28,8 @@ public class FavoritesAdapter extends RecyclerView.Adapter<FavoritesAdapter.View
     public interface OnAdapterListener {
         void onSelectionChanged(int i);
 
+        void onStopDelete(StopId stopId);
+
         void onStopRename(StopId stopId);
 
         void onStopSelected(StopId stopId);
@@ -116,9 +118,14 @@ public class FavoritesAdapter extends RecyclerView.Adapter<FavoritesAdapter.View
 
             @Override // com.noillicedert.bus_unofficial_client.recycler.FavoritesAdapter.ViewHolder.RecyclerItemClicks
             public void onMenuItemSelect(MenuItem menuItem, NewStop newStop) {
-                if (FavoritesAdapter.this.mListener != null) {
-                    FavoritesAdapter.this.mListener.onStopRename(newStop.getStopId());
+                if (FavoritesAdapter.this.mListener == null) {
+                    return;
                 }
+                if (menuItem != null && menuItem.getItemId() == R.id.action_delete) {
+                    FavoritesAdapter.this.mListener.onStopDelete(newStop.getStopId());
+                    return;
+                }
+                FavoritesAdapter.this.mListener.onStopRename(newStop.getStopId());
             }
 
             @Override // com.noillicedert.bus_unofficial_client.recycler.FavoritesAdapter.ViewHolder.RecyclerItemClicks
@@ -166,6 +173,14 @@ public class FavoritesAdapter extends RecyclerView.Adapter<FavoritesAdapter.View
                     @Override
                     public void run() {
                         viewHolder.mItemClicks.onLongClick(position);
+                    }
+                });
+        WamA11yActions.setAction(viewHolder.itemView, R.id.action_delete_favorite,
+                "Удалить остановку " + favoriteStop.getNameToDisplay() + " из избранного",
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        FavoritesAdapter.this.mListener.onStopDelete(favoriteStop.getStopId());
                     }
                 });
     }

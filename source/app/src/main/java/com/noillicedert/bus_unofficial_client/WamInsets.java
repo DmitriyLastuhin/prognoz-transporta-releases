@@ -128,6 +128,26 @@ public final class WamInsets {
                         }
                     });
             ViewCompat.requestApplyInsets(view);
+            ViewCompat.postOnAnimation(view, new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(view);
+                        if (insets == null) {
+                            return;
+                        }
+                        int bottom = insets.getInsets(
+                                WindowInsetsCompat.Type.navigationBars()
+                                        | WindowInsetsCompat.Type.displayCutout()).bottom;
+                        int wanted = baseBottom + bottom;
+                        if (view.getPaddingBottom() != wanted) {
+                            view.setPadding(view.getPaddingLeft(), view.getPaddingTop(),
+                                    view.getPaddingRight(), wanted);
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+            });
         } catch (Throwable ignored) {
         }
     }

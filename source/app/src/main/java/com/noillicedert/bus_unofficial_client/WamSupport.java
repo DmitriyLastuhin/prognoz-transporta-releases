@@ -85,11 +85,12 @@ public final class WamSupport {
             scrollView.setFillViewport(false);
             scrollView.addView(linearLayout, new ScrollView.LayoutParams(-1, -2));
 
-            new AlertDialog.Builder(activity)
+            AlertDialog dialog = new AlertDialog.Builder(activity)
                     .setTitle(TITLE)
                     .setView(scrollView)
                     .setPositiveButton("Закрыть", (DialogInterface.OnClickListener) null)
                     .show();
+            WamDialogA11y.styleButtons(dialog, activity);
         } catch (Throwable th) {
         }
     }
