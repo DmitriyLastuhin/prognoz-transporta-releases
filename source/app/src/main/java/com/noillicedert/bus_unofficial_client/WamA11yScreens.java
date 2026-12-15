@@ -113,7 +113,10 @@ public final class WamA11yScreens {
             return null;
         }
         if ("com.noillicedert.bus_unofficial_client.activities.HomeActivity".equals(str)) {
-            return "Главный экран";
+            // Заголовок окна главного экрана зависит от раздела и ставится в
+            // HomeActivity.showFragment(). Нельзя принудительно писать
+            // «Главный экран» для «Избранных» или «Списков маршрутов».
+            return null;
         }
         if ("com.noillicedert.bus_unofficial_client.activities.ForecastActivity".equals(str)) {
             return "Прогноз остановки";

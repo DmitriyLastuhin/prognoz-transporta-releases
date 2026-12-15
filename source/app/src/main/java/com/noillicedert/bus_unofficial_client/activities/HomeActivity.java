@@ -413,7 +413,9 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
             return;
         }
         checkMenuItem(i);
-        getSupportActionBar().setTitle(getFragmentTitle(i));
+        String fragmentTitle = getFragmentTitle(i);
+        getSupportActionBar().setTitle(fragmentTitle);
+        setTitle((i == 1 || i == 2) ? "Главный экран" : fragmentTitle);
         Fragment fragment = getFragment(i);
         FragmentTransaction beginTransaction = getSupportFragmentManager().beginTransaction();
         beginTransaction.replace(R.id.fragment_holder, fragment);
