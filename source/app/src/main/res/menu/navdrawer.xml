@@ -6,6 +6,7 @@
         <item android:icon="@drawable/all_location_24dp" android:id="@id/nav_guest_city" android:title="Гостевой город" />
     </group>
     <group android:id="@id/first_group" android:checkableBehavior="none">
+        <item android:icon="@drawable/ic_home_24dp" android:id="@id/nav_home" android:title="Главная" />
         <item android:icon="@drawable/all_trip_24dp" android:id="@id/nav_trip" android:title="@string/trip_title" />
         <item android:icon="@drawable/all_search_24dp" android:id="@id/nav_search" android:title="@string/search" />
         <item android:icon="@drawable/all_routes_24dp" android:id="@id/nav_routes" android:title="@string/routes" />

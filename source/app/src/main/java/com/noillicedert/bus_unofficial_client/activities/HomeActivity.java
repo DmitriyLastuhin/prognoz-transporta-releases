@@ -213,6 +213,22 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
         this.mDrawer = (DrawerLayout) findViewById(R.id.drawer_layout);
         this.mToggle = new ActionBarDrawerToggle(this, this.mDrawer, toolbar, R.string.navigation_drawer_open, R.string.navigation_drawer_close);
         this.mToggle.setDrawerIndicatorEnabled(true);
+        this.mDrawer.addDrawerListener(new DrawerLayout.SimpleDrawerListener() {
+            @Override
+            public void onDrawerSlide(View drawerView, float slideOffset) {
+                WamTabs.setDrawerOpen(HomeActivity.this, slideOffset > 0.0f);
+            }
+
+            @Override
+            public void onDrawerOpened(View drawerView) {
+                WamTabs.setDrawerOpen(HomeActivity.this, true);
+            }
+
+            @Override
+            public void onDrawerClosed(View drawerView) {
+                WamTabs.setDrawerOpen(HomeActivity.this, false);
+            }
+        });
         this.mNavView = (NavigationView) findViewById(R.id.navigation_view);
         WamLowVision.fitNavigationView(this, this.mNavView);
         this.mNavView.setNavigationItemSelectedListener(new NavigationView.OnNavigationItemSelectedListener() { // from class: com.noillicedert.bus_unofficial_client.activities.-$$Lambda$HomeActivity$R8zYyxm6r0hjjEVRUM6lhQjB2Tg
@@ -289,6 +305,9 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
                     return true;
                 case R.id.nav_favorites /* 2131362003 */:
                     homeActivity.showFragment(1, true);
+                    return false;
+                case R.id.nav_home:
+                    homeActivity.showFragment(2, true);
                     return false;
                 case R.id.nav_map /* 2131362004 */:
                     homeActivity.showMap();

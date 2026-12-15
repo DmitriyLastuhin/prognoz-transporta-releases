@@ -14,6 +14,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.WeakHashMap;
 /* loaded from: classes.dex */
 public final class WamTabs {
     private static final String EXTRA_TAB = "wam_tab";
@@ -21,6 +22,7 @@ public final class WamTabs {
     public static final int TAB_NEAREST = 2;
     private static final String TAG_BAR = "wam_tabs_bar";
     private static boolean sInstalled = false;
+    private static final WeakHashMap<Activity, Boolean> sDrawerOpen = new WeakHashMap<>();
     private static Method sShowFragment = null;
 
     private WamTabs() {
@@ -276,6 +278,30 @@ public final class WamTabs {
         syncIndex(activity, isHome(activity) ? currentSection(activity) : 0);
     }
 
+    /** Скрывает нижние вкладки, пока открыто боковое меню. */
+    public static void setDrawerOpen(Activity activity, boolean open) {
+        if (activity == null) {
+            return;
+        }
+        try {
+            if (open) {
+                sDrawerOpen.put(activity, Boolean.TRUE);
+            } else {
+                sDrawerOpen.remove(activity);
+            }
+            sync(activity);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static boolean isDrawerOpen(Activity activity) {
+        try {
+            return Boolean.TRUE.equals(sDrawerOpen.get(activity));
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     /** Проставляет состояние вкладок по известному номеру раздела (1 — избранное, 2 — ближайшие). */
     public static void syncIndex(Activity activity, int section) {
         if (activity == null) {
@@ -293,7 +319,8 @@ public final class WamTabs {
                     return;
                 }
                 View childAt2 = viewGroup2.getChildAt(1);
-                childAt2.setVisibility(section == 1 || section == 2 ? View.VISIBLE : View.GONE);
+                boolean tabsVisible = (section == 1 || section == 2) && !isDrawerOpen(activity);
+                childAt2.setVisibility(tabsVisible ? View.VISIBLE : View.GONE);
                 if (!(childAt2 instanceof ViewGroup)) {
                     return;
                 }
