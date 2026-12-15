@@ -39,6 +39,10 @@ public class MyApplication extends Application {
         } catch (Throwable th4) {
         }
         try {
+            WamOrientation.install(this);
+        } catch (Throwable th7) {
+        }
+        try {
             WamInsets.install(this);
         } catch (Throwable th5) {
         }
