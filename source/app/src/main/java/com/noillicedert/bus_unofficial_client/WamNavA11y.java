@@ -1,12 +1,13 @@
 package com.noillicedert.bus_unofficial_client;
 
-import android.view.MenuItem;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.TextView;
 import androidx.core.view.AccessibilityDelegateCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import com.google.android.material.navigation.NavigationView;
+import androidx.recyclerview.widget.RecyclerView;
 import com.noillicedert.bus_unofficial_client.utils.db.GlobalDatabaseHelper;
 
 public final class WamNavA11y {
@@ -21,65 +22,123 @@ public final class WamNavA11y {
             @Override
             public void run() {
                 try {
-                    if (navigationView.getMenu() == null) {
-                        return;
-                    }
                     int labelId = navigationView.getResources().getIdentifier(
                             "design_menu_item_text", "id",
                             navigationView.getContext().getPackageName());
-                    for (int i = 0; i < navigationView.getMenu().size(); i++) {
-                        MenuItem item = navigationView.getMenu().getItem(i);
-                        if (item == null) {
-                            continue;
-                        }
-                        boolean switchItem = item.getItemId() == R.id.nav_low_vision
-                                || item.getItemId() == R.id.nav_guest_city;
-                        if (!switchItem) {
-                            item.setCheckable(false);
-                            item.setChecked(false);
-                        }
-                        View row = navigationView.findViewById(item.getItemId());
-                        if (row == null) {
-                            continue;
-                        }
-                        row.setContentDescription(item.getTitle());
-                        applyToRow(row, item, switchItem);
-                        if (labelId != 0) {
-                            View label = row.findViewById(labelId);
-                            if (label instanceof TextView) {
-                                label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-                                if (switchItem && WamLowVision.isEnabled(navigationView.getContext())) {
-                                    TextView textView = (TextView) label;
-                                    textView.setSingleLine(false);
-                                    textView.setMaxLines(2);
-                                    textView.setMinLines(2);
-                                }
-                                applyToLabel((TextView) label, item, switchItem);
-                            }
-                        }
+                    if (labelId != 0) {
+                        applyRows(navigationView, labelId);
                     }
+                    attachListListeners(navigationView);
                 } catch (Throwable ignored) {
                 }
             }
         });
     }
 
-    private static boolean isSwitchChecked(View host, MenuItem item) {
+    private static void attachListListeners(final NavigationView navigationView) {
+        RecyclerView recycler = findRecycler(navigationView);
+        if (recycler == null || recycler.getTag(R.id.navigation_view) != null) {
+            return;
+        }
+        recycler.setTag(R.id.navigation_view, Boolean.TRUE);
+        recycler.addOnChildAttachStateChangeListener(
+                new RecyclerView.OnChildAttachStateChangeListener() {
+                    @Override
+                    public void onChildViewAttachedToWindow(View view) {
+                        applyNow(navigationView);
+                    }
+
+                    @Override
+                    public void onChildViewDetachedFromWindow(View view) {
+                    }
+                });
+        recycler.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override
+            public void onScrolled(RecyclerView recyclerView, int dx, int dy) {
+                applyNow(navigationView);
+            }
+        });
+    }
+
+    private static RecyclerView findRecycler(View view) {
+        if (view instanceof RecyclerView) {
+            return (RecyclerView) view;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                RecyclerView recycler = findRecycler(group.getChildAt(i));
+                if (recycler != null) {
+                    return recycler;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static void applyNow(NavigationView navigationView) {
         try {
-            if (item.getItemId() == R.id.nav_low_vision) {
+            int labelId = navigationView.getResources().getIdentifier(
+                    "design_menu_item_text", "id",
+                    navigationView.getContext().getPackageName());
+            if (labelId != 0) {
+                applyRows(navigationView, labelId);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void applyRows(View view, int labelId) {
+        if (view == null) {
+            return;
+        }
+        if (view.getId() == labelId && view instanceof TextView) {
+            TextView label = (TextView) view;
+            View row = label.getParent() instanceof View ? (View) label.getParent() : null;
+            if (row != null) {
+                CharSequence titleValue = label.getText();
+                String title = titleValue == null ? "" : titleValue.toString();
+                boolean lowVision = title.startsWith("Режим для слабовидящих");
+                boolean guest = title.startsWith("Гостевой город")
+                        || title.startsWith("Вернуться в ");
+                boolean switchItem = lowVision || guest;
+                row.setContentDescription(title);
+                applyToRow(row, lowVision, guest, switchItem);
+                label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                if (switchItem && WamLowVision.isEnabled(row.getContext())) {
+                    label.setSingleLine(false);
+                    label.setMaxLines(2);
+                    label.setMinLines(2);
+                }
+                applyToLabel(label, lowVision, guest, switchItem);
+            }
+            return;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                applyRows(group.getChildAt(i), labelId);
+            }
+        }
+    }
+
+    private static boolean isSwitchChecked(View host, boolean lowVision, boolean guest) {
+        try {
+            if (lowVision) {
                 return WamLowVision.isEnabled(host.getContext());
             }
-            if (item.getItemId() == R.id.nav_guest_city) {
-                String guest = GuestCityPrefs.getGuest(host.getContext());
-                return guest.length() > 0
-                        && guest.equals(GlobalDatabaseHelper.getCurrentCityId(host.getContext()));
+            if (guest) {
+                String guestId = GuestCityPrefs.getGuest(host.getContext());
+                return guestId.length() > 0
+                        && guestId.equals(GlobalDatabaseHelper.getCurrentCityId(host.getContext()));
             }
         } catch (Throwable ignored) {
         }
         return false;
     }
 
-    private static void applyToRow(View row, final MenuItem item, final boolean switchItem) {
+    private static void applyToRow(View row, final boolean lowVision,
+                                   final boolean guest, final boolean switchItem) {
         ViewCompat.setAccessibilityDelegate(row, new AccessibilityDelegateCompat() {
             @Override
             public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfoCompat info) {
@@ -87,7 +146,7 @@ public final class WamNavA11y {
                 if (switchItem) {
                     info.setClassName("android.widget.Switch");
                     info.setCheckable(true);
-                    info.setChecked(isSwitchChecked(host, item));
+                    info.setChecked(isSwitchChecked(host, lowVision, guest));
                     info.setRoleDescription("Переключатель");
                 } else {
                     info.setClassName("android.widget.Button");
@@ -99,7 +158,8 @@ public final class WamNavA11y {
         });
     }
 
-    private static void applyToLabel(TextView label, final MenuItem item, final boolean switchItem) {
+    private static void applyToLabel(TextView label, final boolean lowVision,
+                                     final boolean guest, final boolean switchItem) {
         ViewCompat.setAccessibilityDelegate(label, new AccessibilityDelegateCompat() {
             @Override
             public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfoCompat info) {
@@ -107,7 +167,7 @@ public final class WamNavA11y {
                 if (switchItem) {
                     info.setClassName("android.widget.Switch");
                     info.setCheckable(true);
-                    info.setChecked(isSwitchChecked(host, item));
+                    info.setChecked(isSwitchChecked(host, lowVision, guest));
                 } else {
                     info.setClassName("android.widget.TextView");
                     info.setCheckable(false);
