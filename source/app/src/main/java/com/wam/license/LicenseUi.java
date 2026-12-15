@@ -1,7 +1,7 @@
 package com.wam.license;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+import androidx.appcompat.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -123,6 +123,7 @@ public final class LicenseUi {
             final TextView textView = new TextView(activity);
             textView.setText(status(applicationContext));
             textView.setTextSize(2, 16.0f);
+            textView.setPadding(dp(activity, 8), 0, dp(activity, 8), 0);
             textView.setFocusable(true);
             linearLayout.addView(textView, new LinearLayout.LayoutParams(-1, -2));
             if (!isActive(applicationContext)) {
@@ -131,9 +132,11 @@ public final class LicenseUi {
                 editText.setSingleLine(true);
                 editText.setInputType(4097);
                 editText.setContentDescription("Поле для кода активации, 8 символов");
+                editText.setMinHeight(dp(activity, 56));
+                editText.setPadding(dp(activity, 8), dp(activity, 8), dp(activity, 8), dp(activity, 8));
                 final Button button = new Button(activity);
                 button.setText("Скопировать ID устройства");
-                button.setAllCaps(false);
+                styleButton(button, activity);
                 button.setOnClickListener(new View.OnClickListener() { // from class: com.wam.license.LicenseUi.3
                     @Override // android.view.View.OnClickListener
                     public void onClick(View view) {
@@ -155,7 +158,7 @@ public final class LicenseUi {
                 linearLayout.addView(editText, layoutParams);
                 final Button button2 = new Button(activity);
                 button2.setText("Вставить из буфера");
-                button2.setAllCaps(false);
+                styleButton(button2, activity);
                 button2.setOnClickListener(new View.OnClickListener() { // from class: com.wam.license.LicenseUi.2
                     @Override // android.view.View.OnClickListener
                     public void onClick(View view) {
@@ -179,7 +182,7 @@ public final class LicenseUi {
                 });
                 final Button button3 = new Button(activity);
                 button3.setText("Активировать");
-                button3.setAllCaps(false);
+                styleButton(button3, activity);
                 button3.setOnClickListener(new View.OnClickListener() { // from class: com.wam.license.LicenseUi.4
                     @Override // android.view.View.OnClickListener
                     public void onClick(View view) {
@@ -228,15 +231,28 @@ public final class LicenseUi {
         }
     }
 
+    private static void styleButton(Button button, Context context) {
+        button.setAllCaps(false);
+        button.setSingleLine(false);
+        button.setMaxLines(2);
+        button.setEllipsize(null);
+        button.setMinHeight(dp(context, 56));
+        button.setPadding(dp(context, 12), dp(context, 8), dp(context, 12), dp(context, 8));
+    }
+
     private static void showDialog(Activity activity, LinearLayout linearLayout) {
         ScrollView scrollView = new ScrollView(activity);
+        scrollView.setFillViewport(false);
+        scrollView.setFocusable(false);
+        scrollView.setFocusableInTouchMode(false);
         scrollView.addView(linearLayout);
-        new AlertDialog.Builder(activity).setTitle("Лицензия").setView(scrollView).setPositiveButton("Закрыть", new DialogInterface.OnClickListener() { // from class: com.wam.license.LicenseUi.5
+        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle("Лицензия").setView(scrollView).setPositiveButton("Закрыть", new DialogInterface.OnClickListener() { // from class: com.wam.license.LicenseUi.5
             @Override // android.content.DialogInterface.OnClickListener
             public void onClick(DialogInterface dialogInterface, int i) {
                 dialogInterface.dismiss();
             }
         }).setCancelable(true).show();
+        WamLicense.styleDialogButtons(dialog, activity);
     }
 
     private static String idLine(String str) {

@@ -1,7 +1,7 @@
 package com.wam.license;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+import androidx.appcompat.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -13,9 +13,11 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import com.noillicedert.bus_unofficial_client.WamDebug;
+import com.noillicedert.bus_unofficial_client.WamLowVision;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -317,14 +319,53 @@ public final class WamLicense {
         TextView textView = new TextView(activity);
         textView.setText(str);
         textView.setTextSize(2, 16.0f);
+        textView.setPadding(dp(activity, 8), 0, dp(activity, 8), 0);
         linearLayout.addView(textView, new LinearLayout.LayoutParams(-1, -2));
         return linearLayout;
+    }
+
+    static void styleDialogButtons(AlertDialog dialog, Context context) {
+        try {
+            if (dialog == null || context == null || !WamLowVision.isEnabled(context)) {
+                return;
+            }
+            int color = WamLowVision.isDark(context) ? -1 : -16777216;
+            int[] ids = {AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL};
+            for (int id : ids) {
+                Button button = dialog.getButton(id);
+                if (button != null) {
+                    button.setTextColor(color);
+                    button.setAllCaps(false);
+                    button.setMinHeight(dp(context, 48));
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static int dp(Context context, int value) {
+        return (int) TypedValue.applyDimension(1, value, context.getResources().getDisplayMetrics());
+    }
+
+    private static ScrollView scroll(Activity activity, View view) {
+        ScrollView scrollView = new ScrollView(activity);
+        scrollView.setFillViewport(false);
+        scrollView.setFocusable(false);
+        scrollView.setFocusableInTouchMode(false);
+        scrollView.addView(view, new ScrollView.LayoutParams(-1, -2));
+        return scrollView;
     }
 
     private static Button copyButton(final Activity activity, final Context context) {
         Button button = new Button(activity);
         button.setText("Скопировать ID устройства");
         button.setContentDescription("Скопировать ID устройства в буфер обмена");
+        button.setAllCaps(false);
+        button.setSingleLine(false);
+        button.setMaxLines(2);
+        button.setEllipsize(null);
+        button.setMinHeight(dp(activity, 56));
+        button.setPadding(dp(activity, 12), dp(activity, 8), dp(activity, 12), dp(activity, 8));
         button.setOnClickListener(new View.OnClickListener() { // from class: com.wam.license.WamLicense.1
             @Override // android.view.View.OnClickListener
             public void onClick(View view) {
@@ -356,7 +397,7 @@ public final class WamLicense {
         try {
             LinearLayout body = body(activity, "Пробный период: " + (((j + DAY_MS) - 1) / DAY_MS) + " дней.\n\nID устройства: " + deviceId(context) + "\n\nЕсли у вас уже есть код активации, его можно ввести сейчас.");
             body.addView(copyButton(activity, context), new LinearLayout.LayoutParams(-1, -2));
-            labelTrial(new AlertDialog.Builder(activity).setTitle("Пробный период").setView(body).setPositiveButton("Продолжить", (DialogInterface.OnClickListener) null).setNeutralButton("Ввести код", new DialogInterface.OnClickListener() { // from class: com.wam.license.WamLicense.2
+            AlertDialog trial = new AlertDialog.Builder(activity).setTitle("Пробный период").setView(scroll(activity, body)).setPositiveButton("Продолжить", (DialogInterface.OnClickListener) null).setNeutralButton("Ввести код", new DialogInterface.OnClickListener() { // from class: com.wam.license.WamLicense.2
                 @Override // android.content.DialogInterface.OnClickListener
                 public void onClick(DialogInterface dialogInterface, int i) {
                     dialogInterface.dismiss();
@@ -364,7 +405,9 @@ public final class WamLicense {
                         WamLicense.close(activity);
                     }
                 }
-            }).setCancelable(false).show());
+            }).setCancelable(false).show();
+            labelTrial(trial);
+            styleDialogButtons(trial, activity);
             return true;
         } catch (Throwable th) {
             return false;
@@ -379,10 +422,12 @@ public final class WamLicense {
             editText.setContentDescription("Поле для ввода кода активации, 8 символов");
             editText.setSingleLine(true);
             editText.setInputType(4097);
+            editText.setMinHeight(dp(activity, 56));
+            editText.setPadding(dp(activity, 8), dp(activity, 8), dp(activity, 8), dp(activity, 8));
             LinearLayout body = body(activity, str);
             body.addView(copyButton(activity, context), new LinearLayout.LayoutParams(-1, -2));
             body.addView(editText, new LinearLayout.LayoutParams(-1, -2));
-            final AlertDialog create = new AlertDialog.Builder(activity).setTitle("Активация").setView(body).setPositiveButton("Активировать", (DialogInterface.OnClickListener) null).setNegativeButton(z ? "Отмена" : "Закрыть приложение", new DialogInterface.OnClickListener() { // from class: com.wam.license.WamLicense.3
+            final AlertDialog create = new AlertDialog.Builder(activity).setTitle("Активация").setView(scroll(activity, body)).setPositiveButton("Активировать", (DialogInterface.OnClickListener) null).setNegativeButton(z ? "Отмена" : "Закрыть приложение", new DialogInterface.OnClickListener() { // from class: com.wam.license.WamLicense.3
                 @Override // android.content.DialogInterface.OnClickListener
                 public void onClick(DialogInterface dialogInterface, int i) {
                     if (!z) {
@@ -414,6 +459,7 @@ public final class WamLicense {
                 }
             });
             create.show();
+            styleDialogButtons(create, activity);
             return true;
         } catch (Throwable th) {
             return false;

@@ -28,6 +28,7 @@
         <item name="android:colorButtonNormal">@color/lv_yellow</item>
         <item name="colorButtonNormal">@color/lv_yellow</item>
         <item name="colorAccent">@color/lv_ink</item>
+        <item name="android:colorAccent">@color/lv_ink</item>
         <item name="colorPrimary">@color/lv_black</item>
         <item name="colorPrimaryDark">@color/lv_black</item>
         <item name="colorControlNormal">@color/lv_ink</item>
@@ -64,6 +65,7 @@
         <item name="android:colorButtonNormal">@color/lv_yellow</item>
         <item name="colorButtonNormal">@color/lv_yellow</item>
         <item name="colorAccent">@color/lv_white</item>
+        <item name="android:colorAccent">@color/lv_white</item>
         <item name="colorPrimary">@color/lv_black</item>
         <item name="colorPrimaryDark">@color/lv_black</item>
         <item name="colorControlNormal">@color/lv_white</item>
