@@ -21,6 +21,8 @@ import android.widget.ListAdapter;
 import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import com.noillicedert.bus_unofficial_client.activities.TransportMapLocationActivity;
 import java.lang.reflect.Field;
 import java.text.Collator;
@@ -167,9 +169,36 @@ public final class WamMapA11y {
         });
         FrameLayout.LayoutParams layoutParams = new FrameLayout.LayoutParams(-2, -2);
         layoutParams.gravity = 8388659;
-        layoutParams.topMargin = actionBarSize(activity) + dp(activity, 8);
+        final int baseTop = actionBarSize(activity) + dp(activity, 8);
+        layoutParams.topMargin = baseTop;
         layoutParams.leftMargin = dp(activity, 8);
         activity.addContentView(button, layoutParams);
+        // Кнопка добавляется поверх content view и не получает отступ корня
+        // Activity. Учитываем строку состояния сами, иначе она наезжает на
+        // заголовок и кнопку «Назад».
+        ViewCompat.setOnApplyWindowInsetsListener(button,
+                new androidx.core.view.OnApplyWindowInsetsListener() {
+                    @Override
+                    public WindowInsetsCompat onApplyWindowInsets(View view, WindowInsetsCompat insets) {
+                        ViewGroup.LayoutParams params = view.getLayoutParams();
+                        if (params instanceof FrameLayout.LayoutParams) {
+                            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) params;
+                            int topInset = 0;
+                            if (android.os.Build.VERSION.SDK_INT >= 35) {
+                                topInset = insets.getInsets(
+                                        WindowInsetsCompat.Type.statusBars()
+                                                | WindowInsetsCompat.Type.displayCutout()).top;
+                            }
+                            int wanted = baseTop + topInset;
+                            if (lp.topMargin != wanted) {
+                                lp.topMargin = wanted;
+                                view.setLayoutParams(lp);
+                            }
+                        }
+                        return insets;
+                    }
+                });
+        ViewCompat.requestApplyInsets(button);
     }
 
     /* JADX INFO: Access modifiers changed from: private */
@@ -349,6 +378,7 @@ public final class WamMapA11y {
         linearLayout.addView(status, new LinearLayout.LayoutParams(-1, -2));
         listView = new ListView(activity);
         linearLayout.addView(listView, new LinearLayout.LayoutParams(-1, listHeight(activity)));
+        WamInsets.padBottom(linearLayout);
         rebuild(activity);
         AlertDialog.Builder builder = new AlertDialog.Builder(activity);
         builder.setTitle("Остановки");
@@ -987,6 +1017,7 @@ public final class WamMapA11y {
         linearLayout.addView(vehiclesStatus, new LinearLayout.LayoutParams(-1, -2));
         vehiclesList = new ListView(activity);
         linearLayout.addView(vehiclesList, new LinearLayout.LayoutParams(-1, listHeight(activity)));
+        WamInsets.padBottom(linearLayout);
         fillVehicles(activity);
         AlertDialog.Builder builder = new AlertDialog.Builder(activity);
         builder.setTitle("Транспорт на карте");

@@ -26,6 +26,7 @@ import com.google.android.gms.location.LocationServices;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.noillicedert.bus_unofficial_client.R;
+import com.noillicedert.bus_unofficial_client.WamInsets;
 import com.noillicedert.bus_unofficial_client.WamSettings;
 import com.noillicedert.bus_unofficial_client.WamMapA11y;
 import com.noillicedert.bus_unofficial_client.entities.NewRoute;
@@ -316,6 +317,7 @@ public final class MapActivity extends WamLowVisionActivity implements GoogleApi
         Intrinsics.checkExpressionValueIsNotNull(findViewById3, "findViewById<FloatingAct…ent.zoomOut() }\n        }");
         this.fabOut = floatingActionButton2;
         RelativeLayout relativeLayout = (RelativeLayout) findViewById(R.id.container);
+        WamInsets.padBottom(relativeLayout);
         BottomSheetBehavior<?> from = BottomSheetBehavior.from(relativeLayout);
         from.setState(5);
         from.setBottomSheetCallback(new BottomSheetBehavior.BottomSheetCallback() { // from class: com.noillicedert.bus_unofficial_client.activities.MapActivity$onCreate$$inlined$apply$lambda$3

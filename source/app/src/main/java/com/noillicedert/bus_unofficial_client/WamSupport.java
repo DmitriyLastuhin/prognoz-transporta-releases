@@ -9,6 +9,7 @@ import android.view.Menu;
 import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 /**
@@ -62,17 +63,31 @@ public final class WamSupport {
             WamContactsHeading.add(activity, linearLayout);
 
             LinearLayout linearLayout2 = new LinearLayout(activity);
-            linearLayout2.setOrientation(0);
+            linearLayout2.setOrientation(1);
             linearLayout2.setPadding(0, (int) ((8.0f * f) + 0.5f), 0, 0);
-            linearLayout2.addView(contactButton(activity, "Почта", "mailto:lastuhin@yandex.ru", "Написать на почту"), new LinearLayout.LayoutParams(0, -2, 1.0f));
-            linearLayout2.addView(contactButton(activity, "Telegram", "https://t.me/Lastuhin", "Открыть Telegram"), new LinearLayout.LayoutParams(0, -2, 1.0f));
-            linearLayout2.addView(contactButton(activity, "ВКонтакте", "https://vk.com/lastuhin", "Открыть ВКонтакте"), new LinearLayout.LayoutParams(0, -2, 1.0f));
-            linearLayout2.addView(contactButton(activity, "Макс", "https://max.ru/u/f9LHodD0cOLkuOTA0QCcZ-2rpOutpEAL9i4VJwa5W5D6huIf9P9q1aVCUZo", "Открыть Макс"), new LinearLayout.LayoutParams(0, -2, 1.0f));
+            String[][] contacts = {
+                    {"Почта", "mailto:lastuhin@yandex.ru", "Написать на почту"},
+                    {"Telegram", "https://t.me/Lastuhin", "Открыть Telegram"},
+                    {"ВКонтакте", "https://vk.com/lastuhin", "Открыть ВКонтакте"},
+                    {"Макс", "https://max.ru/u/f9LHodD0cOLkuOTA0QCcZ-2rpOutpEAL9i4VJwa5W5D6huIf9P9q1aVCUZo", "Открыть Макс"}
+            };
+            for (int n = 0; n < contacts.length; n++) {
+                Button contact = contactButton(activity, contacts[n][0], contacts[n][1], contacts[n][2]);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+                if (n > 0) {
+                    lp.topMargin = (int) ((8.0f * f) + 0.5f);
+                }
+                linearLayout2.addView(contact, lp);
+            }
             linearLayout.addView(linearLayout2, new LinearLayout.LayoutParams(-1, -2));
+
+            ScrollView scrollView = new ScrollView(activity);
+            scrollView.setFillViewport(false);
+            scrollView.addView(linearLayout, new ScrollView.LayoutParams(-1, -2));
 
             new AlertDialog.Builder(activity)
                     .setTitle(TITLE)
-                    .setView(linearLayout)
+                    .setView(scrollView)
                     .setPositiveButton("Закрыть", (DialogInterface.OnClickListener) null)
                     .show();
         } catch (Throwable th) {
@@ -86,7 +101,14 @@ public final class WamSupport {
         button.setAllCaps(false);
         button.setMinWidth(0);
         button.setMinimumWidth(0);
-        button.setPadding(0, 0, 0, 0);
+        button.setSingleLine(false);
+        button.setMaxLines(2);
+        button.setEllipsize(null);
+        button.setMinHeight((int) ((56.0f * context.getResources().getDisplayMetrics().density) + 0.5f));
+        button.setPadding((int) ((12.0f * context.getResources().getDisplayMetrics().density) + 0.5f),
+                (int) ((8.0f * context.getResources().getDisplayMetrics().density) + 0.5f),
+                (int) ((12.0f * context.getResources().getDisplayMetrics().density) + 0.5f),
+                (int) ((8.0f * context.getResources().getDisplayMetrics().density) + 0.5f));
         button.setTextSize(2, 14.0f);
         button.setTag(str2);
         button.setOnClickListener(new WamAbout.ContactClick());
