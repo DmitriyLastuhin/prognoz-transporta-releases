@@ -306,9 +306,6 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
                 case R.id.nav_favorites /* 2131362003 */:
                     homeActivity.showFragment(1, true);
                     return false;
-                case R.id.nav_home:
-                    homeActivity.showFragment(2, true);
-                    return false;
                 case R.id.nav_map /* 2131362004 */:
                     homeActivity.showMap();
                     return false;
