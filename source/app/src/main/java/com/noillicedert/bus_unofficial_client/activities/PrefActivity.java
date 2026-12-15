@@ -207,10 +207,10 @@ public class PrefActivity extends WamLowVisionActivity {
             if (context == null) {
                 return;
             }
-            PreferenceCategory category = (PreferenceCategory) screen.findPreference("category_speech");
+            PreferenceCategory category = (PreferenceCategory) screen.findPreference("category_accessibility");
             if (category == null) {
                 category = new PreferenceCategory(context);
-                category.setTitle("Настройки речи");
+                category.setTitle("Специальные возможности");
                 screen.addPreference(category);
             }
 

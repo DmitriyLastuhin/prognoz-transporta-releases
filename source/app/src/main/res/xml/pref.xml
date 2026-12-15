@@ -16,5 +16,4 @@
         <EditTextPreference android:singleLine="true" android:selectAllOnFocus="true" android:maxLength="5" android:title="Размер номера маршрута на карте" android:key="marker_font_size" android:summary="%d" android:defaultValue="14" android:inputType="numberDecimal" />
     </PreferenceCategory>
     <PreferenceCategory android:title="Специальные возможности" android:key="category_accessibility" />
-    <PreferenceCategory android:title="Настройки речи" android:key="category_speech" />
 </PreferenceScreen>

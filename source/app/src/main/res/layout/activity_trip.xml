@@ -34,7 +34,7 @@
 
             <CheckBox android:textSize="16sp" android:id="@id/trip_vibrate" android:layout_width="fill_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Вибрация перед объявлением" />
 
-            <TextView android:textSize="14sp" android:textColor="?android:attr/textColorSecondary" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Синтезатор речи, скорость речи и проверка голоса — в Настройках приложения, раздел «Настройки речи»." />
+            <TextView android:textSize="14sp" android:textColor="?android:attr/textColorSecondary" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Синтезатор речи, скорость речи и проверка голоса — в Настройках приложения, раздел «Специальные возможности»." />
 
             <TextView android:textSize="14sp" android:textColor="?android:attr/textColorSecondary" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:text="Нажмите «Начать поездку» и уберите телефон в карман. Приложение определяет движение по геолокации и объявляет приближающиеся остановки. Экран можно погасить — объявления продолжат работать. Остановить поездку можно кнопкой выше или в уведомлении." />
 
