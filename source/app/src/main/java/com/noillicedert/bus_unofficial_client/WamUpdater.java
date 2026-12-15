@@ -300,7 +300,7 @@ public final class WamUpdater {
                     if (this.manual) {
                         WamInstaller.install(this.ctx, file);
                     } else {
-                        WamUpdater.toast(this.ctx, "Доступно обновление — откройте «Проверить обновления»");
+                        WamUpdater.postInstall(file);
                     }
                     WamUpdater.stampChecked(this.ctx);
                 }
