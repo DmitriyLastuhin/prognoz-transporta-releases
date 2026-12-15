@@ -30,6 +30,7 @@ import com.noillicedert.bus_unofficial_client.WamCityClick;
 import com.noillicedert.bus_unofficial_client.WamHeaderA11y;
 import com.noillicedert.bus_unofficial_client.WamHelp;
 import com.noillicedert.bus_unofficial_client.WamLowVision;
+import com.noillicedert.bus_unofficial_client.WamNavA11y;
 import com.noillicedert.bus_unofficial_client.WamNearby;
 import com.noillicedert.bus_unofficial_client.WamSupport;
 import com.noillicedert.bus_unofficial_client.WamTabs;
@@ -147,7 +148,7 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
                     return;
             }
             MenuItem menuItem = this.mNavView.getMenu().findItem(id);
-            if (menuItem != null) {
+            if (menuItem != null && menuItem.isCheckable()) {
                 menuItem.setChecked(true);
             }
         } catch (Throwable th) {
@@ -224,6 +225,7 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
         try {
             updateLowVisionMenuItem();
             updateGuestButton();
+            WamNavA11y.apply(this.mNavView);
         } catch (Throwable ignored) {
         }
         try {
@@ -275,14 +277,12 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
                     homeActivity.switchGuestCity();
                     return true;
                 case R.id.nav_favorites /* 2131362003 */:
-                    menuItem.setChecked(true);
                     homeActivity.showFragment(1, true);
                     return false;
                 case R.id.nav_map /* 2131362004 */:
                     homeActivity.showMap();
                     return false;
                 case R.id.nav_nearest /* 2131362005 */:
-                    menuItem.setChecked(true);
                     homeActivity.showFragment(2, true);
                     return false;
                 case R.id.nav_trip:
@@ -292,7 +292,6 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
                     homeActivity.showRoutes();
                     return false;
                 case R.id.nav_routes_lists /* 2131362007 */:
-                    menuItem.setChecked(true);
                     homeActivity.showFragment(3, true);
                     return false;
                 case R.id.nav_search /* 2131362008 */:
@@ -521,6 +520,7 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
         super.onResume();
         updateLowVisionMenuItem();
         updateGuestButton();
+        WamNavA11y.apply(this.mNavView);
         getWindow().getDecorView().postDelayed(new Runnable() {
             @Override
             public void run() {
@@ -561,6 +561,7 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
         citySpecificOperations(target);
         WamTabs.applyIntent(this);
         updateGuestButton();
+        WamNavA11y.apply(this.mNavView);
     }
 
     private void updateLowVisionMenuItem() {

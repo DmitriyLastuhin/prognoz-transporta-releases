@@ -5,7 +5,7 @@
         <item android:icon="@drawable/ic_eye_24dp" android:id="@id/nav_low_vision" android:title="Режим для слабовидящих: Выключен" />
         <item android:icon="@drawable/all_location_24dp" android:id="@id/nav_guest_city" android:title="Гостевой город" />
     </group>
-    <group android:id="@id/first_group" android:checkableBehavior="single">
+    <group android:id="@id/first_group" android:checkableBehavior="none">
         <item android:icon="@drawable/all_routeslists_24dp" android:id="@id/nav_routes_lists" android:title="@string/routes_lists" />
     </group>
     <group android:id="@id/second_group" android:checkableBehavior="none">
