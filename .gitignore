@@ -26,3 +26,6 @@ license_generator.html
 # OS
 Thumbs.db
 .DS_Store
+
+# Local beta builds
+betas/
