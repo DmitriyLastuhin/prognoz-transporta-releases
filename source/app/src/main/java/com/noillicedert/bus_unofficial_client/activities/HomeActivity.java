@@ -58,7 +58,6 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
     private int currentSection;
     private boolean drawerItemSelected;
     private boolean drawerMainDestination;
-    private String drawerSectionAnnouncement;
     private ArrayDeque<Integer> fragmentsOrder;
     private GlobalDatabaseHelper globalDB;
     private ActionMode mActionMode;
@@ -227,7 +226,6 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
                 WamTabs.setDrawerOpen(HomeActivity.this, true);
                 HomeActivity.this.drawerItemSelected = false;
                 HomeActivity.this.drawerMainDestination = false;
-                HomeActivity.this.drawerSectionAnnouncement = null;
             }
 
             @Override
@@ -235,14 +233,10 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
                 WamTabs.setDrawerOpen(HomeActivity.this, false);
                 boolean mainDestination = !HomeActivity.this.drawerItemSelected
                         || HomeActivity.this.drawerMainDestination;
-                String sectionAnnouncement = HomeActivity.this.drawerSectionAnnouncement;
                 HomeActivity.this.drawerItemSelected = false;
                 HomeActivity.this.drawerMainDestination = false;
-                HomeActivity.this.drawerSectionAnnouncement = null;
                 if (mainDestination) {
                     HomeActivity.this.announceMainScreen();
-                } else if (sectionAnnouncement != null) {
-                    HomeActivity.this.announceSection(sectionAnnouncement);
                 }
             }
         });
@@ -300,7 +294,6 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
     public static /* synthetic */ boolean lambda$onCreate$1(HomeActivity homeActivity, MenuItem menuItem) {
         homeActivity.drawerItemSelected = true;
         homeActivity.drawerMainDestination = false;
-        homeActivity.drawerSectionAnnouncement = null;
         homeActivity.mDrawer.closeDrawers();
         int itemId = menuItem.getItemId();
         if (itemId == 2131365873) {
@@ -324,7 +317,6 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
                     homeActivity.switchGuestCity();
                     return true;
                 case R.id.nav_favorites /* 2131362003 */:
-                    homeActivity.drawerSectionAnnouncement = "Избранные остановки";
                     homeActivity.showFragment(4, true);
                     return false;
                 case R.id.nav_map /* 2131362004 */:
@@ -449,10 +441,6 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
         announceText(this.currentSection == 1
                 ? "Вы на главном экране. Избранные остановки"
                 : "Вы на главном экране. Ближайшие остановки");
-    }
-
-    private void announceSection(String name) {
-        announceText("Раздел «" + name + "»");
     }
 
     private void announceText(final String message) {
