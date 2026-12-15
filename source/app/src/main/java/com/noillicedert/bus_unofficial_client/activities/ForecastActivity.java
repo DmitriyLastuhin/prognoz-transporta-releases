@@ -1398,7 +1398,9 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
                 ForecastActivity.this.mRecyclerView.getLayoutManager().onRestoreInstanceState(onSaveInstanceState);
                 WamA11yFocus.restore(ForecastActivity.this.mRecyclerView, focused);
             }
-            WamEta.announceArrivals(ForecastActivity.this.mSwipeLayout, arrayList2, arrayList);
+            if (!this.fromCache && !this.staleExpired && !this.noInternet && !this.loadFailed) {
+                WamEta.announceChanges(ForecastActivity.this.mSwipeLayout, arrayList2, arrayList);
+            }
             if (this.staleExpired) {
                 ForecastActivity.this.mLastUpdate.setText("Сохранённый прогноз устарел (на " + cachedTime + ")");
             } else if (this.fromCache) {
