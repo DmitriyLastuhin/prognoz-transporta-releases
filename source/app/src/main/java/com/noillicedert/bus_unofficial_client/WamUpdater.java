@@ -87,7 +87,6 @@ public final class WamUpdater {
 
     public static void onResume(Activity activity) {
         visible = new WeakReference<>(activity);
-        WamPackageReplacedReceiver.cancelOpenNotification(activity);
         WamInstaller.resume(activity);
         resumePending(activity);
         maybeDaily(activity);
