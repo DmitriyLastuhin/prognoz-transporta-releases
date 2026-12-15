@@ -348,6 +348,15 @@ public final class WamTabs {
     }
 
     private static int currentSection(Activity activity) {
+        try {
+            Field sectionField = activity.getClass().getDeclaredField("currentSection");
+            sectionField.setAccessible(true);
+            int section = sectionField.getInt(activity);
+            if (section >= 1 && section <= 4) {
+                return section;
+            }
+        } catch (Throwable ignored) {
+        }
         Object invoke = null;
         Object invoke2;
         try {

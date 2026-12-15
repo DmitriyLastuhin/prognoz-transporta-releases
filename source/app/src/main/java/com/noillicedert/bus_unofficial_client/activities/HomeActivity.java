@@ -58,6 +58,7 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
     private int currentSection;
     private boolean drawerItemSelected;
     private boolean drawerMainDestination;
+    private String drawerSectionAnnouncement;
     private ArrayDeque<Integer> fragmentsOrder;
     private GlobalDatabaseHelper globalDB;
     private ActionMode mActionMode;
@@ -170,8 +171,8 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
             WamTabs.applyIntent(this);
             return;
         }
-        if (this.currentFragment instanceof RoutesListsFragment) {
-            leaveRoutesLists();
+        if (isSubsection()) {
+            leaveSubsection();
         }
     }
 
@@ -226,6 +227,7 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
                 WamTabs.setDrawerOpen(HomeActivity.this, true);
                 HomeActivity.this.drawerItemSelected = false;
                 HomeActivity.this.drawerMainDestination = false;
+                HomeActivity.this.drawerSectionAnnouncement = null;
             }
 
             @Override
@@ -233,10 +235,14 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
                 WamTabs.setDrawerOpen(HomeActivity.this, false);
                 boolean mainDestination = !HomeActivity.this.drawerItemSelected
                         || HomeActivity.this.drawerMainDestination;
+                String sectionAnnouncement = HomeActivity.this.drawerSectionAnnouncement;
                 HomeActivity.this.drawerItemSelected = false;
                 HomeActivity.this.drawerMainDestination = false;
+                HomeActivity.this.drawerSectionAnnouncement = null;
                 if (mainDestination) {
                     HomeActivity.this.announceMainScreen();
+                } else if (sectionAnnouncement != null) {
+                    HomeActivity.this.announceSection(sectionAnnouncement);
                 }
             }
         });
@@ -294,6 +300,7 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
     public static /* synthetic */ boolean lambda$onCreate$1(HomeActivity homeActivity, MenuItem menuItem) {
         homeActivity.drawerItemSelected = true;
         homeActivity.drawerMainDestination = false;
+        homeActivity.drawerSectionAnnouncement = null;
         homeActivity.mDrawer.closeDrawers();
         int itemId = menuItem.getItemId();
         if (itemId == 2131365873) {
@@ -317,8 +324,8 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
                     homeActivity.switchGuestCity();
                     return true;
                 case R.id.nav_favorites /* 2131362003 */:
-                    homeActivity.drawerMainDestination = true;
-                    homeActivity.showFragment(1, true);
+                    homeActivity.drawerSectionAnnouncement = "Избранные остановки";
+                    homeActivity.showFragment(4, true);
                     return false;
                 case R.id.nav_map /* 2131362004 */:
                     homeActivity.showMap();
@@ -391,8 +398,8 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
             this.mActionMode.finish();
         } else if (this.mDrawer.isDrawerOpen(8388611)) {
             this.mDrawer.closeDrawer(8388611);
-        } else if (this.currentFragment instanceof RoutesListsFragment) {
-            leaveRoutesLists();
+        } else if (isSubsection()) {
+            leaveSubsection();
         } else if (this.fragmentsOrder.size() > 1) {
             this.fragmentsOrder.pollFirst();
             showFragment(this.fragmentsOrder.peekFirst().intValue(), false);
@@ -422,21 +429,31 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
         applyToolbarNavigation(i);
     }
 
-    private void leaveRoutesLists() {
+    private void leaveSubsection() {
         if (this.fragmentsOrder != null) {
             this.fragmentsOrder.clear();
         }
         showFragment(2, false);
     }
 
+    private boolean isSubsection() {
+        return this.currentSection == 3 || this.currentSection == 4;
+    }
+
     private void announceMainScreen() {
-        if (!(this.currentFragment instanceof NearestStopsFragment)
-                && !(this.currentFragment instanceof FavoriteStopsFragment)) {
+        if (this.currentSection != 1 && this.currentSection != 2) {
             return;
         }
-        final String message = this.currentFragment instanceof FavoriteStopsFragment
+        announceText(this.currentSection == 1
                 ? "Вы на главном экране. Избранные остановки"
-                : "Вы на главном экране. Ближайшие остановки";
+                : "Вы на главном экране. Ближайшие остановки");
+    }
+
+    private void announceSection(String name) {
+        announceText("Раздел «" + name + "»");
+    }
+
+    private void announceText(final String message) {
         try {
             final View decor = getWindow().getDecorView();
             decor.postDelayed(new Runnable() {
@@ -458,7 +475,7 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
         try {
             Toolbar toolbar = (Toolbar) findViewById(R.id.toolbar);
             ActionBar actionBar = getSupportActionBar();
-            if (section == 3) {
+            if (section == 3 || section == 4) {
                 if (this.mToggle != null) {
                     this.mToggle.setDrawerIndicatorEnabled(false);
                 }
@@ -471,7 +488,7 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
                     toolbar.setNavigationOnClickListener(new View.OnClickListener() {
                         @Override
                         public void onClick(View view) {
-                            leaveRoutesLists();
+                            leaveSubsection();
                         }
                     });
                 }
@@ -517,6 +534,8 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
                 return this.nearestFragment;
             case 3:
                 return new RoutesListsFragment();
+            case 4:
+                return new FavoriteStopsFragment();
             default:
                 return null;
         }
@@ -530,6 +549,8 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
                 return getString(R.string.nearest);
             case 3:
                 return getString(R.string.routes_lists);
+            case 4:
+                return getString(R.string.favorites);
             default:
                 return null;
         }
@@ -602,8 +623,8 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
     @Override // android.app.Activity
     public boolean onOptionsItemSelected(MenuItem menuItem) {
         if (menuItem.getItemId() == android.R.id.home
-                && this.currentFragment instanceof RoutesListsFragment) {
-            leaveRoutesLists();
+                && isSubsection()) {
+            leaveSubsection();
             return true;
         }
         if (this.mToggle.onOptionsItemSelected(menuItem)) {
