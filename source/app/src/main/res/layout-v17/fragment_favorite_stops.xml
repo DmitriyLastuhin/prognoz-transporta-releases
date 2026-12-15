@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<FrameLayout android:layout_width="fill_parent" android:layout_height="fill_parent"
-  xmlns:android="http://schemas.android.com/apk/res/android">
-    <androidx.recyclerview.widget.RecyclerView android:id="@id/recycler" android:scrollbars="vertical" android:layout_width="fill_parent" android:layout_height="fill_parent" />
-    <TextView android:textAppearance="@android:style/TextAppearance.Large" android:layout_gravity="center" android:id="@id/no_stops" android:paddingLeft="10.0dip" android:paddingRight="10.0dip" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/no_fav_stops" android:textAlignment="center" android:paddingStart="10.0dip" android:paddingEnd="10.0dip" />
-</FrameLayout>
