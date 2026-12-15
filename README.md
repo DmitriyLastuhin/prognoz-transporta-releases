@@ -4,7 +4,7 @@ Android-приложение с полной поддержкой TalkBack дл�
 пассажиров: прогноз общественного транспорта, избранные остановки, маршруты,
 карта, объявление остановок в поездке и два города — основной и гостевой.
 
-**Версия:** versionCode 1232, `15.12.2026-a11y-rebuild58`
+**Версия:** versionCode 1233, `15.12.2026-a11y-rebuild59`
 
 **Скачать последнюю версию:** [bus-update.apk](https://gitflic.ru/project/lastuhin/prognoz-transporta-releases/blob/raw?branch=main&file=bus-update.apk)
 
