@@ -12,6 +12,8 @@ Android-приложение с полной поддержкой TalkBack дл�
 
 - [История изменений](CHANGELOG.md)
 - [Релиз 1240](docs/RELEASE_1240.md)
+- [Ветки и выпуск версий](docs/BRANCHES.md)
+- [Список релизов](docs/RELEASES.md)
 - [Переезд на GitFlic](docs/GITFLIC.md)
 - [Подробная техническая история](source/README.md)
 
@@ -21,8 +23,9 @@ Android-приложение с полной поддержкой TalkBack дл�
   `lastuhin/prognoz-transporta` на GitFlic.
 - **Релизы и автообновление:** публичный репозиторий
   [lastuhin/prognoz-transporta-releases](https://gitflic.ru/project/lastuhin/prognoz-transporta-releases).
-- В публичном репозитории лежат только `README.md`, `bus-update.apk` и
-  `version.json`. Исходники и ключи туда не попадают.
+- В публичном репозитории лежат только `README.md`, `HELP.md`, `RELEASES.md`,
+  `bus-update.apk` и `version.json`. Исходники и ключи туда не попадают.
+- Рабочая ветка разработки — `beta`, выпуск — только из `release`.
 
 ## Структура
 

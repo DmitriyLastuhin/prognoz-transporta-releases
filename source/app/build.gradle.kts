@@ -20,7 +20,8 @@ val keystoreProperties = Properties().apply {
 // (1174 — versionCode исходного APK, поэтому 1184 = rebuild10).
 val appVersionCode = 1240
 val appVersionName = SimpleDateFormat("dd.MM.yyyy", Locale.US).format(Date()) +
-        "-a11y-rebuild" + (appVersionCode - 1174)
+        "-a11y-rebuild" + (appVersionCode - 1174) +
+        (if (project.hasProperty("wamBeta")) "-beta" else "")
 
 android {
     namespace = "com.noillicedert.bus_unofficial_client"
