@@ -6,13 +6,11 @@
         <item android:icon="@drawable/all_location_24dp" android:id="@id/nav_guest_city" android:title="Гостевой город" />
     </group>
     <group android:id="@id/first_group" android:checkableBehavior="none">
-        <item android:icon="@drawable/all_routeslists_24dp" android:id="@id/nav_routes_lists" android:title="@string/routes_lists" />
-    </group>
-    <group android:id="@id/second_group" android:checkableBehavior="none">
-        <item android:icon="@drawable/all_routes_24dp" android:id="@id/nav_routes" android:title="@string/routes" />
-        <item android:icon="@drawable/all_search_24dp" android:id="@id/nav_search" android:title="@string/search" />
-        <item android:icon="@drawable/all_map_24dp" android:id="@id/nav_map" android:title="@string/map" />
         <item android:icon="@drawable/all_trip_24dp" android:id="@id/nav_trip" android:title="@string/trip_title" />
+        <item android:icon="@drawable/all_search_24dp" android:id="@id/nav_search" android:title="@string/search" />
+        <item android:icon="@drawable/all_routes_24dp" android:id="@id/nav_routes" android:title="@string/routes" />
+        <item android:icon="@drawable/all_routeslists_24dp" android:id="@id/nav_routes_lists" android:title="@string/routes_lists" />
+        <item android:icon="@drawable/all_map_24dp" android:id="@id/nav_map" android:title="@string/map" />
     </group>
     <group android:id="@id/third_group" android:checkableBehavior="none">
         <item android:icon="@drawable/all_settings_24dp" android:id="@id/nav_settings" android:title="@string/settings" />
