@@ -9,6 +9,7 @@ import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.ActionBar;
@@ -58,6 +59,8 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
     private int currentSection;
     private boolean drawerItemSelected;
     private boolean drawerMainDestination;
+    private View drawerReturnFocus;
+    private boolean drawerWasOpen;
     private ArrayDeque<Integer> fragmentsOrder;
     private GlobalDatabaseHelper globalDB;
     private ActionMode mActionMode;
@@ -218,12 +221,16 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
         this.mDrawer.addDrawerListener(new DrawerLayout.SimpleDrawerListener() {
             @Override
             public void onDrawerSlide(View drawerView, float slideOffset) {
+                if (slideOffset > 0.0f && !HomeActivity.this.drawerWasOpen) {
+                    HomeActivity.this.captureDrawerReturnFocus();
+                }
                 WamTabs.setDrawerOpen(HomeActivity.this, slideOffset > 0.0f);
             }
 
             @Override
             public void onDrawerOpened(View drawerView) {
                 WamTabs.setDrawerOpen(HomeActivity.this, true);
+                HomeActivity.this.drawerWasOpen = true;
                 HomeActivity.this.drawerItemSelected = false;
                 HomeActivity.this.drawerMainDestination = false;
             }
@@ -231,10 +238,17 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
             @Override
             public void onDrawerClosed(View drawerView) {
                 WamTabs.setDrawerOpen(HomeActivity.this, false);
-                boolean mainDestination = !HomeActivity.this.drawerItemSelected
+                HomeActivity.this.drawerWasOpen = false;
+                boolean noSelection = !HomeActivity.this.drawerItemSelected;
+                boolean mainDestination = noSelection
                         || HomeActivity.this.drawerMainDestination;
                 HomeActivity.this.drawerItemSelected = false;
                 HomeActivity.this.drawerMainDestination = false;
+                if (noSelection) {
+                    HomeActivity.this.restoreDrawerReturnFocus();
+                } else {
+                    HomeActivity.this.drawerReturnFocus = null;
+                }
                 if (mainDestination) {
                     HomeActivity.this.announceMenuExit();
                 }
@@ -462,6 +476,93 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
         }
     }
 
+    private void captureDrawerReturnFocus() {
+        if (this.drawerReturnFocus != null) {
+            return;
+        }
+        try {
+            View focused = findAccessibilityFocused(getWindow().getDecorView());
+            if (focused == null) {
+                focused = getCurrentFocus();
+            }
+            if (focused != null) {
+                this.drawerReturnFocus = focused;
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void restoreDrawerReturnFocus() {
+        View target = this.drawerReturnFocus;
+        if (target == null || !target.isAttachedToWindow() || !target.isShown()) {
+            target = findViewWithDescription("Меню");
+            if (target == null) {
+                target = findViewWithDescription("Перейти вверх");
+            }
+        }
+        this.drawerReturnFocus = null;
+        if (target == null) {
+            return;
+        }
+        final View view = target;
+        view.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    if (!isFinishing() && !isDestroyed() && view.isAttachedToWindow()
+                            && view.isShown()) {
+                        view.performAccessibilityAction(
+                                AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+        }, 100L);
+    }
+
+    private View findAccessibilityFocused(View view) {
+        if (view == null) {
+            return null;
+        }
+        if (view.isAccessibilityFocused()) {
+            return view;
+        }
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = findAccessibilityFocused(group.getChildAt(i));
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    private View findViewWithDescription(String description) {
+        return findViewWithDescription(getWindow().getDecorView(), description);
+    }
+
+    private View findViewWithDescription(View view, String description) {
+        if (view == null) {
+            return null;
+        }
+        CharSequence own = view.getContentDescription();
+        if (own != null && description.contentEquals(own)) {
+            return view;
+        }
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = findViewWithDescription(group.getChildAt(i), description);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
     private void applyToolbarNavigation(int section) {
         try {
             Toolbar toolbar = (Toolbar) findViewById(R.id.toolbar);
@@ -497,6 +598,7 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
                         @Override
                         public void onClick(View view) {
                             if (HomeActivity.this.mDrawer != null) {
+                                HomeActivity.this.captureDrawerReturnFocus();
                                 HomeActivity.this.mDrawer.openDrawer(GravityCompat.START);
                             }
                         }
