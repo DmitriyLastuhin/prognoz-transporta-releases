@@ -61,10 +61,8 @@ public class NearestAdapter extends RecyclerView.Adapter<NearestAdapter.ViewHold
         viewHolder.descriptionText.setText(stop.getDescr());
         viewHolder.distance.setText(viewHolder.distance.getContext().getString(R.string.nearest_icon_text, Integer.valueOf(distance)));
         viewHolder.stop = stop;
-        String distanceText = viewHolder.distance.getText() == null
-                ? "" : viewHolder.distance.getText().toString().replace('\n', ' ').trim();
         ImageView imageView = viewHolder.favIcon;
-        String favoriteLabel = favoriteLabel(stop, distanceText, viewHolder.isFav);
+        String favoriteLabel = favoriteLabel(stop, viewHolder.isFav);
         if (viewHolder.isFav) {
             imageView.setImageDrawable(filledStar);
         } else {
@@ -74,24 +72,13 @@ public class NearestAdapter extends RecyclerView.Adapter<NearestAdapter.ViewHold
         WamA11yActions.setFavoriteAction(viewHolder.itemView, imageView, favoriteLabel);
     }
 
-    private static String favoriteLabel(NewStop stop, String distanceText, boolean favorite) {
+    private static String favoriteLabel(NewStop stop, boolean favorite) {
         StringBuilder sb = new StringBuilder(favorite
                 ? "Убрать остановку " : "Добавить остановку ");
         sb.append(stop.getName());
         String descr = stop.getDescr() == null ? "" : stop.getDescr().trim();
-        String distance = distanceText == null ? "" : distanceText.trim();
-        if (descr.length() > 0 || distance.length() > 0) {
-            sb.append(" (");
-            if (descr.length() > 0) {
-                sb.append(descr);
-            }
-            if (distance.length() > 0) {
-                if (descr.length() > 0) {
-                    sb.append(", ");
-                }
-                sb.append(distance);
-            }
-            sb.append(")");
+        if (descr.length() > 0) {
+            sb.append(" (").append(descr).append(")");
         }
         sb.append(favorite ? " из избранного" : " в избранное");
         return sb.toString();
@@ -157,10 +144,8 @@ public class NearestAdapter extends RecyclerView.Adapter<NearestAdapter.ViewHold
                 imageView.setImageDrawable(NearestAdapter.filledStar);
             }
             viewHolder.isFav = !viewHolder.isFav;
-            String distanceText = viewHolder.distance.getText() == null
-                    ? "" : viewHolder.distance.getText().toString().replace('\n', ' ').trim();
             String label = NearestAdapter.favoriteLabel(
-                    viewHolder.stop, distanceText, viewHolder.isFav);
+                    viewHolder.stop, viewHolder.isFav);
             viewHolder.favIcon.setContentDescription(label);
             WamA11yActions.setFavoriteAction(viewHolder.itemView, viewHolder.favIcon, label);
             viewHolder.mItemClicks.onAddToFavorites(viewHolder.stop);

@@ -1168,13 +1168,14 @@ public final class SearchActivity extends WamLowVisionActivity {
             }
             StopId stopId = stop.getStopId();
             Intrinsics.checkExpressionValueIsNotNull(stopId, "stop.stopId");
-            String descr = stop.getDescr() == null ? "" : stop.getDescr();
+            String baseDescr = stop.getDescr() == null ? "" : stop.getDescr();
+            String descr = baseDescr;
             if (hit != null && this.this$0.mNearbyMode && hit.distance >= 0) {
                 String distance = SearchActivity.formatDistance(hit.distance);
                 descr = descr.length() == 0 ? distance : distance + " · " + descr;
             }
-            stopViewHolder.favoriteContext = descr;
-            String favoriteLabel = favoriteLabel(stop, descr,
+            stopViewHolder.favoriteContext = baseDescr;
+            String favoriteLabel = favoriteLabel(stop, baseDescr,
                     stopViewHolder.getFavorite$app_release());
             stopViewHolder.getFavIcon$app_release().setContentDescription(favoriteLabel);
             WamA11yActions.setFavoriteAction(view, stopViewHolder.getFavIcon$app_release(), favoriteLabel);
