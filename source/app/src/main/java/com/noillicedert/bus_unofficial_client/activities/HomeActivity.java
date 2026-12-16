@@ -9,7 +9,6 @@ import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
-import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -517,19 +516,6 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
         if (target == null) {
             return false;
         }
-        final CharSequence originalDescription = target.getContentDescription();
-        final boolean toolbarNav = originalDescription != null
-                && ("Меню".contentEquals(originalDescription)
-                || "Перейти вверх".contentEquals(originalDescription));
-        final boolean patchLabel = exitPhrase != null && toolbarNav;
-        if (patchLabel) {
-            String combined = exitPhrase;
-            if (originalDescription.toString().trim().length() > 0) {
-                combined = combined + ", " + originalDescription.toString().trim();
-            }
-            target.setContentDescription(combined);
-            restoreFocusLabelWhenLeft(target, originalDescription);
-        }
         final View view = target;
         view.postDelayed(new Runnable() {
             @Override
@@ -537,40 +523,38 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
                 try {
                     if (!isFinishing() && !isDestroyed() && view.isAttachedToWindow()
                             && view.isShown()) {
+                        View current = findAccessibilityFocused(getWindow().getDecorView());
+                        if (current != null && current != view
+                                && !isInsideNavigation(current)) {
+                            return;
+                        }
                         boolean focused = view.performAccessibilityAction(
                                 AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
                         if (!focused && exitPhrase != null) {
                             getWindow().getDecorView().announceForAccessibility(exitPhrase);
-                            if (patchLabel) {
-                                view.setContentDescription(originalDescription);
-                                view.setAccessibilityDelegate(null);
-                            }
                         }
-                    } else if (patchLabel) {
-                        view.setContentDescription(originalDescription);
-                        view.setAccessibilityDelegate(null);
                     }
                 } catch (Throwable ignored) {
                 }
             }
-        }, exitPhrase != null && !patchLabel ? 3000L : 100L);
-        return exitPhrase == null || patchLabel;
+        }, exitPhrase == null ? 100L : 3000L);
+        return exitPhrase == null;
     }
 
-    private void restoreFocusLabelWhenLeft(final View view, final CharSequence original) {
-        view.setAccessibilityDelegate(new View.AccessibilityDelegate() {
-            @Override
-            public void sendAccessibilityEvent(View host, int eventType) {
-                super.sendAccessibilityEvent(host, eventType);
-                if (eventType == AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED) {
-                    try {
-                        host.setContentDescription(original);
-                    } catch (Throwable ignored) {
-                    }
-                    host.setAccessibilityDelegate(null);
-                }
+    private boolean isInsideNavigation(View view) {
+        View navigation = findViewById(R.id.navigation_view);
+        View current = view;
+        while (current != null) {
+            if (current == navigation) {
+                return true;
             }
-        });
+            android.view.ViewParent parent = current.getParent();
+            if (!(parent instanceof View)) {
+                return false;
+            }
+            current = (View) parent;
+        }
+        return false;
     }
 
     private View findAccessibilityFocused(View view) {
