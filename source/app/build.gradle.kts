@@ -18,20 +18,22 @@ val keystoreProperties = Properties().apply {
 // Версия всегда привязана к дате сборки: и имя APK, и экран «О приложении»
 // показывают актуальную дату. Номер пересборки растёт вместе с versionCode
 // (1174 — versionCode исходного APK, поэтому 1184 = rebuild10).
-val appVersionCode = 1291
+val appVersionCode = 1292
 val appVersionName = SimpleDateFormat("dd.MM.yyyy", Locale.US).format(Date()) +
         "-a11y-rebuild" + (appVersionCode - 1174) +
         (if (project.hasProperty("wamBeta")) "-beta" else "")
 
 android {
     namespace = "com.noillicedert.bus_unofficial_client"
-    compileSdk = 35
-    buildToolsVersion = "35.0.0"
+    compileSdk {
+        version = release(37)
+    }
+    buildToolsVersion = "36.0.0"
 
     defaultConfig {
         applicationId = "com.noillicedert.bus_unofficial_client"
         minSdk = 29
-        targetSdk = 35
+        targetSdk = 37
         versionCode = appVersionCode
         versionName = appVersionName
         vectorDrawables.useSupportLibrary = true
