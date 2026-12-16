@@ -116,15 +116,6 @@ public final class GuestCityPrefs {
         return guest.length() > 0 && guest.equals(current);
     }
 
-    /** Искать ли сразу в основном и гостевом городе. */
-    public static boolean isCombinedSearchEnabled(Context context) {
-        try {
-            return prefs(context).getBoolean("pref_search_both_cities", true);
-        } catch (Throwable ignored) {
-            return true;
-        }
-    }
-
     /** Куда переключит кнопка на главном экране. */
     public static String switchTarget(Context context) {
         String guest = getGuest(context);

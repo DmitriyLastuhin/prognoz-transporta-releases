@@ -7,7 +7,6 @@
         </Preference>
         <CheckBoxPreference android:title="Определять город по геолокации" android:key="pref_auto_city" android:summary="Предлагать переключить город, если вы явно в другом городе" android:defaultValue="true" />
         <Preference android:title="Гостевой город" android:key="pref_guest_city" android:summary="Второй город для быстрых поездок" />
-        <CheckBoxPreference android:title="Искать в двух городах" android:key="pref_search_both_cities" android:summary="Показывать в поиске остановки основного и гостевого города" android:defaultValue="true" />
         <Preference android:title="Удалить скачанный город" android:key="pref_delete_city" android:summary="Освободить место; избранное и списки этого города удалятся" />
     </PreferenceCategory>
     <PreferenceCategory android:title="Общие" android:key="category_general">

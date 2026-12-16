@@ -129,7 +129,6 @@ public final class SearchActivity extends WamLowVisionActivity {
     private String currentCityName;
     private String secondCityId;
     private String secondCityName;
-    private ArrayList<NewStop> secondStops;
     private GeoPoint currentCityCenter;
     private GeoPoint secondCityCenter;
     private static final int REQUEST_LOCATION = 125;
@@ -319,8 +318,7 @@ public final class SearchActivity extends WamLowVisionActivity {
                 : (guestCity.equals(this.currentCityId) ? primaryCity : guestCity);
         if (otherCity != null && otherCity.length() > 0
                 && !otherCity.equals(this.currentCityId)
-                && globalDatabase.isCityInDB(otherCity)
-                && GuestCityPrefs.isCombinedSearchEnabled(this)) {
+                && globalDatabase.isCityInDB(otherCity)) {
             NewCity otherInfo = globalDatabase.getCityInfo(otherCity);
             this.secondCityId = otherCity;
             this.secondCityName = otherInfo == null ? "" : otherInfo.getName();
@@ -678,7 +676,7 @@ public final class SearchActivity extends WamLowVisionActivity {
             if (searchModel == null) {
                 Intrinsics.throwUninitializedPropertyAccessException("mModel");
             }
-            ArrayList<NewStop> allStationsLike = getCombinedStationsLike(searchModel.getLastSearchQuery());
+            ArrayList<NewStop> allStationsLike = getSearchStationsLike(searchModel.getLastSearchQuery());
             final boolean nearby = this.mNearbyMode && this.mCurrentLocation != null;
             final HashMap<StopId, Integer> distances = new HashMap<>();
             if (nearby) {
@@ -699,30 +697,15 @@ public final class SearchActivity extends WamLowVisionActivity {
                     public int compare(NewStop lhs, NewStop rhs) {
                         int l = lhs instanceof SearchStop ? ((SearchStop) lhs).distance : Integer.MAX_VALUE;
                         int r = rhs instanceof SearchStop ? ((SearchStop) rhs).distance : Integer.MAX_VALUE;
-                        return Integer.compare(l, r);
+                        int byDistance = Integer.compare(l, r);
+                        return byDistance != 0 ? byDistance : compareSearchStops(lhs, rhs);
                     }
                 });
             } else {
-                CollectionsKt.sortWith(allStationsLike, new Comparator<NewStop>() { // from class: com.noillicedert.bus_unofficial_client.activities.SearchActivity$doMySearch$1
-                    @Override // java.util.Comparator
-                    public final int compare(NewStop lhs, NewStop rhs) {
-                        Intrinsics.checkExpressionValueIsNotNull(lhs, "lhs");
-                        String name = lhs.getName();
-                        Intrinsics.checkExpressionValueIsNotNull(name, "lhs.name");
-                        if (name != null) {
-                            String upperCase = name.toUpperCase();
-                            Intrinsics.checkExpressionValueIsNotNull(upperCase, "(this as java.lang.String).toUpperCase()");
-                            Intrinsics.checkExpressionValueIsNotNull(rhs, "rhs");
-                            String name2 = rhs.getName();
-                            Intrinsics.checkExpressionValueIsNotNull(name2, "rhs.name");
-                            if (name2 != null) {
-                                String upperCase2 = name2.toUpperCase();
-                                Intrinsics.checkExpressionValueIsNotNull(upperCase2, "(this as java.lang.String).toUpperCase()");
-                                return upperCase.compareTo(upperCase2);
-                            }
-                            throw new TypeCastException("null cannot be cast to non-null type java.lang.String");
-                        }
-                        throw new TypeCastException("null cannot be cast to non-null type java.lang.String");
+                CollectionsKt.sortWith(allStationsLike, new Comparator<NewStop>() {
+                    @Override
+                    public int compare(NewStop lhs, NewStop rhs) {
+                        return compareSearchStops(lhs, rhs);
                     }
                 });
             }
@@ -818,67 +801,66 @@ public final class SearchActivity extends WamLowVisionActivity {
         }
     }
 
-    private final ArrayList<NewStop> getAllStationsLike(String str) {
+    /**
+     * Поиск идёт только по текущему городу. В базах bus62 встречаются
+     * остановки соседнего города; их отсекаем по географической границе.
+     * Двухгородской поиск удалён: он смешивал две базы с разными названиями
+     * одних и тех же остановок и разными наборами маршрутов.
+     */
+    private ArrayList<NewStop> getSearchStationsLike(String query) {
         SearchModel searchModel = this.mModel;
         if (searchModel == null) {
             Intrinsics.throwUninitializedPropertyAccessException("mModel");
         }
-        return filterStops(searchModel.getStops(), str);
-    }
-
-    /** Остановки обоих городов: текущего и второго из пары «основной — гостевой». */
-    private ArrayList<NewStop> getCombinedStationsLike(String query) {
-        java.util.LinkedHashMap<String, ArrayList<SearchStop>> grouped = new java.util.LinkedHashMap<>();
-        ArrayList<NewStop> current = getAllStationsLike(query);
-        for (int i = 0; i < current.size(); i++) {
-            addCombinedHit(grouped, current.get(i), this.currentCityId);
-        }
-        if (this.secondCityId != null && this.secondCityId.length() > 0) {
-            if (this.secondStops == null) {
-                this.secondStops = loadSecondCityStops();
-            }
-            ArrayList<NewStop> second = filterStops(this.secondStops, query);
-            for (int i = 0; i < second.size(); i++) {
-                addCombinedHit(grouped, second.get(i), this.secondCityId);
-            }
-        }
+        ArrayList<NewStop> current = filterStops(searchModel.getStops(), query);
         ArrayList<NewStop> result = new ArrayList<>();
-        for (ArrayList<SearchStop> group : grouped.values()) {
-            result.addAll(group);
+        for (int i = 0; i < current.size(); i++) {
+            NewStop stop = current.get(i);
+            if (belongsToCurrentCity(stop)) {
+                result.add(new SearchStop(stop, this.currentCityId, this.currentCityName));
+            }
         }
         return result;
     }
 
-    private void addCombinedHit(java.util.LinkedHashMap<String, ArrayList<SearchStop>> grouped,
-                                NewStop stop, String sourceCityId) {
+    private boolean belongsToCurrentCity(NewStop stop) {
         if (stop == null || stop.getCoord() == null) {
-            return;
+            return false;
         }
-        String displayCityId = displayCityId(stop);
-        String displayCityName = displayCityId.equals(this.currentCityId)
-                ? this.currentCityName : this.secondCityName;
-        String nameKey = stop.getName().trim().toUpperCase()
-                .replace(" Ш.", " ШОССЕ")
-                .replace(" ПР-Т", " ПРОСПЕКТ")
-                .replace(" ПР.", " ПРОСПЕКТ")
-                .replace(" УЛ.", " УЛИЦА");
-        ArrayList<SearchStop> sameName = grouped.get(nameKey);
-        if (sameName == null) {
-            sameName = new ArrayList<>();
-            grouped.put(nameKey, sameName);
+        if (this.secondCityId != null && this.secondCityId.length() > 0
+                && this.secondCityCenter != null && this.currentCityCenter != null) {
+            return this.currentCityId.equals(displayCityId(stop));
         }
-        SearchStop candidate = new SearchStop(stop, sourceCityId, displayCityName);
-        for (int i = 0; i < sameName.size(); i++) {
-            SearchStop existing = sameName.get(i);
-            if (distanceBetween(stop.getCoord(), existing.getCoord()) < 30.0f) {
-                if (sourceCityId.equals(displayCityId)
-                        && !existing.cityId.equals(displayCityId)) {
-                    sameName.set(i, candidate);
-                }
-                return;
-            }
+        if (CityBounds.hasBoundary(this, this.currentCityName)) {
+            return CityBounds.isPointInCity(this, this.currentCityName, stop.getCoord());
         }
-        sameName.add(candidate);
+        return true;
+    }
+
+    private int compareSearchStops(NewStop lhs, NewStop rhs) {
+        String leftName = lhs == null ? "" : lhs.getName();
+        String rightName = rhs == null ? "" : rhs.getName();
+        int byName = leftName.toUpperCase(Locale.ROOT)
+                .compareTo(rightName.toUpperCase(Locale.ROOT));
+        if (byName != 0) {
+            return byName;
+        }
+        String leftDescription = lhs == null || lhs.getDescr() == null ? "" : lhs.getDescr();
+        String rightDescription = rhs == null || rhs.getDescr() == null ? "" : rhs.getDescr();
+        int byDescription = leftDescription.toUpperCase(Locale.ROOT)
+                .compareTo(rightDescription.toUpperCase(Locale.ROOT));
+        if (byDescription != 0) {
+            return byDescription;
+        }
+        if (lhs == null || rhs == null) {
+            return lhs == null ? (rhs == null ? 0 : 1) : -1;
+        }
+        int byId = Integer.compare(lhs.getStopId().getId(), rhs.getStopId().getId());
+        if (byId != 0) {
+            return byId;
+        }
+        return String.valueOf(lhs.getStopId().getType())
+                .compareTo(String.valueOf(rhs.getStopId().getType()));
     }
 
     /**
@@ -923,25 +905,6 @@ public final class SearchActivity extends WamLowVisionActivity {
             if (needle.length() == 0 || stop.getName().toUpperCase().contains(needle)) {
                 result.add(stop);
             }
-        }
-        return result;
-    }
-
-    private ArrayList<NewStop> loadSecondCityStops() {
-        ArrayList<NewStop> result = new ArrayList<>();
-        if (this.secondCityId == null || this.secondCityId.length() == 0) {
-            return result;
-        }
-        try {
-            CityDatabaseHelper helper = CityDatabaseHelper.getInstance(this, this.secondCityId);
-            ArrayList<NewStop> stops = helper.getAllStations();
-            if (stops != null) {
-                result.addAll(stops);
-            }
-        } catch (Throwable error) {
-            WamDebug.toast(this, WamDebug.describe(error));
-        } finally {
-            CityDatabaseHelper.getInstance(this, this.currentCityId);
         }
         return result;
     }
@@ -1161,10 +1124,6 @@ public final class SearchActivity extends WamLowVisionActivity {
                     this.mFavoriteKeys.add(favoriteKey(this.this$0.currentCityId, favoriteStops.get(i)));
                 }
             }
-            if (this.this$0.secondCityId != null) {
-                this.mFavoriteKeys.addAll(CityDatabaseHelper.getFavoriteKeys(
-                        this.this$0, this.this$0.secondCityId));
-            }
         }
 
         public final void updateFavorites$app_release(ArrayList<FavoriteStop> favoriteStops) {
@@ -1258,7 +1217,6 @@ public final class SearchActivity extends WamLowVisionActivity {
             SearchStop hit = stop instanceof SearchStop ? (SearchStop) stop : null;
             String cityId = hit == null ? this.this$0.currentCityId : hit.cityId;
             stopViewHolder.setCityId(cityId);
-            String cityName = hit == null ? this.this$0.currentCityName : hit.cityName;
             TextView headerLetter$app_release = stopViewHolder.getHeaderLetter$app_release();
             String str = this.mSections.get(i);
             if (str == null) {
@@ -1282,10 +1240,6 @@ public final class SearchActivity extends WamLowVisionActivity {
             if (hit != null && this.this$0.mNearbyMode && hit.distance >= 0) {
                 String distance = SearchActivity.formatDistance(hit.distance);
                 descr = descr.length() == 0 ? distance : distance + " · " + descr;
-            }
-            if (this.this$0.secondCityId != null) {
-                String city = cityName == null ? "" : cityName;
-                descr = descr.length() == 0 ? city : city + " · " + descr;
             }
             stopViewHolder.favoriteContext = descr;
             String favoriteLabel = favoriteLabel(stop, descr,

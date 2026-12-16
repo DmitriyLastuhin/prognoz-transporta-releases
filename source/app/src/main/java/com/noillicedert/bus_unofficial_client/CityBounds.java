@@ -66,6 +66,11 @@ public final class CityBounds {
         return cityName != null && load(context).containsKey(cityName);
     }
 
+    /** Лежит ли точка внутри границы города. */
+    public static boolean isPointInCity(Context context, String cityName, GeoPoint point) {
+        return point != null && contains(context, cityName, point);
+    }
+
     private static String nearerCenter(GeoPoint point, String firstName, String secondName,
                                        GeoPoint firstCenter, GeoPoint secondCenter) {
         if (firstCenter == null) {
