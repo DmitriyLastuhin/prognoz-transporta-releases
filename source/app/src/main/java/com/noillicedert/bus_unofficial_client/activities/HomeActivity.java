@@ -472,18 +472,9 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
 
     private void announceText(final String message) {
         try {
-            final View decor = getWindow().getDecorView();
-            decor.postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    try {
-                        if (!isFinishing() && !isDestroyed()) {
-                            decor.announceForAccessibility(message);
-                        }
-                    } catch (Throwable ignored) {
-                    }
-                }
-            }, 180L);
+            if (!isFinishing() && !isDestroyed()) {
+                getWindow().getDecorView().announceForAccessibility(message);
+            }
         } catch (Throwable ignored) {
         }
     }
@@ -537,7 +528,7 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
                 } catch (Throwable ignored) {
                 }
             }
-        }, exitPhrase == null ? 100L : 3000L);
+        }, exitPhrase == null ? 100L : 300L);
         return exitPhrase == null;
     }
 
