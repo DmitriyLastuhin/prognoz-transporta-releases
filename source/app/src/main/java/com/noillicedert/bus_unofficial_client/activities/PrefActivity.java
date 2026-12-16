@@ -273,6 +273,7 @@ public class PrefActivity extends WamLowVisionActivity {
             final CheckBoxPreference announceDistance = new CheckBoxPreference(context);
             announceDistance.setKey("pref_trip_announce_distance_ui");
             announceDistance.setTitle("Объявлять расстояние до остановки");
+            announceDistance.setSingleLineTitle(false);
             announceDistance.setChecked(TripPrefs.announceDistance(context));
             announceDistance.setSummary(TripPrefs.announceDistance(context) ? "Включено" : "Выключено");
             announceDistance.setOnPreferenceChangeListener(new Preference.OnPreferenceChangeListener() {
@@ -290,6 +291,7 @@ public class PrefActivity extends WamLowVisionActivity {
             final Preference distancePref = new Preference(context);
             distancePref.setKey("pref_trip_approach_ui");
             distancePref.setTitle("Дистанция приближения");
+            distancePref.setSingleLineTitle(false);
             distancePref.setSummary("Сейчас: " + TripPrefs.approachMeters(context) + " метров");
             distancePref.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
                 @Override
@@ -303,6 +305,7 @@ public class PrefActivity extends WamLowVisionActivity {
             final CheckBoxPreference announcePassed = new CheckBoxPreference(context);
             announcePassed.setKey("pref_trip_announce_passed_ui");
             announcePassed.setTitle("Объявлять проезд остановки");
+            announcePassed.setSingleLineTitle(false);
             announcePassed.setChecked(TripPrefs.announcePassed(context));
             announcePassed.setSummary(TripPrefs.announcePassed(context) ? "Включено" : "Выключено");
             announcePassed.setOnPreferenceChangeListener(new Preference.OnPreferenceChangeListener() {
@@ -320,6 +323,7 @@ public class PrefActivity extends WamLowVisionActivity {
             final CheckBoxPreference onlyFavorites = new CheckBoxPreference(context);
             onlyFavorites.setKey("pref_trip_only_favorites_ui");
             onlyFavorites.setTitle("Только избранные остановки");
+            onlyFavorites.setSingleLineTitle(false);
             onlyFavorites.setChecked(TripPrefs.onlyFavorites(context));
             onlyFavorites.setSummary(TripPrefs.onlyFavorites(context) ? "Включено" : "Выключено");
             onlyFavorites.setOnPreferenceChangeListener(new Preference.OnPreferenceChangeListener() {
@@ -343,6 +347,7 @@ public class PrefActivity extends WamLowVisionActivity {
             final CheckBoxPreference vibrate = new CheckBoxPreference(context);
             vibrate.setKey("pref_trip_vibrate_ui");
             vibrate.setTitle("Вибрация перед объявлением");
+            vibrate.setSingleLineTitle(false);
             vibrate.setChecked(TripPrefs.vibrate(context));
             vibrate.setSummary(TripPrefs.vibrate(context) ? "Включено" : "Выключено");
             vibrate.setOnPreferenceChangeListener(new Preference.OnPreferenceChangeListener() {
