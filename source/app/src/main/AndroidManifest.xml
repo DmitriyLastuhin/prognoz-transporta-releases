@@ -74,6 +74,12 @@
         <activity
             android:name="com.noillicedert.bus_unofficial_client.activities.SupportActivity"
             android:label="Поддержка" />
+        <activity
+            android:name="com.noillicedert.bus_unofficial_client.activities.HelpActivity"
+            android:label="Помощь" />
+        <activity
+            android:name="com.noillicedert.bus_unofficial_client.activities.AboutActivity"
+            android:label="О приложении" />
         <activity android:name="com.noillicedert.bus_unofficial_client.activities.ForecastActivity" />
         <activity android:name="com.noillicedert.bus_unofficial_client.activities.MapActivity" />
         <activity android:name="com.noillicedert.bus_unofficial_client.activities.SearchActivity" />

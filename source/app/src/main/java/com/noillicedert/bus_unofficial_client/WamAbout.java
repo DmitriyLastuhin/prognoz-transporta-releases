@@ -1,23 +1,20 @@
 package com.noillicedert.bus_unofficial_client;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
-import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.view.Menu;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+import com.noillicedert.bus_unofficial_client.activities.AboutActivity;
 import com.wam.license.LicenseUi;
 /* loaded from: classes.dex */
 public final class WamAbout {
@@ -42,6 +39,17 @@ public final class WamAbout {
     }
 
     public static void show(Activity activity) {
+        if (activity == null) {
+            return;
+        }
+        try {
+            activity.startActivity(new Intent(activity, AboutActivity.class));
+        } catch (Throwable th) {
+        }
+    }
+
+    /** Собирает содержимое экрана «О приложении» для AboutActivity. */
+    public static View createContent(Activity activity) {
         try {
             LinearLayout content = new LinearLayout(activity);
             content.setOrientation(LinearLayout.VERTICAL);
@@ -100,14 +108,6 @@ public final class WamAbout {
                         deviceId);
             }
 
-            ScrollView scrollView = new ScrollView(activity);
-            scrollView.addView(content, new ScrollView.LayoutParams(-1, -2));
-            LinearLayout root = new LinearLayout(activity);
-            root.setOrientation(LinearLayout.VERTICAL);
-            root.setPadding(0, 0, 0, 0);
-            root.setLayoutParams(new ViewGroup.LayoutParams(-1, -1));
-            root.addView(scrollView, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-
             Button button = new Button(activity);
             button.setText("Проверить обновления");
             button.setContentDescription("Проверить обновления приложения");
@@ -115,16 +115,11 @@ public final class WamAbout {
             button.setOnClickListener(new WamUpdateButton(activity));
             LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(-1, -2);
             buttonParams.topMargin = dp(activity, 12);
-            root.addView(button, buttonParams);
-            LicenseUi.addButton(activity, root);
-
-            AlertDialog dialog = new AlertDialog.Builder(activity)
-                    .setTitle(TITLE)
-                    .setView(root)
-                    .setPositiveButton("Закрыть", (DialogInterface.OnClickListener) null)
-                    .show();
-            WamDialogA11y.styleButtons(dialog, activity);
+            content.addView(button, buttonParams);
+            LicenseUi.addButton(activity, content);
+            return content;
         } catch (Throwable th) {
+            return null;
         }
     }
 

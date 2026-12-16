@@ -1,8 +1,7 @@
 package com.noillicedert.bus_unofficial_client;
 
 import android.app.Activity;
-import android.app.AlertDialog;
-import android.content.DialogInterface;
+import android.content.Intent;
 import android.text.Html;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
@@ -12,12 +11,10 @@ import android.text.style.ClickableSpan;
 import android.text.style.URLSpan;
 import android.view.Menu;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
-import com.noillicedert.bus_unofficial_client.WamAbout;
+import com.noillicedert.bus_unofficial_client.activities.HelpActivity;
 /* loaded from: classes.dex */
 public final class WamHelp {
     public static final int MENU_ID = 2131392378;
@@ -61,16 +58,23 @@ public final class WamHelp {
     }
 
     public static void show(final Activity activity) {
+        if (activity == null) {
+            return;
+        }
+        try {
+            activity.startActivity(new Intent(activity, HelpActivity.class));
+        } catch (Throwable th) {
+        }
+    }
+
+    /** Собирает содержимое экрана «Помощь» для HelpActivity. */
+    public static View createContent(final Activity activity) {
         try {
             float f = activity.getResources().getDisplayMetrics().density;
-            LinearLayout linearLayout = new LinearLayout(activity);
-            linearLayout.setOrientation(1);
-            int i = (int) ((24.0f * f) + 0.5f);
-            linearLayout.setPadding(i, i, i, i);
-            ScrollView scrollView = new ScrollView(activity);
-            linearLayout.addView(scrollView, new LinearLayout.LayoutParams(-1, 0, 1.0f));
             LinearLayout linearLayout2 = new LinearLayout(activity);
             linearLayout2.setOrientation(1);
+            int i = (int) ((24.0f * f) + 0.5f);
+            linearLayout2.setPadding(i, i, i, i);
             for (String str : SECTIONS) {
                 TextView textView = new TextView(activity);
                 Spanned spanned = Html.fromHtml(str);
@@ -109,7 +113,6 @@ public final class WamHelp {
             });
             linearLayout2.addView(button, new LinearLayout.LayoutParams(-1, -2));
 
-            final AlertDialog[] holder = new AlertDialog[1];
             Button buttonSupport = new Button(activity);
             buttonSupport.setText("Открыть поддержку");
             buttonSupport.setContentDescription("Открывает раздел поддержки с контактами разработчика");
@@ -117,27 +120,14 @@ public final class WamHelp {
             buttonSupport.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
-                    try {
-                        if (holder[0] != null) {
-                            holder[0].dismiss();
-                        }
-                    } catch (Throwable th) {
-                    }
                     WamSupport.show(activity);
                 }
             });
             linearLayout2.addView(buttonSupport, new LinearLayout.LayoutParams(-1, -2));
 
-            scrollView.addView(linearLayout2);
-            linearLayout.setLayoutParams(new ViewGroup.LayoutParams(-1, -1));
-            holder[0] = new AlertDialog.Builder(activity)
-                    .setTitle(TITLE)
-                    .setView(linearLayout)
-                    .setPositiveButton("Закрыть", (DialogInterface.OnClickListener) null)
-                    .create();
-            holder[0].show();
-            WamDialogA11y.styleButtons(holder[0], activity);
+            return linearLayout2;
         } catch (Throwable th) {
+            return null;
         }
     }
 

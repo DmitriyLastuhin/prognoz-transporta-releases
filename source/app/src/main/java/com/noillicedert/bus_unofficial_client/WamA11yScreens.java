@@ -177,6 +177,12 @@ public final class WamA11yScreens {
         if ("com.noillicedert.bus_unofficial_client.activities.SupportActivity".equals(str)) {
             return "Поддержка";
         }
+        if ("com.noillicedert.bus_unofficial_client.activities.HelpActivity".equals(str)) {
+            return "Помощь";
+        }
+        if ("com.noillicedert.bus_unofficial_client.activities.AboutActivity".equals(str)) {
+            return "О приложении";
+        }
         if ("com.noillicedert.bus_unofficial_client.activities.TestStopFindActivity".equals(str)) {
             return "Проверка поиска";
         }
