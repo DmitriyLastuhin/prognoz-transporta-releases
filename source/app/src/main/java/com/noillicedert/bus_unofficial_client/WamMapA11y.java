@@ -897,25 +897,50 @@ public final class WamMapA11y {
             return;
         }
         final ViewGroup group = (ViewGroup) view;
+        group.setOnHierarchyChangeListener(new ViewGroup.OnHierarchyChangeListener() {
+            @Override
+            public void onChildViewAdded(View parent, View child) {
+                group.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        hideMapViewsNow(group);
+                    }
+                });
+            }
+
+            @Override
+            public void onChildViewRemoved(View parent, View child) {
+            }
+        });
         group.postDelayed(new Runnable() {
             @Override
             public void run() {
                 hideMapViewsNow(group);
             }
         }, 400L);
+        group.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                hideMapViewsNow(group);
+            }
+        }, 1500L);
+        group.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                hideMapViewsNow(group);
+            }
+        }, 3000L);
     }
 
     private static void hideMapViewsNow(ViewGroup group) {
         for (int i = 0; i < group.getChildCount(); i++) {
             View child = group.getChildAt(i);
-            String name = child.getClass().getName();
-            if (name.contains("MapView")) {
-                child.setImportantForAccessibility(2);
-                child.setFocusable(false);
-                child.setContentDescription(null);
-            } else if (child instanceof ViewGroup) {
+            if (child instanceof ViewGroup) {
                 hideMapViewsNow((ViewGroup) child);
             }
+            child.setImportantForAccessibility(2);
+            child.setFocusable(false);
+            child.setContentDescription(null);
         }
     }
 

@@ -41,6 +41,7 @@ public class FavoritesAdapter extends RecyclerView.Adapter<FavoritesAdapter.View
         RecyclerItemClicks mItemClicks;
         TextView nameText;
         NewStop stop;
+        Toolbar toolbar;
 
         /* loaded from: classes.dex */
         public interface RecyclerItemClicks {
@@ -57,11 +58,11 @@ public class FavoritesAdapter extends RecyclerView.Adapter<FavoritesAdapter.View
             this.descriptionText = (TextView) view.findViewById(R.id.item_description);
             this.mItemClicks = recyclerItemClicks;
             view.setLongClickable(true);
-            Toolbar toolbar = (Toolbar) view.findViewById(R.id.item_toolbar);
-            toolbar.inflateMenu(R.menu.item_fav_stop);
-            MenuTintUtils.tintAllIcons(toolbar.getMenu(), this.nameText.getContext());
-            toolbar.setOnMenuItemClickListener(this);
-            toolbar.setOnClickListener(this);
+            this.toolbar = (Toolbar) view.findViewById(R.id.item_toolbar);
+            this.toolbar.inflateMenu(R.menu.item_fav_stop);
+            MenuTintUtils.tintAllIcons(this.toolbar.getMenu(), this.nameText.getContext());
+            this.toolbar.setOnMenuItemClickListener(this);
+            this.toolbar.setOnClickListener(this);
             view.setOnClickListener(this);
             view.setOnLongClickListener(this);
         }
@@ -155,12 +156,23 @@ public class FavoritesAdapter extends RecyclerView.Adapter<FavoritesAdapter.View
         FavoriteStop favoriteStop = this.mDataset.get(i);
         viewHolder.nameText.setText(favoriteStop.getNameToDisplay());
         viewHolder.descriptionText.setText(favoriteStop.getDescriptionToDisplay());
-        viewHolder.itemView.setContentDescription(WamRowText.join(favoriteStop.getNameToDisplay(), favoriteStop.getDescriptionToDisplay()));
+        String rowDescription = WamRowText.join(
+                favoriteStop.getNameToDisplay(), favoriteStop.getDescriptionToDisplay());
+        viewHolder.itemView.setContentDescription(rowDescription);
+        String context = rowDescription == null ? favoriteStop.getNameToDisplay() : rowDescription;
+        MenuItem editItem = viewHolder.toolbar.getMenu().findItem(R.id.action_edit);
+        if (editItem != null) {
+            editItem.setContentDescription("Редактировать остановку " + context);
+        }
+        MenuItem deleteItem = viewHolder.toolbar.getMenu().findItem(R.id.action_delete);
+        if (deleteItem != null) {
+            deleteItem.setContentDescription("Удалить остановку " + context + " из избранного");
+        }
         viewHolder.stop = favoriteStop;
         viewHolder.itemView.setActivated(this.mSelected.get(i));
         final int position = i;
         WamA11yActions.setAction(viewHolder.itemView, R.id.action_rename_favorite,
-                "Переименовать остановку " + favoriteStop.getNameToDisplay(),
+                "Переименовать остановку " + context,
                 new Runnable() {
                     @Override
                     public void run() {
@@ -168,7 +180,7 @@ public class FavoritesAdapter extends RecyclerView.Adapter<FavoritesAdapter.View
                     }
                 });
         WamA11yActions.setAction(viewHolder.itemView, R.id.action_select_favorite,
-                "Выбрать остановку " + favoriteStop.getNameToDisplay() + " для действий",
+                "Выбрать остановку " + context + " для действий",
                 new Runnable() {
                     @Override
                     public void run() {
@@ -176,7 +188,7 @@ public class FavoritesAdapter extends RecyclerView.Adapter<FavoritesAdapter.View
                     }
                 });
         WamA11yActions.setAction(viewHolder.itemView, R.id.action_delete_favorite,
-                "Удалить остановку " + favoriteStop.getNameToDisplay() + " из избранного",
+                "Удалить остановку " + context + " из избранного",
                 new Runnable() {
                     @Override
                     public void run() {

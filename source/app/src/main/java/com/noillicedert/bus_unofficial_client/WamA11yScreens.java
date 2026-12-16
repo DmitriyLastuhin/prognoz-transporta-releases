@@ -80,6 +80,29 @@ public final class WamA11yScreens {
         return i == R.id.errorText || i == R.id.no_lists || i == R.id.no_routes || i == R.id.no_stops || i == R.id.no_transport || i == R.id.tv_info;
     }
 
+    private static void enlargeToolbarOverflow(View view) {
+        try {
+            if (!(view instanceof ImageView)
+                    || !"Другие параметры".contentEquals(view.getContentDescription())) {
+                return;
+            }
+            ViewParent parent = view.getParent();
+            if (!(parent instanceof ViewGroup)) {
+                return;
+            }
+            int size = Math.round(48.0f * view.getResources().getDisplayMetrics().density);
+            if (view.getMinimumWidth() != size) {
+                view.setMinimumWidth(size);
+            }
+            ViewGroup.LayoutParams params = view.getLayoutParams();
+            if (params != null && params.width != size) {
+                params.width = size;
+                view.setLayoutParams(params);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     private static String labelFor(int i) {
         if (i == R.id.btn_next) {
             return "Дальше";
@@ -158,10 +181,11 @@ public final class WamA11yScreens {
     }
 
     private static void walk(View view, int i) {
-        if (view == null || i <= 64) {
+        if (view == null || i > 64) {
             return;
         }
         WamA11yX.apply(view);
+        enlargeToolbarOverflow(view);
         int id = view.getId();
         String labelFor = labelFor(id);
         if (labelFor != null && view.getContentDescription() == null) {

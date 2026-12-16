@@ -58,8 +58,10 @@ public class TransportRoutesFragment extends Fragment {
             recyclerView.setContentDescription("Маршрутов не найдено");
             return;
         }
-        int transportColor = Storage.getTransportColor(context, arrayList.get(0).routeType, z);
-        recyclerView.setAdapter(new TransportAdapter(this.mItems, this.mClicks, transportColor, Storage.getTransportRouteDrawable(transportColor)));
+        int textColor = Storage.getTransportColor(context, arrayList.get(0).routeType, true);
+        int strokeColor = Storage.getTransportColor(context, arrayList.get(0).routeType, z);
+        recyclerView.setAdapter(new TransportAdapter(this.mItems, this.mClicks, textColor,
+                Storage.getTransportRouteDrawable(strokeColor)));
         recyclerView.setItemAnimator(new DefaultItemAnimator());
     }
 

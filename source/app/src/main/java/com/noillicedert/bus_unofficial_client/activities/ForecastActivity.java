@@ -24,6 +24,7 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.RelativeLayout;
 import android.widget.TabHost;
+import android.widget.TabWidget;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.ActionBar;
@@ -33,6 +34,9 @@ import androidx.appcompat.app.AppCompatDelegate;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.AccessibilityDelegateCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import androidx.fragment.app.FragmentTransaction;
 import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.DividerItemDecoration;
@@ -43,6 +47,7 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.noillicedert.bus_unofficial_client.R;
 import com.noillicedert.bus_unofficial_client.WamA11yFocus;
+import com.noillicedert.bus_unofficial_client.WamA11yScreens;
 import com.noillicedert.bus_unofficial_client.WamSettings;
 import com.noillicedert.bus_unofficial_client.WamHeaderA11y;
 import com.noillicedert.bus_unofficial_client.WamMapA11y;
@@ -550,6 +555,12 @@ public class ForecastActivity extends WamLowVisionActivity implements TransportM
         getMenuInflater().inflate(R.menu.auto_refresh_item, menu);
         menu.findItem(R.id.action_autorefresh).setChecked(PreferenceStorage.isForecastAutoUpdateEnabled(this));
         MenuTintUtils.tintAllIcons(menu);
+        getWindow().getDecorView().post(new Runnable() {
+            @Override
+            public void run() {
+                WamA11yScreens.fixTree(getWindow().getDecorView());
+            }
+        });
         return super.onCreateOptionsMenu(menu);
     }
 
@@ -1195,10 +1206,51 @@ public class ForecastActivity extends WamLowVisionActivity implements TransportM
         this.tabs.addTab(newTabSpec);
         this.tabs.addTab(newTabSpec2);
         this.tabs.setCurrentTabByTag("list");
+        decorateForecastTabs();
+    }
+
+    private void decorateForecastTabs() {
+        try {
+            TabWidget tabWidget = findViewById(android.R.id.tabs);
+            if (tabWidget == null) {
+                return;
+            }
+            int count = tabWidget.getChildCount();
+            for (int i = 0; i < count; i++) {
+                View tab = tabWidget.getChildAt(i);
+                if (tab == null) {
+                    continue;
+                }
+                final String label = i == 0 ? "Список"
+                        : (i == 1 ? "Карта" : "Вкладка " + (i + 1));
+                tab.setContentDescription(label);
+                if (tab instanceof android.view.ViewGroup) {
+                    android.view.ViewGroup group = (android.view.ViewGroup) tab;
+                    for (int j = 0; j < group.getChildCount(); j++) {
+                        View child = group.getChildAt(j);
+                        if (child instanceof TextView) {
+                            child.setImportantForAccessibility(
+                                    View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                        }
+                    }
+                }
+                ViewCompat.setAccessibilityDelegate(tab,
+                        new AccessibilityDelegateCompat() {
+                            @Override
+                            public void onInitializeAccessibilityNodeInfo(
+                                    View host, AccessibilityNodeInfoCompat info) {
+                                super.onInitializeAccessibilityNodeInfo(host, info);
+                                info.setRoleDescription("Вкладка");
+                            }
+                        });
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     public static /* synthetic */ void lambda$initializeTabs$9(final ForecastActivity forecastActivity, String str) {
         forecastActivity.invalidateOptionsMenu();
+        forecastActivity.decorateForecastTabs();
         if (str.equals("map")) {
             if (0 != 0) {
                 new AlertDialog.Builder(forecastActivity).setMessage("Для отображения карты необходим доступ к накопителю.").setPositiveButton("Ок", new DialogInterface.OnClickListener() { // from class: com.noillicedert.bus_unofficial_client.activities.-$$Lambda$ForecastActivity$MZLQ8rzBrXZE8KAga1qo1GIDT0M

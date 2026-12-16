@@ -37,6 +37,8 @@
     <string name="buses">Автобусы</string>
     <string name="change_stop_description">Изменить описание остановки</string>
     <string name="change_stop_name">Изменить название остановки</string>
+    <string name="stop_name_label">Название остановки</string>
+    <string name="stop_description_label">Описание остановки</string>
     <string name="city_picker">Выберите город</string>
     <string name="delete_from_fav">Убрать из избранного</string>
     <string name="delete_from_fav_short">Убрать из избр.</string>

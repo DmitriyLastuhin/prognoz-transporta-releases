@@ -12,6 +12,9 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import androidx.core.view.AccessibilityDelegateCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.WeakHashMap;
@@ -21,6 +24,7 @@ public final class WamTabs {
     public static final int TAB_FAVORITES = 1;
     public static final int TAB_NEAREST = 2;
     private static final String TAG_BAR = "wam_tabs_bar";
+    private static final String TAG_INDICATOR = "wam_tabs_indicator";
     private static boolean sInstalled = false;
     private static final WeakHashMap<Activity, Boolean> sDrawerOpen = new WeakHashMap<>();
     private static Method sShowFragment = null;
@@ -161,6 +165,17 @@ public final class WamTabs {
         hideFromA11y(textView);
         linearLayout.addView(imageView);
         linearLayout.addView(textView);
+        View indicator = new View(activity);
+        indicator.setTag(TAG_INDICATOR);
+        indicator.setVisibility(View.INVISIBLE);
+        linearLayout.addView(indicator, new LinearLayout.LayoutParams(-1, dp(activity, 2)));
+        ViewCompat.setAccessibilityDelegate(linearLayout, new AccessibilityDelegateCompat() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfoCompat info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setRoleDescription("Вкладка");
+            }
+        });
         linearLayout.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -187,7 +202,12 @@ public final class WamTabs {
                 view.setBackgroundColor(z ? WamLowVision.HIGH_CONTRAST_ACCENT : 0);
                 color = z ? WamLowVision.BLACK : WamLowVision.WHITE;
             } else {
-                color = z ? color(activity, "accent", -26624) : -419430401;
+                color = z ? WamLowVision.WHITE : -419430401;
+            }
+            View indicator = view.findViewWithTag(TAG_INDICATOR);
+            if (indicator != null) {
+                indicator.setVisibility(z ? View.VISIBLE : View.INVISIBLE);
+                indicator.setBackgroundColor(lowVision ? WamLowVision.BLACK : WamLowVision.WHITE);
             }
             if (view instanceof ViewGroup) {
                 ViewGroup viewGroup = (ViewGroup) view;
@@ -197,6 +217,8 @@ public final class WamTabs {
                         ((ImageView) childAt).setColorFilter(color, PorterDuff.Mode.SRC_IN);
                     } else if (childAt instanceof TextView) {
                         ((TextView) childAt).setTextColor(color);
+                        ((TextView) childAt).setTypeface(null,
+                                z ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
                     }
                 }
             }

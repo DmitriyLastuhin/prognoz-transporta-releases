@@ -975,6 +975,34 @@ public final class SearchActivity extends WamLowVisionActivity {
         searchView.setSearchableInfo(searchManager.getSearchableInfo(getComponentName()));
         searchView.setIconifiedByDefault(false);
         searchView.setQueryHint("Введите остановку");
+        View searchText = searchView.findViewById(androidx.appcompat.R.id.search_src_text);
+        if (searchText != null) {
+            final int minHeight = Math.round(48.0f * getResources().getDisplayMetrics().density);
+            searchText.setMinimumHeight(minHeight);
+            searchView.post(new Runnable() {
+                @Override
+                public void run() {
+                    View field = searchView.findViewById(androidx.appcompat.R.id.search_src_text);
+                    if (field == null) {
+                        return;
+                    }
+                    field.setMinimumHeight(minHeight);
+                    ViewGroup.LayoutParams params = field.getLayoutParams();
+                    if (params != null) {
+                        params.height = ViewGroup.LayoutParams.MATCH_PARENT;
+                        if (params instanceof ViewGroup.MarginLayoutParams) {
+                            ViewGroup.MarginLayoutParams margins = (ViewGroup.MarginLayoutParams) params;
+                            margins.topMargin = 0;
+                            margins.bottomMargin = 0;
+                        }
+                        field.setLayoutParams(params);
+                    }
+                    if (field instanceof TextView) {
+                        ((TextView) field).setGravity(android.view.Gravity.CENTER_VERTICAL);
+                    }
+                }
+            });
+        }
         SearchModel searchModel = this.mModel;
         if (searchModel == null) {
             Intrinsics.throwUninitializedPropertyAccessException("mModel");
@@ -1074,7 +1102,14 @@ public final class SearchActivity extends WamLowVisionActivity {
                         ImageView favIcon$app_release = stopViewHolder.getFavIcon$app_release();
                         favIcon$app_release.setImageDrawable(ContextCompat.getDrawable(context, R.drawable.all_staroutlined_24dp));
                         stopViewHolder.setFavorite$app_release(false);
-                        favIcon$app_release.setContentDescription("Добавить остановку " + stop$app_release.getName() + " в избранное");
+                        String label = favoriteLabel(stop$app_release,
+                                stopViewHolder.favoriteContext, false);
+                        favIcon$app_release.setContentDescription(label);
+                        if (favIcon$app_release.getParent() instanceof View) {
+                            WamA11yActions.setFavoriteAction(
+                                    (View) favIcon$app_release.getParent(),
+                                    favIcon$app_release, label);
+                        }
                         Toast.makeText(context, context.getString(R.string.fav_stop_deleted, stop$app_release.getName()), 0).show();
                         treeSet2 = SearchActivity.StopAdapter.this.mFavorites;
                         treeSet2.remove(stop$app_release);
@@ -1086,7 +1121,14 @@ public final class SearchActivity extends WamLowVisionActivity {
                     ImageView favIcon$app_release2 = stopViewHolder.getFavIcon$app_release();
                     favIcon$app_release2.setImageDrawable(Storage.getColoredDrawable(context, R.drawable.all_starfilled_24dp, R.color.favorite));
                     stopViewHolder.setFavorite$app_release(true);
-                    favIcon$app_release2.setContentDescription("Убрать остановку " + stop$app_release.getName() + " из избранного");
+                    String label = favoriteLabel(stop$app_release,
+                            stopViewHolder.favoriteContext, true);
+                    favIcon$app_release2.setContentDescription(label);
+                    if (favIcon$app_release2.getParent() instanceof View) {
+                        WamA11yActions.setFavoriteAction(
+                                (View) favIcon$app_release2.getParent(),
+                                favIcon$app_release2, label);
+                    }
                     Toast.makeText(context, context.getString(R.string.fav_stop_added, stop$app_release.getName()), 0).show();
                     treeSet = SearchActivity.StopAdapter.this.mFavorites;
                     treeSet.add(stop$app_release);
@@ -1098,6 +1140,18 @@ public final class SearchActivity extends WamLowVisionActivity {
 
         private static String favoriteKey(String cityId, NewStop stop) {
             return cityId + ":" + stop.getId() + ":" + stop.getType();
+        }
+
+        private String favoriteLabel(NewStop stop, String context, boolean favorite) {
+            StringBuilder sb = new StringBuilder(favorite
+                    ? "Убрать остановку " : "Добавить остановку ");
+            sb.append(stop.getName());
+            String contextTrim = context == null ? "" : context.trim();
+            if (contextTrim.length() > 0) {
+                sb.append(", ").append(contextTrim);
+            }
+            sb.append(favorite ? " из избранного" : " в избранное");
+            return sb.toString();
         }
 
         private void rebuildFavoriteKeys(ArrayList<FavoriteStop> favoriteStops) {
@@ -1222,13 +1276,6 @@ public final class SearchActivity extends WamLowVisionActivity {
                 }
                 stopViewHolder.setFavorite$app_release(false);
             }
-            String citySuffix = this.this$0.secondCityId == null ? ""
-                    : " в городе " + cityName;
-            String favoriteLabel = stopViewHolder.getFavorite$app_release()
-                    ? "Убрать остановку " + stop.getName() + citySuffix + " из избранного"
-                    : "Добавить остановку " + stop.getName() + citySuffix + " в избранное";
-            stopViewHolder.getFavIcon$app_release().setContentDescription(favoriteLabel);
-            WamA11yActions.setFavoriteAction(view, stopViewHolder.getFavIcon$app_release(), favoriteLabel);
             StopId stopId = stop.getStopId();
             Intrinsics.checkExpressionValueIsNotNull(stopId, "stop.stopId");
             String descr = stop.getDescr() == null ? "" : stop.getDescr();
@@ -1240,6 +1287,11 @@ public final class SearchActivity extends WamLowVisionActivity {
                 String city = cityName == null ? "" : cityName;
                 descr = descr.length() == 0 ? city : city + " · " + descr;
             }
+            stopViewHolder.favoriteContext = descr;
+            String favoriteLabel = favoriteLabel(stop, descr,
+                    stopViewHolder.getFavorite$app_release());
+            stopViewHolder.getFavIcon$app_release().setContentDescription(favoriteLabel);
+            WamA11yActions.setFavoriteAction(view, stopViewHolder.getFavIcon$app_release(), favoriteLabel);
             if (stopId.getIntType() == 1) {
                 SpannableString spannableString = new SpannableString(" (Тр)  " + descr);
                 if (WamLowVision.isEnabled(context)) {
@@ -1247,6 +1299,7 @@ public final class SearchActivity extends WamLowVisionActivity {
                     spannableString.setSpan(new ForegroundColorSpan(WamLowVision.accentTextColor(context)), 0, 6, 33);
                 } else {
                     spannableString.setSpan(new BackgroundColorSpan(ContextCompat.getColor(context, R.color.accent)), 0, 6, 33);
+                    spannableString.setSpan(new ForegroundColorSpan(WamLowVision.BLACK), 0, 6, 33);
                 }
                 stopViewHolder.getDescription$app_release().setText(spannableString);
             } else {
@@ -1296,6 +1349,7 @@ public final class SearchActivity extends WamLowVisionActivity {
         private TextView name;
         private String cityId;
         private NewStop stop;
+        String favoriteContext = "";
 
         public StopViewHolder(TextView name, TextView description, TextView headerLetter, ImageView favIcon, NewStop stop) {
             Intrinsics.checkParameterIsNotNull(name, "name");
