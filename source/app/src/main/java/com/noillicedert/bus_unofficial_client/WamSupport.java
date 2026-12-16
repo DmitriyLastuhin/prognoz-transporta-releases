@@ -1,25 +1,25 @@
 package com.noillicedert.bus_unofficial_client;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Context;
-import android.content.DialogInterface;
+import android.content.Intent;
 import android.text.Html;
 import android.view.Menu;
 import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
+
+import com.noillicedert.bus_unofficial_client.activities.SupportActivity;
 
 /**
  * Раздел «Поддержка»: сюда перенесены контакты разработчика из «О приложении».
+ * Открывается отдельным экраном с обычной верхней стрелкой возврата.
  * Все кнопки озвучиваются TalkBack: у каждой есть текст и contentDescription.
  */
 public final class WamSupport {
 
     public static final int MENU_ID = 2131392379;
-    private static final String TITLE = "Поддержка";
 
     private static final String INTRO =
             "Напишите разработчику, если нужна помощь: установка и обновление, добавление города, "
@@ -39,12 +39,23 @@ public final class WamSupport {
             if (!(invoke instanceof Menu)) {
                 return;
             }
-            ((Menu) invoke).add(0, MENU_ID, 98, TITLE).setCheckable(false).setIcon(R.drawable.all_support_24dp);
+            ((Menu) invoke).add(0, MENU_ID, 98, "Поддержка").setCheckable(false).setIcon(R.drawable.all_support_24dp);
         } catch (Throwable th) {
         }
     }
 
     public static void show(Activity activity) {
+        if (activity == null) {
+            return;
+        }
+        try {
+            activity.startActivity(new Intent(activity, SupportActivity.class));
+        } catch (Throwable th) {
+        }
+    }
+
+    /** Собирает содержимое экрана поддержки для SupportActivity. */
+    public static View createContent(Activity activity) {
         try {
             float f = activity.getResources().getDisplayMetrics().density;
             int i = (int) ((24.0f * f) + 0.5f);
@@ -81,17 +92,9 @@ public final class WamSupport {
             }
             linearLayout.addView(linearLayout2, new LinearLayout.LayoutParams(-1, -2));
 
-            ScrollView scrollView = new ScrollView(activity);
-            scrollView.setFillViewport(false);
-            scrollView.addView(linearLayout, new ScrollView.LayoutParams(-1, -2));
-
-            AlertDialog dialog = new AlertDialog.Builder(activity)
-                    .setTitle(TITLE)
-                    .setView(scrollView)
-                    .setPositiveButton("Закрыть", (DialogInterface.OnClickListener) null)
-                    .show();
-            WamDialogA11y.styleButtons(dialog, activity);
+            return linearLayout;
         } catch (Throwable th) {
+            return null;
         }
     }
 

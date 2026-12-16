@@ -71,6 +71,9 @@
 
         <activity android:name="com.noillicedert.bus_unofficial_client.activities.TransportRoutesActivity" />
         <activity android:name="com.noillicedert.bus_unofficial_client.activities.PrefActivity" />
+        <activity
+            android:name="com.noillicedert.bus_unofficial_client.activities.SupportActivity"
+            android:label="Поддержка" />
         <activity android:name="com.noillicedert.bus_unofficial_client.activities.ForecastActivity" />
         <activity android:name="com.noillicedert.bus_unofficial_client.activities.MapActivity" />
         <activity android:name="com.noillicedert.bus_unofficial_client.activities.SearchActivity" />
