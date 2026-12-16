@@ -13,6 +13,7 @@ import android.os.Looper;
 import android.os.Parcelable;
 import android.text.SpannableString;
 import android.text.style.BackgroundColorSpan;
+import android.text.style.ForegroundColorSpan;
 import android.util.SparseArray;
 import android.view.LayoutInflater;
 import android.view.Menu;
@@ -45,9 +46,9 @@ import com.google.android.gms.location.LocationServices;
 import com.google.android.gms.tasks.OnFailureListener;
 import com.google.android.gms.tasks.OnSuccessListener;
 import com.noillicedert.bus_unofficial_client.R;
-import com.noillicedert.bus_unofficial_client.CityBounds;
-import com.noillicedert.bus_unofficial_client.GuestCityPrefs;
+import com.noillicedert.bus_unofficial_client.WamPermissions;
 import com.noillicedert.bus_unofficial_client.WamA11yActions;
+import com.noillicedert.bus_unofficial_client.WamLowVision;
 import com.noillicedert.bus_unofficial_client.WamSettings;
 import com.noillicedert.bus_unofficial_client.WamDebug;
 import com.noillicedert.bus_unofficial_client.activities.SearchActivity;
@@ -85,7 +86,7 @@ import org.jetbrains.anko.AsyncKt;
 import org.osmdroid.util.GeoPoint;
 /* compiled from: SearchActivity.kt */
 /* loaded from: classes.dex */
-public final class SearchActivity extends AppCompatActivity {
+public final class SearchActivity extends WamLowVisionActivity {
     public static final Companion Companion = new Companion(null);
     private static final Function1<View, Unit> mStopEntryListener = new Function1<View, Unit>() { // from class: com.noillicedert.bus_unofficial_client.activities.SearchActivity$Companion$mStopEntryListener$1
         @Override // kotlin.jvm.functions.Function1
@@ -124,12 +125,6 @@ public final class SearchActivity extends AppCompatActivity {
     private LocationCallback mOneShotLocationCallback;
     private boolean mNearbyMode;
     private String currentCityId;
-    private String currentCityName;
-    private String secondCityId;
-    private String secondCityName;
-    private ArrayList<NewStop> secondStops;
-    private GeoPoint currentCityCenter;
-    private GeoPoint secondCityCenter;
     private static final int REQUEST_LOCATION = 125;
 
     /* compiled from: SearchActivity.kt */
@@ -307,23 +302,6 @@ public final class SearchActivity extends AppCompatActivity {
         Intrinsics.checkExpressionValueIsNotNull(cityDatabaseHelper, "CityDatabaseHelper.getIn…r.getCurrentCityId(this))");
         this.cityDB = cityDatabaseHelper;
         this.currentCityId = GlobalDatabaseHelper.getCurrentCityId(this);
-        GlobalDatabaseHelper globalDatabase = new GlobalDatabaseHelper(this);
-        NewCity currentCity = globalDatabase.getCityInfo(this.currentCityId);
-        this.currentCityName = currentCity == null ? "" : currentCity.getName();
-        this.currentCityCenter = globalDatabase.getCityCenter(this.currentCityId);
-        String guestCity = GuestCityPrefs.getGuest(this);
-        String primaryCity = GuestCityPrefs.getPrimary(this);
-        String otherCity = guestCity.length() == 0 ? ""
-                : (guestCity.equals(this.currentCityId) ? primaryCity : guestCity);
-        if (otherCity != null && otherCity.length() > 0
-                && !otherCity.equals(this.currentCityId)
-                && globalDatabase.isCityInDB(otherCity)
-                && GuestCityPrefs.isCombinedSearchEnabled(this)) {
-            NewCity otherInfo = globalDatabase.getCityInfo(otherCity);
-            this.secondCityId = otherCity;
-            this.secondCityName = otherInfo == null ? "" : otherInfo.getName();
-            this.secondCityCenter = globalDatabase.getCityCenter(otherCity);
-        }
         AsyncKt.doAsync$default(this, null, new Function1<AnkoAsyncContext<SearchActivity>, Unit>() { // from class: com.noillicedert.bus_unofficial_client.activities.SearchActivity$onCreate$3
             /* JADX INFO: Access modifiers changed from: package-private */
 
@@ -566,10 +544,8 @@ public final class SearchActivity extends AppCompatActivity {
             Toast.makeText(this, "Снова по алфавиту", 0).show();
             return;
         }
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
-                != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(this,
-                    new String[]{Manifest.permission.ACCESS_FINE_LOCATION}, REQUEST_LOCATION);
+        if (!WamPermissions.hasLocation(this)) {
+            WamPermissions.requestLocation(this, REQUEST_LOCATION);
             return;
         }
         enableNearby();
@@ -653,7 +629,7 @@ public final class SearchActivity extends AppCompatActivity {
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == REQUEST_LOCATION) {
-            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            if (WamPermissions.hasLocation(this)) {
                 enableNearby();
             } else {
                 this.mNearbyMode = false;
@@ -676,7 +652,7 @@ public final class SearchActivity extends AppCompatActivity {
             if (searchModel == null) {
                 Intrinsics.throwUninitializedPropertyAccessException("mModel");
             }
-            ArrayList<NewStop> allStationsLike = getCombinedStationsLike(searchModel.getLastSearchQuery());
+            ArrayList<NewStop> allStationsLike = getSearchStationsLike(searchModel.getLastSearchQuery());
             final boolean nearby = this.mNearbyMode && this.mCurrentLocation != null;
             final HashMap<StopId, Integer> distances = new HashMap<>();
             if (nearby) {
@@ -697,30 +673,15 @@ public final class SearchActivity extends AppCompatActivity {
                     public int compare(NewStop lhs, NewStop rhs) {
                         int l = lhs instanceof SearchStop ? ((SearchStop) lhs).distance : Integer.MAX_VALUE;
                         int r = rhs instanceof SearchStop ? ((SearchStop) rhs).distance : Integer.MAX_VALUE;
-                        return Integer.compare(l, r);
+                        int byDistance = Integer.compare(l, r);
+                        return byDistance != 0 ? byDistance : compareSearchStops(lhs, rhs);
                     }
                 });
             } else {
-                CollectionsKt.sortWith(allStationsLike, new Comparator<NewStop>() { // from class: com.noillicedert.bus_unofficial_client.activities.SearchActivity$doMySearch$1
-                    @Override // java.util.Comparator
-                    public final int compare(NewStop lhs, NewStop rhs) {
-                        Intrinsics.checkExpressionValueIsNotNull(lhs, "lhs");
-                        String name = lhs.getName();
-                        Intrinsics.checkExpressionValueIsNotNull(name, "lhs.name");
-                        if (name != null) {
-                            String upperCase = name.toUpperCase();
-                            Intrinsics.checkExpressionValueIsNotNull(upperCase, "(this as java.lang.String).toUpperCase()");
-                            Intrinsics.checkExpressionValueIsNotNull(rhs, "rhs");
-                            String name2 = rhs.getName();
-                            Intrinsics.checkExpressionValueIsNotNull(name2, "rhs.name");
-                            if (name2 != null) {
-                                String upperCase2 = name2.toUpperCase();
-                                Intrinsics.checkExpressionValueIsNotNull(upperCase2, "(this as java.lang.String).toUpperCase()");
-                                return upperCase.compareTo(upperCase2);
-                            }
-                            throw new TypeCastException("null cannot be cast to non-null type java.lang.String");
-                        }
-                        throw new TypeCastException("null cannot be cast to non-null type java.lang.String");
+                CollectionsKt.sortWith(allStationsLike, new Comparator<NewStop>() {
+                    @Override
+                    public int compare(NewStop lhs, NewStop rhs) {
+                        return compareSearchStops(lhs, rhs);
                     }
                 });
             }
@@ -816,95 +777,49 @@ public final class SearchActivity extends AppCompatActivity {
         }
     }
 
-    private final ArrayList<NewStop> getAllStationsLike(String str) {
+    /**
+     * Поиск идёт только по базе текущего города и показывает её как есть.
+     * В ней могут быть остановки общих маршрутов, физически расположенные в
+     * соседнем городе: это не ошибка сервера, а часть маршрутной сети.
+     * Двухгородской поиск удалён: он смешивал две базы и плодил дубли.
+     */
+    private ArrayList<NewStop> getSearchStationsLike(String query) {
         SearchModel searchModel = this.mModel;
         if (searchModel == null) {
             Intrinsics.throwUninitializedPropertyAccessException("mModel");
         }
-        return filterStops(searchModel.getStops(), str);
-    }
-
-    /** Остановки обоих городов: текущего и второго из пары «основной — гостевой». */
-    private ArrayList<NewStop> getCombinedStationsLike(String query) {
-        java.util.LinkedHashMap<String, ArrayList<SearchStop>> grouped = new java.util.LinkedHashMap<>();
-        ArrayList<NewStop> current = getAllStationsLike(query);
-        for (int i = 0; i < current.size(); i++) {
-            addCombinedHit(grouped, current.get(i), this.currentCityId);
-        }
-        if (this.secondCityId != null && this.secondCityId.length() > 0) {
-            if (this.secondStops == null) {
-                this.secondStops = loadSecondCityStops();
-            }
-            ArrayList<NewStop> second = filterStops(this.secondStops, query);
-            for (int i = 0; i < second.size(); i++) {
-                addCombinedHit(grouped, second.get(i), this.secondCityId);
-            }
-        }
+        ArrayList<NewStop> current = filterStops(searchModel.getStops(), query);
         ArrayList<NewStop> result = new ArrayList<>();
-        for (ArrayList<SearchStop> group : grouped.values()) {
-            result.addAll(group);
+        for (int i = 0; i < current.size(); i++) {
+            result.add(new SearchStop(current.get(i), this.currentCityId));
         }
         return result;
     }
 
-    private void addCombinedHit(java.util.LinkedHashMap<String, ArrayList<SearchStop>> grouped,
-                                NewStop stop, String sourceCityId) {
-        if (stop == null || stop.getCoord() == null) {
-            return;
+    private int compareSearchStops(NewStop lhs, NewStop rhs) {
+        String leftName = lhs == null ? "" : lhs.getName();
+        String rightName = rhs == null ? "" : rhs.getName();
+        int byName = leftName.toUpperCase(Locale.ROOT)
+                .compareTo(rightName.toUpperCase(Locale.ROOT));
+        if (byName != 0) {
+            return byName;
         }
-        String displayCityId = displayCityId(stop);
-        String displayCityName = displayCityId.equals(this.currentCityId)
-                ? this.currentCityName : this.secondCityName;
-        String nameKey = stop.getName().trim().toUpperCase()
-                .replace(" Ш.", " ШОССЕ")
-                .replace(" ПР-Т", " ПРОСПЕКТ")
-                .replace(" ПР.", " ПРОСПЕКТ")
-                .replace(" УЛ.", " УЛИЦА");
-        ArrayList<SearchStop> sameName = grouped.get(nameKey);
-        if (sameName == null) {
-            sameName = new ArrayList<>();
-            grouped.put(nameKey, sameName);
+        String leftDescription = lhs == null || lhs.getDescr() == null ? "" : lhs.getDescr();
+        String rightDescription = rhs == null || rhs.getDescr() == null ? "" : rhs.getDescr();
+        int byDescription = leftDescription.toUpperCase(Locale.ROOT)
+                .compareTo(rightDescription.toUpperCase(Locale.ROOT));
+        if (byDescription != 0) {
+            return byDescription;
         }
-        SearchStop candidate = new SearchStop(stop, sourceCityId, displayCityName);
-        for (int i = 0; i < sameName.size(); i++) {
-            SearchStop existing = sameName.get(i);
-            if (distanceBetween(stop.getCoord(), existing.getCoord()) < 30.0f) {
-                if (sourceCityId.equals(displayCityId)
-                        && !existing.cityId.equals(displayCityId)) {
-                    sameName.set(i, candidate);
-                }
-                return;
-            }
+        if (lhs == null || rhs == null) {
+            return lhs == null ? (rhs == null ? 0 : 1) : -1;
         }
-        sameName.add(candidate);
-    }
-
-    /**
-     * В данных bus62 у Новочебоксарска есть остановки, которые физически
-     * находятся в Чебоксарах. Город остановки определяем по ближайшему
-     * центру города, а не по тому, в чьей базе она встретилась.
-     */
-    private String displayCityId(NewStop stop) {
-        if (this.secondCityId == null || this.secondCityCenter == null
-                || this.currentCityCenter == null) {
-            return this.currentCityId;
+        int byId = Integer.compare(lhs.getStopId().getId(), rhs.getStopId().getId());
+        if (byId != 0) {
+            return byId;
         }
-        GeoPoint point = stop.getCoord();
-        String byBounds = CityBounds.cityForPoint(this, this.currentCityName,
-                this.secondCityName, point, this.currentCityCenter, this.secondCityCenter);
-        if (byBounds != null) {
-            return byBounds.equals(this.secondCityName) ? this.secondCityId : this.currentCityId;
-        }
-        float toCurrent = distanceBetween(point, this.currentCityCenter);
-        float toSecond = distanceBetween(point, this.secondCityCenter);
-        return toCurrent <= toSecond ? this.currentCityId : this.secondCityId;
-    }
-
-    private static float distanceBetween(GeoPoint first, GeoPoint second) {
-        float[] result = new float[1];
-        Location.distanceBetween(first.getLatitude(), first.getLongitude(),
-                second.getLatitude(), second.getLongitude(), result);
-        return result[0];
+        return String.valueOf(lhs.getStopId().getType())
+                .compareTo(String.valueOf(rhs.getStopId().getType()));
     }
 
     private ArrayList<NewStop> filterStops(ArrayList<NewStop> source, String query) {
@@ -921,25 +836,6 @@ public final class SearchActivity extends AppCompatActivity {
             if (needle.length() == 0 || stop.getName().toUpperCase().contains(needle)) {
                 result.add(stop);
             }
-        }
-        return result;
-    }
-
-    private ArrayList<NewStop> loadSecondCityStops() {
-        ArrayList<NewStop> result = new ArrayList<>();
-        if (this.secondCityId == null || this.secondCityId.length() == 0) {
-            return result;
-        }
-        try {
-            CityDatabaseHelper helper = CityDatabaseHelper.getInstance(this, this.secondCityId);
-            ArrayList<NewStop> stops = helper.getAllStations();
-            if (stops != null) {
-                result.addAll(stops);
-            }
-        } catch (Throwable error) {
-            WamDebug.toast(this, WamDebug.describe(error));
-        } finally {
-            CityDatabaseHelper.getInstance(this, this.currentCityId);
         }
         return result;
     }
@@ -973,6 +869,34 @@ public final class SearchActivity extends AppCompatActivity {
         searchView.setSearchableInfo(searchManager.getSearchableInfo(getComponentName()));
         searchView.setIconifiedByDefault(false);
         searchView.setQueryHint("Введите остановку");
+        View searchText = searchView.findViewById(androidx.appcompat.R.id.search_src_text);
+        if (searchText != null) {
+            final int minHeight = Math.round(48.0f * getResources().getDisplayMetrics().density);
+            searchText.setMinimumHeight(minHeight);
+            searchView.post(new Runnable() {
+                @Override
+                public void run() {
+                    View field = searchView.findViewById(androidx.appcompat.R.id.search_src_text);
+                    if (field == null) {
+                        return;
+                    }
+                    field.setMinimumHeight(minHeight);
+                    ViewGroup.LayoutParams params = field.getLayoutParams();
+                    if (params != null) {
+                        params.height = ViewGroup.LayoutParams.MATCH_PARENT;
+                        if (params instanceof ViewGroup.MarginLayoutParams) {
+                            ViewGroup.MarginLayoutParams margins = (ViewGroup.MarginLayoutParams) params;
+                            margins.topMargin = 0;
+                            margins.bottomMargin = 0;
+                        }
+                        field.setLayoutParams(params);
+                    }
+                    if (field instanceof TextView) {
+                        ((TextView) field).setGravity(android.view.Gravity.CENTER_VERTICAL);
+                    }
+                }
+            });
+        }
         SearchModel searchModel = this.mModel;
         if (searchModel == null) {
             Intrinsics.throwUninitializedPropertyAccessException("mModel");
@@ -1072,7 +996,14 @@ public final class SearchActivity extends AppCompatActivity {
                         ImageView favIcon$app_release = stopViewHolder.getFavIcon$app_release();
                         favIcon$app_release.setImageDrawable(ContextCompat.getDrawable(context, R.drawable.all_staroutlined_24dp));
                         stopViewHolder.setFavorite$app_release(false);
-                        favIcon$app_release.setContentDescription("Добавить остановку " + stop$app_release.getName() + " в избранное");
+                        String label = favoriteLabel(stop$app_release,
+                                stopViewHolder.favoriteContext, false);
+                        favIcon$app_release.setContentDescription(label);
+                        if (favIcon$app_release.getParent() instanceof View) {
+                            WamA11yActions.setFavoriteAction(
+                                    (View) favIcon$app_release.getParent(),
+                                    favIcon$app_release, label);
+                        }
                         Toast.makeText(context, context.getString(R.string.fav_stop_deleted, stop$app_release.getName()), 0).show();
                         treeSet2 = SearchActivity.StopAdapter.this.mFavorites;
                         treeSet2.remove(stop$app_release);
@@ -1084,7 +1015,14 @@ public final class SearchActivity extends AppCompatActivity {
                     ImageView favIcon$app_release2 = stopViewHolder.getFavIcon$app_release();
                     favIcon$app_release2.setImageDrawable(Storage.getColoredDrawable(context, R.drawable.all_starfilled_24dp, R.color.favorite));
                     stopViewHolder.setFavorite$app_release(true);
-                    favIcon$app_release2.setContentDescription("Убрать остановку " + stop$app_release.getName() + " из избранного");
+                    String label = favoriteLabel(stop$app_release,
+                            stopViewHolder.favoriteContext, true);
+                    favIcon$app_release2.setContentDescription(label);
+                    if (favIcon$app_release2.getParent() instanceof View) {
+                        WamA11yActions.setFavoriteAction(
+                                (View) favIcon$app_release2.getParent(),
+                                favIcon$app_release2, label);
+                    }
                     Toast.makeText(context, context.getString(R.string.fav_stop_added, stop$app_release.getName()), 0).show();
                     treeSet = SearchActivity.StopAdapter.this.mFavorites;
                     treeSet.add(stop$app_release);
@@ -1098,16 +1036,24 @@ public final class SearchActivity extends AppCompatActivity {
             return cityId + ":" + stop.getId() + ":" + stop.getType();
         }
 
+        private String favoriteLabel(NewStop stop, String context, boolean favorite) {
+            StringBuilder sb = new StringBuilder(favorite
+                    ? "Убрать остановку " : "Добавить остановку ");
+            sb.append(stop.getName());
+            String contextTrim = context == null ? "" : context.trim();
+            if (contextTrim.length() > 0) {
+                sb.append(", ").append(contextTrim);
+            }
+            sb.append(favorite ? " из избранного" : " в избранное");
+            return sb.toString();
+        }
+
         private void rebuildFavoriteKeys(ArrayList<FavoriteStop> favoriteStops) {
             this.mFavoriteKeys.clear();
             if (favoriteStops != null) {
                 for (int i = 0; i < favoriteStops.size(); i++) {
                     this.mFavoriteKeys.add(favoriteKey(this.this$0.currentCityId, favoriteStops.get(i)));
                 }
-            }
-            if (this.this$0.secondCityId != null) {
-                this.mFavoriteKeys.addAll(CityDatabaseHelper.getFavoriteKeys(
-                        this.this$0, this.this$0.secondCityId));
             }
         }
 
@@ -1202,7 +1148,6 @@ public final class SearchActivity extends AppCompatActivity {
             SearchStop hit = stop instanceof SearchStop ? (SearchStop) stop : null;
             String cityId = hit == null ? this.this$0.currentCityId : hit.cityId;
             stopViewHolder.setCityId(cityId);
-            String cityName = hit == null ? this.this$0.currentCityName : hit.cityName;
             TextView headerLetter$app_release = stopViewHolder.getHeaderLetter$app_release();
             String str = this.mSections.get(i);
             if (str == null) {
@@ -1220,27 +1165,28 @@ public final class SearchActivity extends AppCompatActivity {
                 }
                 stopViewHolder.setFavorite$app_release(false);
             }
-            String citySuffix = this.this$0.secondCityId == null ? ""
-                    : " в городе " + cityName;
-            String favoriteLabel = stopViewHolder.getFavorite$app_release()
-                    ? "Убрать остановку " + stop.getName() + citySuffix + " из избранного"
-                    : "Добавить остановку " + stop.getName() + citySuffix + " в избранное";
-            stopViewHolder.getFavIcon$app_release().setContentDescription(favoriteLabel);
-            WamA11yActions.setFavoriteAction(view, stopViewHolder.getFavIcon$app_release(), favoriteLabel);
             StopId stopId = stop.getStopId();
             Intrinsics.checkExpressionValueIsNotNull(stopId, "stop.stopId");
-            String descr = stop.getDescr() == null ? "" : stop.getDescr();
+            String baseDescr = stop.getDescr() == null ? "" : stop.getDescr();
+            String descr = baseDescr;
             if (hit != null && this.this$0.mNearbyMode && hit.distance >= 0) {
                 String distance = SearchActivity.formatDistance(hit.distance);
                 descr = descr.length() == 0 ? distance : distance + " · " + descr;
             }
-            if (this.this$0.secondCityId != null) {
-                String city = cityName == null ? "" : cityName;
-                descr = descr.length() == 0 ? city : city + " · " + descr;
-            }
+            stopViewHolder.favoriteContext = baseDescr;
+            String favoriteLabel = favoriteLabel(stop, baseDescr,
+                    stopViewHolder.getFavorite$app_release());
+            stopViewHolder.getFavIcon$app_release().setContentDescription(favoriteLabel);
+            WamA11yActions.setFavoriteAction(view, stopViewHolder.getFavIcon$app_release(), favoriteLabel);
             if (stopId.getIntType() == 1) {
                 SpannableString spannableString = new SpannableString(" (Тр)  " + descr);
-                spannableString.setSpan(new BackgroundColorSpan(ContextCompat.getColor(context, R.color.accent)), 0, 6, 33);
+                if (WamLowVision.isEnabled(context)) {
+                    spannableString.setSpan(new BackgroundColorSpan(WamLowVision.accentColor(context)), 0, 6, 33);
+                    spannableString.setSpan(new ForegroundColorSpan(WamLowVision.accentTextColor(context)), 0, 6, 33);
+                } else {
+                    spannableString.setSpan(new BackgroundColorSpan(ContextCompat.getColor(context, R.color.accent)), 0, 6, 33);
+                    spannableString.setSpan(new ForegroundColorSpan(WamLowVision.BLACK), 0, 6, 33);
+                }
                 stopViewHolder.getDescription$app_release().setText(spannableString);
             } else {
                 stopViewHolder.getDescription$app_release().setText(descr);
@@ -1289,6 +1235,7 @@ public final class SearchActivity extends AppCompatActivity {
         private TextView name;
         private String cityId;
         private NewStop stop;
+        String favoriteContext = "";
 
         public StopViewHolder(TextView name, TextView description, TextView headerLetter, ImageView favIcon, NewStop stop) {
             Intrinsics.checkParameterIsNotNull(name, "name");

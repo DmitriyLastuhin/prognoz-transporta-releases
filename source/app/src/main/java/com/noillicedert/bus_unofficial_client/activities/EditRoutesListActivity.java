@@ -49,7 +49,7 @@ import org.jetbrains.anko.AnkoAsyncContext;
 import org.jetbrains.anko.AsyncKt;
 /* compiled from: EditRoutesListActivity.kt */
 /* loaded from: classes.dex */
-public final class EditRoutesListActivity extends AppCompatActivity {
+public final class EditRoutesListActivity extends WamLowVisionActivity {
     public static final Companion Companion = new Companion(null);
     private CityDatabaseHelper cityDB;
     private EditText editText;
@@ -340,6 +340,10 @@ public final class EditRoutesListActivity extends AppCompatActivity {
         String str = routeNameOfType;
         appCompatCheckBox.setText(str);
         appCompatCheckBox.setContentDescription(WamRowText.join(str, "выбрать все"));
+        int checkHeight = Math.round(48.0f
+                * linearLayout.getContext().getResources().getDisplayMetrics().density);
+        appCompatCheckBox.setMinHeight(checkHeight);
+        appCompatCheckBox.setMinimumHeight(checkHeight);
         CompoundButtonCompat.setButtonTintList(appCompatCheckBox, colorStateList);
         LinearLayout linearLayout2 = this.routesHolder;
         if (linearLayout2 == null) {

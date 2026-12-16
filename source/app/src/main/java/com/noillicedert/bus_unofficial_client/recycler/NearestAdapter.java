@@ -12,6 +12,7 @@ import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 import com.noillicedert.bus_unofficial_client.R;
 import com.noillicedert.bus_unofficial_client.WamA11yActions;
+import com.noillicedert.bus_unofficial_client.WamLowVision;
 import com.noillicedert.bus_unofficial_client.entities.NearStop;
 import com.noillicedert.bus_unofficial_client.entities.NewStop;
 import com.noillicedert.bus_unofficial_client.entities.StopId;
@@ -60,19 +61,27 @@ public class NearestAdapter extends RecyclerView.Adapter<NearestAdapter.ViewHold
         viewHolder.descriptionText.setText(stop.getDescr());
         viewHolder.distance.setText(viewHolder.distance.getContext().getString(R.string.nearest_icon_text, Integer.valueOf(distance)));
         viewHolder.stop = stop;
+        ImageView imageView = viewHolder.favIcon;
+        String favoriteLabel = favoriteLabel(stop, viewHolder.isFav);
         if (viewHolder.isFav) {
-            ImageView imageView = viewHolder.favIcon;
             imageView.setImageDrawable(filledStar);
-            String label = "Убрать остановку " + stop.getName() + " из избранного";
-            setDescriptionIfChanged(imageView, label);
-            WamA11yActions.setFavoriteAction(viewHolder.itemView, imageView, label);
-            return;
+        } else {
+            imageView.setImageDrawable(outlinedStar);
         }
-        ImageView imageView2 = viewHolder.favIcon;
-        imageView2.setImageDrawable(outlinedStar);
-        String label2 = "Добавить остановку " + stop.getName() + " в избранное";
-        setDescriptionIfChanged(imageView2, label2);
-        WamA11yActions.setFavoriteAction(viewHolder.itemView, imageView2, label2);
+        setDescriptionIfChanged(imageView, favoriteLabel);
+        WamA11yActions.setFavoriteAction(viewHolder.itemView, imageView, favoriteLabel);
+    }
+
+    private static String favoriteLabel(NewStop stop, boolean favorite) {
+        StringBuilder sb = new StringBuilder(favorite
+                ? "Убрать остановку " : "Добавить остановку ");
+        sb.append(stop.getName());
+        String descr = stop.getDescr() == null ? "" : stop.getDescr().trim();
+        if (descr.length() > 0) {
+            sb.append(" (").append(descr).append(")");
+        }
+        sb.append(favorite ? " из избранного" : " в избранное");
+        return sb.toString();
     }
 
     private static void setDescriptionIfChanged(ImageView view, String description) {
@@ -110,6 +119,10 @@ public class NearestAdapter extends RecyclerView.Adapter<NearestAdapter.ViewHold
             this.descriptionText = (TextView) view.findViewById(R.id.item_description);
             this.distance = (TextView) view.findViewById(R.id.distanceText);
             Storage.setTextViewBackground(this.distance, Storage.getTransportDrawable(ContextCompat.getColor(this.distance.getContext(), R.color.accent)));
+            this.distance.setTextColor(WamLowVision.BLACK);
+            if (WamLowVision.isEnabled(this.distance.getContext())) {
+                Storage.setTextViewBackground(this.distance, Storage.getTransportDrawable(WamLowVision.HIGH_CONTRAST_ACCENT));
+            }
             view.setOnClickListener(this);
             this.mItemClicks = recyclerItemClicks;
             ImageView imageView = (ImageView) view.findViewById(R.id.favicon);
@@ -131,9 +144,10 @@ public class NearestAdapter extends RecyclerView.Adapter<NearestAdapter.ViewHold
                 imageView.setImageDrawable(NearestAdapter.filledStar);
             }
             viewHolder.isFav = !viewHolder.isFav;
-            viewHolder.favIcon.setContentDescription(viewHolder.isFav
-                    ? "Убрать остановку " + viewHolder.stop.getName() + " из избранного"
-                    : "Добавить остановку " + viewHolder.stop.getName() + " в избранное");
+            String label = NearestAdapter.favoriteLabel(
+                    viewHolder.stop, viewHolder.isFav);
+            viewHolder.favIcon.setContentDescription(label);
+            WamA11yActions.setFavoriteAction(viewHolder.itemView, viewHolder.favIcon, label);
             viewHolder.mItemClicks.onAddToFavorites(viewHolder.stop);
         }
 

@@ -20,7 +20,7 @@ import com.noillicedert.bus_unofficial_client.utils.MenuTintUtils;
 import com.noillicedert.bus_unofficial_client.utils.db.CityDatabaseHelper;
 import com.noillicedert.bus_unofficial_client.utils.db.GlobalDatabaseHelper;
 /* loaded from: classes.dex */
-public class EditFavoriteStop extends AppCompatActivity {
+public class EditFavoriteStop extends WamLowVisionActivity {
     private CityDatabaseHelper cityDB;
     private FavoriteStop mFavStop;
     private AppCompatCheckBox mNewDescriptionCheck;

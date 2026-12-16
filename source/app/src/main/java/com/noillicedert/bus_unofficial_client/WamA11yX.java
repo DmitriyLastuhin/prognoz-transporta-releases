@@ -15,6 +15,7 @@ import android.widget.ListView;
 import android.widget.TabHost;
 import android.widget.TabWidget;
 import android.widget.TextView;
+import androidx.appcompat.view.menu.ActionMenuItemView;
 import java.lang.ref.WeakReference;
 import java.util.WeakHashMap;
 /* loaded from: classes.dex */
@@ -76,6 +77,9 @@ public final class WamA11yX {
         try {
             if (sIdFavicon == -1) {
                 init(view.getResources(), view.getContext().getPackageName());
+            }
+            if (view instanceof ActionMenuItemView) {
+                WamA11yActions.hideTooltipFromTalkBack(view);
             }
             int id = view.getId();
             if (id == 0) {

@@ -41,7 +41,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 /* loaded from: classes.dex */
-public class CityPickerActivity extends AppCompatActivity {
+public class CityPickerActivity extends WamLowVisionActivity {
     private ArrayList<CityUrl> cities;
     private boolean firstStart;
     private Disposable mDisposable;

@@ -19,6 +19,7 @@ import androidx.core.content.ContextCompat;
 import androidx.core.content.res.ResourcesCompat;
 import androidx.fragment.app.Fragment;
 import com.noillicedert.bus_unofficial_client.R;
+import com.noillicedert.bus_unofficial_client.WamLowVision;
 import com.noillicedert.bus_unofficial_client.WamMapA11y;
 import com.noillicedert.bus_unofficial_client.activities.TransportMapLocationActivity;
 import com.noillicedert.bus_unofficial_client.entities.NewRoute;
@@ -48,6 +49,7 @@ import org.osmdroid.views.Projection;
 import org.osmdroid.views.overlay.Marker;
 import org.osmdroid.views.overlay.Overlay;
 import org.osmdroid.views.overlay.Polyline;
+import org.osmdroid.views.overlay.TilesOverlay;
 import org.osmdroid.views.overlay.infowindow.MarkerInfoWindow;
 /* loaded from: classes.dex */
 public class TransportMapFragment extends Fragment {
@@ -57,6 +59,7 @@ public class TransportMapFragment extends Fragment {
     private OnFragmentInteractionListener mListener;
     private MapView mapView;
     private HashMap<String, TransportMarkerInfo> markerTransport;
+    private Marker selectedStopMarker;
     private Marker stopMarker;
     private ArrayList<Marker> stopMarkers;
     private HashMap<String, Marker> vehicleMarkers;
@@ -85,6 +88,13 @@ public class TransportMapFragment extends Fragment {
         if (this.mapView == null) {
             this.mapView = new MapView(getContext());
             this.mapView.setTileSource(TileSourceFactory.MAPNIK);
+            if (WamLowVision.isEnabled(getContext())) {
+                TilesOverlay tiles = this.mapView.getOverlayManager().getTilesOverlay();
+                if (tiles != null) {
+                    tiles.setColorFilter(WamLowVision.isDark(getContext())
+                            ? TilesOverlay.INVERT_COLORS : WamLowVision.highContrastMapFilter());
+                }
+            }
             this.mapView.setClickable(true);
             this.mapView.setMultiTouchControls(true);
             this.mapView.getController().setZoom(15.0d);
@@ -359,6 +369,10 @@ public class TransportMapFragment extends Fragment {
     }
 
     public void clearStops() {
+        if (this.selectedStopMarker != null && this.mapView != null) {
+            this.mapView.getOverlays().remove(this.selectedStopMarker);
+            this.selectedStopMarker = null;
+        }
         if (this.stopMarkers != null) {
             Iterator<Marker> it = this.stopMarkers.iterator();
             while (it.hasNext()) {
@@ -457,11 +471,40 @@ public class TransportMapFragment extends Fragment {
     }
 
     public static /* synthetic */ boolean lambda$addClusteredStops$4(TransportMapFragment transportMapFragment, Marker marker, MapView mapView) {
+        NewStop stop = (NewStop) marker.getRelatedObject();
+        transportMapFragment.highlightStop(stop);
         if (transportMapFragment.mListener != null) {
-            transportMapFragment.mListener.markerClicked((NewStop) marker.getRelatedObject());
+            transportMapFragment.mListener.markerClicked(stop);
             return false;
         }
         return false;
+    }
+
+    /** Показывает, какая именно остановка выбрана на карте. */
+    private void highlightStop(NewStop stop) {
+        if (this.mapView == null || stop == null) {
+            return;
+        }
+        try {
+            if (this.selectedStopMarker == null) {
+                this.selectedStopMarker = new Marker(this.mapView);
+                this.selectedStopMarker.setAnchor(0.5f, 0.5f);
+                this.selectedStopMarker.setIcon(ResourcesCompat.getDrawable(
+                        this.mapView.getContext().getResources(), R.drawable.ic_stop_selected, null));
+                this.selectedStopMarker.setOnMarkerClickListener(new Marker.OnMarkerClickListener() {
+                    @Override
+                    public boolean onMarkerClick(Marker marker, MapView mapView) {
+                        return true;
+                    }
+                });
+                this.mapView.getOverlays().add(this.selectedStopMarker);
+            }
+            this.selectedStopMarker.setPosition(stop.getCoord());
+            this.selectedStopMarker.setRelatedObject(stop);
+            this.selectedStopMarker.setEnabled(true);
+            this.mapView.invalidate();
+        } catch (Throwable ignored) {
+        }
     }
 
     private void animateMarker(final Marker marker, final GeoPoint geoPoint) {

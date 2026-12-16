@@ -41,6 +41,21 @@ public class RoutesListsAdapter extends RecyclerView.Adapter<RoutesListsAdapter.
         viewHolder.nameText.setText(routesList.getName());
         viewHolder.descriptionText.setText(routesList.getDescription());
         viewHolder.itemView.setContentDescription(WamRowText.join(routesList.getName(), routesList.getDescription()));
+        String listName = routesList.getName() == null ? "" : routesList.getName();
+        MenuItem infoItem = viewHolder.toolbar.getMenu().findItem(R.id.action_routes);
+        if (infoItem != null) {
+            infoItem.setContentDescription("Маршруты списка " + listName);
+        }
+        MenuItem editMenuItem = viewHolder.toolbar.getMenu().findItem(R.id.action_edit);
+        if (editMenuItem != null) {
+            editMenuItem.setContentDescription("Редактировать список " + listName);
+        }
+        MenuItem deleteMenuItem = viewHolder.toolbar.getMenu().findItem(R.id.action_delete);
+        if (deleteMenuItem != null) {
+            deleteMenuItem.setContentDescription("Удалить список " + listName);
+        }
+        WamA11yActions.clearActionTooltips(viewHolder.toolbar,
+                R.id.action_routes, R.id.action_edit, R.id.action_delete);
         viewHolder.list = routesList;
         WamA11yActions.setAction(viewHolder.itemView, R.id.action_edit_routes_list,
                 "Изменить название списка " + routesList.getName(),

@@ -15,6 +15,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Parcelable;
+import android.os.PowerManager;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -24,6 +25,7 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.RelativeLayout;
 import android.widget.TabHost;
+import android.widget.TabWidget;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.ActionBar;
@@ -33,6 +35,9 @@ import androidx.appcompat.app.AppCompatDelegate;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.AccessibilityDelegateCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import androidx.fragment.app.FragmentTransaction;
 import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.DividerItemDecoration;
@@ -42,7 +47,10 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.noillicedert.bus_unofficial_client.R;
+import com.noillicedert.bus_unofficial_client.StopWatchService;
+import com.noillicedert.bus_unofficial_client.WamPermissions;
 import com.noillicedert.bus_unofficial_client.WamA11yFocus;
+import com.noillicedert.bus_unofficial_client.WamA11yScreens;
 import com.noillicedert.bus_unofficial_client.WamSettings;
 import com.noillicedert.bus_unofficial_client.WamHeaderA11y;
 import com.noillicedert.bus_unofficial_client.WamMapA11y;
@@ -97,10 +105,12 @@ import java.util.TreeSet;
 import org.json.JSONArray;
 import org.json.JSONObject;
 /* loaded from: classes.dex */
-public class ForecastActivity extends AppCompatActivity implements TransportMapFragment.OnFragmentInteractionListener {
+public class ForecastActivity extends WamLowVisionActivity implements TransportMapFragment.OnFragmentInteractionListener {
     private final int REQUEST_CODE_STORAGE_PERMISSION = 123;
     private static final int REQUEST_TRIP_LOCATION = 301;
     private static final int REQUEST_TRIP_NOTIFICATIONS = 302;
+    private static final int REQUEST_STOPWATCH_NOTIFICATIONS = 303;
+    private static final int REQUEST_REMINDER_NOTIFICATIONS = 304;
     private static final long CACHE_MAX_AGE_MS = 5L * 60L * 1000L;
     private Timer autoUpdateTimer;
     private NewCity cityConfig;
@@ -142,6 +152,7 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
     private NewRoute pendingRoute;
     private RoutePath pendingPath;
     private Journey pendingJourney;
+    private WamReminder pendingReminder;
     private boolean tripNotificationAsked;
     private final Handler tripHandler = new Handler(Looper.getMainLooper());
     private final Runnable tripPoll = new Runnable() {
@@ -203,6 +214,90 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
         this.mToolbarSubtitle.setText(this.stop.getDescr());
         WamHeaderA11y.installStopHeader(this);
         updateTripButton();
+        focusUpButtonForTalkBack();
+        announceStopForTalkBack();
+    }
+
+    /** При открытии остановки TalkBack называет, на какую остановку зашли. */
+    private void announceStopForTalkBack() {
+        try {
+            if (this.stop == null) {
+                return;
+            }
+            String name = this.stop.getName();
+            String descr = this.stop.getDescr();
+            StringBuilder message = new StringBuilder();
+            if (name != null && name.trim().length() > 0) {
+                message.append("Остановка: ").append(name.trim());
+            }
+            if (descr != null && descr.trim().length() > 0) {
+                if (message.length() > 0) {
+                    message.append(", ");
+                }
+                message.append(descr.trim());
+            }
+            if (message.length() == 0) {
+                return;
+            }
+            final String text = message.toString();
+            final View decor = getWindow().getDecorView();
+            decor.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        if (!isFinishing() && !isDestroyed()) {
+                            decor.announceForAccessibility(text);
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }, 950L);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** При открытии остановки TalkBack начинает с кнопки «Перейти вверх». */
+    private void focusUpButtonForTalkBack() {
+        try {
+            final View up = findViewWithDescription(this.mToolbar, "Перейти вверх");
+            if (up == null) {
+                return;
+            }
+            up.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        if (!isFinishing() && !isDestroyed() && up.isAttachedToWindow()
+                                && !up.isAccessibilityFocused()) {
+                            up.performAccessibilityAction(
+                                    AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }, 450L);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static View findViewWithDescription(View view, String description) {
+        if (view == null) {
+            return null;
+        }
+        CharSequence own = view.getContentDescription();
+        if (own != null && description.contentEquals(own)) {
+            return view;
+        }
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = findViewWithDescription(group.getChildAt(i), description);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
     }
 
     private Toolbar.OnMenuItemClickListener getOnMenuItemClickListener() {
@@ -466,6 +561,12 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
         getMenuInflater().inflate(R.menu.auto_refresh_item, menu);
         menu.findItem(R.id.action_autorefresh).setChecked(PreferenceStorage.isForecastAutoUpdateEnabled(this));
         MenuTintUtils.tintAllIcons(menu);
+        getWindow().getDecorView().post(new Runnable() {
+            @Override
+            public void run() {
+                WamA11yScreens.fixTree(getWindow().getDecorView());
+            }
+        });
         return super.onCreateOptionsMenu(menu);
     }
 
@@ -569,9 +670,26 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
     @Override // androidx.fragment.app.FragmentActivity, android.app.Activity
     public void onResume() {
         super.onResume();
+        StopWatchService.stop(this);
+        requestStopWatchNotificationIfNeeded();
         refreshData();
         tripHandler.removeCallbacks(tripPoll);
         tripHandler.post(tripPoll);
+    }
+
+    /**
+     * Фоновые объявления при заблокированном экране используют постоянное
+     * уведомление. Спрашиваем разрешение при открытии остановки, пока экран
+     * ещё разблокирован; один раз на установку.
+     */
+    private void requestStopWatchNotificationIfNeeded() {
+        if (!PreferenceStorage.isForecastAutoUpdateEnabled(this)
+                || WamPermissions.hasNotifications(this)) {
+            return;
+        }
+        if (WamPermissions.markAskedOnce(this, "stop_watch_notifications")) {
+            WamPermissions.requestNotifications(this, REQUEST_STOPWATCH_NOTIFICATIONS);
+        }
     }
 
     /* JADX INFO: Access modifiers changed from: protected */
@@ -579,6 +697,27 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
     public void onPause() {
         super.onPause();
         tripHandler.removeCallbacks(tripPoll);
+        boolean screenOff = false;
+        try {
+            PowerManager powerManager = (PowerManager) getSystemService(POWER_SERVICE);
+            screenOff = powerManager != null && !powerManager.isInteractive();
+        } catch (Throwable ignored) {
+        }
+        if (screenOff && PreferenceStorage.isForecastAutoUpdateEnabled(this)) {
+            // Экран заблокирован: не прекращаем обновление остановки, а
+            // уведомление и wake lock не дают процессу уснуть.
+            if (this.stop != null && this.cityConfig != null && this.stop.getStopId() != null) {
+                StopWatchService.start(this, this.cityConfig.getId(),
+                        this.stop.getStopId().getId(), this.stop.getStopId().getType(),
+                        this.stop.getName());
+            }
+        } else {
+            stopForecastUpdates();
+            StopWatchService.stop(this);
+        }
+    }
+
+    private void stopForecastUpdates() {
         if (this.autoUpdateTimer != null) {
             this.autoUpdateTimer.cancel();
         }
@@ -591,6 +730,8 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
 
     @Override
     public void onDestroy() {
+        StopWatchService.stop(this);
+        stopForecastUpdates();
         if (this.announcementSpeech != null) {
             this.announcementSpeech.shutdown();
             this.announcementSpeech = null;
@@ -1083,6 +1224,11 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
     private void initializeTabs() {
         this.tabs = (TabHost) findViewById(R.id.TabHost02);
         this.tabs.setup();
+        // Корневой TabHost иначе получает начальный фокус TalkBack, но не имеет
+        // подписи и ничего не озвучивает. Детям фокус по-прежнему доступен.
+        this.tabs.setFocusable(false);
+        this.tabs.setFocusableInTouchMode(false);
+        this.tabs.setDescendantFocusability(android.view.ViewGroup.FOCUS_AFTER_DESCENDANTS);
         TabHost.TabSpec newTabSpec = this.tabs.newTabSpec("list");
         newTabSpec.setIndicator("Список");
         this.mRecyclerView = (RecyclerView) findViewById(R.id.forecast_list);
@@ -1106,10 +1252,51 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
         this.tabs.addTab(newTabSpec);
         this.tabs.addTab(newTabSpec2);
         this.tabs.setCurrentTabByTag("list");
+        decorateForecastTabs();
+    }
+
+    private void decorateForecastTabs() {
+        try {
+            TabWidget tabWidget = findViewById(android.R.id.tabs);
+            if (tabWidget == null) {
+                return;
+            }
+            int count = tabWidget.getChildCount();
+            for (int i = 0; i < count; i++) {
+                View tab = tabWidget.getChildAt(i);
+                if (tab == null) {
+                    continue;
+                }
+                final String label = i == 0 ? "Список"
+                        : (i == 1 ? "Карта" : "Вкладка " + (i + 1));
+                tab.setContentDescription(label);
+                if (tab instanceof android.view.ViewGroup) {
+                    android.view.ViewGroup group = (android.view.ViewGroup) tab;
+                    for (int j = 0; j < group.getChildCount(); j++) {
+                        View child = group.getChildAt(j);
+                        if (child instanceof TextView) {
+                            child.setImportantForAccessibility(
+                                    View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                        }
+                    }
+                }
+                ViewCompat.setAccessibilityDelegate(tab,
+                        new AccessibilityDelegateCompat() {
+                            @Override
+                            public void onInitializeAccessibilityNodeInfo(
+                                    View host, AccessibilityNodeInfoCompat info) {
+                                super.onInitializeAccessibilityNodeInfo(host, info);
+                                info.setRoleDescription("Вкладка");
+                            }
+                        });
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     public static /* synthetic */ void lambda$initializeTabs$9(final ForecastActivity forecastActivity, String str) {
         forecastActivity.invalidateOptionsMenu();
+        forecastActivity.decorateForecastTabs();
         if (str.equals("map")) {
             if (0 != 0) {
                 new AlertDialog.Builder(forecastActivity).setMessage("Для отображения карты необходим доступ к накопителю.").setPositiveButton("Ок", new DialogInterface.OnClickListener() { // from class: com.noillicedert.bus_unofficial_client.activities.-$$Lambda$ForecastActivity$MZLQ8rzBrXZE8KAga1qo1GIDT0M
@@ -1155,6 +1342,27 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
         }
         if (i == REQUEST_TRIP_NOTIFICATIONS) {
             continueTripStart();
+            return;
+        }
+        if (i == REQUEST_STOPWATCH_NOTIFICATIONS) {
+            if (!WamPermissions.hasNotifications(this)) {
+                Toast.makeText(this,
+                        "Фоновые объявления будут без уведомления: разрешите уведомления в настройках",
+                        Toast.LENGTH_LONG).show();
+            }
+            return;
+        }
+        if (i == REQUEST_REMINDER_NOTIFICATIONS) {
+            WamReminder reminder = pendingReminder;
+            pendingReminder = null;
+            if (reminder != null) {
+                enableReminder(reminder);
+                if (!WamPermissions.hasNotifications(this)) {
+                    Toast.makeText(this,
+                            "Напоминание включено, но уведомление будет скрыто без разрешения",
+                            Toast.LENGTH_LONG).show();
+                }
+            }
             return;
         }
         if (i == 123) {
@@ -1307,10 +1515,19 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
         reminder.forecastUrl = this.cityConfig.getStationForecastUrl(this.stop.getStopId());
         reminder.durationMinutes = duration;
         reminder.expiresAt = System.currentTimeMillis() + duration * 60000L;
+        if (!WamPermissions.hasNotifications(this)) {
+            pendingReminder = reminder;
+            WamPermissions.requestNotifications(this, REQUEST_REMINDER_NOTIFICATIONS);
+            return;
+        }
+        enableReminder(reminder);
+    }
+
+    private void enableReminder(WamReminder reminder) {
         WamReminderStore.put(this, reminder);
         WamReminderService.start(this);
-        String message = "Напоминание о маршруте " + label + " включено на "
-                + duration + " минут";
+        String message = "Напоминание о маршруте " + reminder.routeLabel + " включено на "
+                + reminder.durationMinutes + " минут";
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
         this.mSwipeLayout.announceForAccessibility(message);
     }
@@ -1551,8 +1768,11 @@ public class ForecastActivity extends AppCompatActivity implements TransportMapF
                 WamA11yFocus.restore(ForecastActivity.this.mRecyclerView, focused);
             }
             if (!this.fromCache && !this.staleExpired && !this.noInternet && !this.loadFailed) {
-                WamEta.announceChanges(ForecastActivity.this.mSwipeLayout,
+                String etaMessage = WamEta.announceChanges(ForecastActivity.this.mSwipeLayout,
                         ForecastActivity.this.announcementSpeech(), arrayList2, arrayList);
+                if (etaMessage != null) {
+                    StopWatchService.updateAnnouncement(etaMessage);
+                }
             }
             if (this.staleExpired) {
                 ForecastActivity.this.mLastUpdate.setText("Сохранённый прогноз устарел (на " + cachedTime + ")");

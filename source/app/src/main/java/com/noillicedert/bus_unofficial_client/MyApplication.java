@@ -39,6 +39,10 @@ public class MyApplication extends Application {
         } catch (Throwable th4) {
         }
         try {
+            WamOrientation.install(this);
+        } catch (Throwable th7) {
+        }
+        try {
             WamInsets.install(this);
         } catch (Throwable th5) {
         }
@@ -53,6 +57,7 @@ public class MyApplication extends Application {
                 MyApplication.lambda$onCreate$0((Throwable) obj);
             }
         });
+        WamSettings.applyDefaultThemeOnce(this);
         AppCompatDelegate.setDefaultNightMode(WamSettings.themeMode(this));
         try {
             WamRoutesScheduler.schedule(this);

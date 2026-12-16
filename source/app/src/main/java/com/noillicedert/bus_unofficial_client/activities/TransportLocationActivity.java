@@ -25,7 +25,7 @@ import com.noillicedert.bus_unofficial_client.utils.db.GlobalDatabaseHelper;
 import java.util.ArrayList;
 import java.util.Locale;
 /* loaded from: classes.dex */
-public class TransportLocationActivity extends AppCompatActivity implements TransportLocationFragment.OnTransportLocationListener {
+public class TransportLocationActivity extends WamLowVisionActivity implements TransportLocationFragment.OnTransportLocationListener {
     private CityDatabaseHelper cityDB;
     private ViewPager mViewPager;
     private ArrayList<NewRoute> routes;

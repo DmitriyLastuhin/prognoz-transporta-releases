@@ -1,7 +1,9 @@
 package com.noillicedert.bus_unofficial_client;
 
 import android.view.View;
+import androidx.appcompat.widget.Toolbar;
 
+import androidx.core.view.AccessibilityDelegateCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import androidx.core.view.accessibility.AccessibilityViewCommand;
@@ -25,6 +27,54 @@ public final class WamA11yActions {
             @Override
             public void run() {
                 favoriteIcon.performClick();
+            }
+        });
+    }
+
+    /**
+     * TalkBack читает и contentDescription, и tooltip. У ActionMenuItemView
+     * подсказка по умолчанию равна title, поэтому название действия звучит
+     * дважды. Убираем tooltip из accessibility-узла, оставляя видимую подсказку.
+     */
+    public static void hideTooltipFromTalkBack(View view) {
+        if (view == null) {
+            return;
+        }
+        try {
+            if (view.getTooltipText() == null) {
+                return;
+            }
+            ViewCompat.setAccessibilityDelegate(view, new AccessibilityDelegateCompat() {
+                @Override
+                public void onInitializeAccessibilityNodeInfo(View host,
+                                                              AccessibilityNodeInfoCompat info) {
+                    super.onInitializeAccessibilityNodeInfo(host, info);
+                    info.setTooltipText(null);
+                }
+            });
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * Убирает у кнопок панели инструментов видимую подсказку, которую TalkBack
+     * дополнительно читал после content description. Вызывать после обновления
+     * content description пунктов меню и после того, как ActionMenuView создал
+     * свои дочерние кнопки.
+     */
+    public static void clearActionTooltips(final Toolbar toolbar, final int... ids) {
+        if (toolbar == null) {
+            return;
+        }
+        toolbar.post(new Runnable() {
+            @Override
+            public void run() {
+                for (int id : ids) {
+                    View action = toolbar.findViewById(id);
+                    if (action != null) {
+                        action.setTooltipText(null);
+                    }
+                }
             }
         });
     }

@@ -8,6 +8,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.DividerItemDecoration;
@@ -177,6 +178,11 @@ public class FavoriteStopsFragment extends Fragment {
             }
 
             @Override // com.noillicedert.bus_unofficial_client.recycler.FavoritesAdapter.OnAdapterListener
+            public void onStopDelete(StopId stopId) {
+                FavoriteStopsFragment.this.deleteFavorite(stopId);
+            }
+
+            @Override // com.noillicedert.bus_unofficial_client.recycler.FavoritesAdapter.OnAdapterListener
             public void onSelectionChanged(int i) {
                 if (i > 0) {
                     FavoriteStopsFragment.this.mListener.onMultiSelectionChanged(i);
@@ -185,6 +191,21 @@ public class FavoriteStopsFragment extends Fragment {
                 }
             }
         });
+    }
+
+    private void deleteFavorite(StopId stopId) {
+        try {
+            FavoriteStop favorite = this.mDatabase.getFavoriteStation(stopId);
+            if (favorite != null) {
+                String name = favorite.getNameToDisplay();
+                this.mDatabase.deleteFavoriteStop(favorite);
+                if (getContext() != null) {
+                    Toast.makeText(getContext(), "Остановка " + name + " удалена из избранного", Toast.LENGTH_SHORT).show();
+                }
+            }
+            startFetchStop();
+        } catch (Throwable ignored) {
+        }
     }
 
     private SparseIntArray[] indexFavStops(ArrayList<FavoriteStop> arrayList) {

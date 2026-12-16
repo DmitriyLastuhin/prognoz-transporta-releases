@@ -94,10 +94,31 @@ public final class WamA11y {
             if (window == null || (decorView = window.getDecorView()) == null) {
                 return;
             }
+            fixToolbars(decorView);
             fix(decorView);
             WamA11yScreens.fixActivity(activity);
             decorView.getViewTreeObserver().addOnGlobalLayoutListener(new Layout(decorView));
         } catch (Throwable th) {
+        }
+    }
+
+    private static void fixToolbars(View view) {
+        if (view == null) {
+            return;
+        }
+        try {
+            if (view instanceof Toolbar) {
+                Toolbar toolbar = (Toolbar) view;
+                toolbar.setTitleTextAppearance(view.getContext(), R.style.WamToolbarTitle);
+                toolbar.setSubtitleTextAppearance(view.getContext(), R.style.WamToolbarSubtitle);
+            }
+            if (view instanceof ViewGroup) {
+                ViewGroup group = (ViewGroup) view;
+                for (int i = 0; i < group.getChildCount(); i++) {
+                    fixToolbars(group.getChildAt(i));
+                }
+            }
+        } catch (Throwable ignored) {
         }
     }
 
@@ -161,6 +182,23 @@ public final class WamA11y {
         String labelFor = labelFor(id);
         if (labelFor != null && view.getContentDescription() == null) {
             view.setContentDescription(labelFor);
+        }
+        if (view instanceof TextView) {
+            TextView textView = (TextView) view;
+            try {
+                if (WamLowVision.isEnabled(view.getContext())) {
+                    textView.setAllCaps(false);
+                    if (textView.getLineSpacingMultiplier() < 1.3f) {
+                        textView.setLineSpacing(0.0f, 1.3f);
+                    }
+                    if (id == android.R.id.title && textView.getMaxLines() == 1) {
+                        textView.setSingleLine(false);
+                        textView.setMaxLines(3);
+                        textView.setEllipsize(null);
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
         }
         if (view instanceof Toolbar) {
             Toolbar toolbar = (Toolbar) view;

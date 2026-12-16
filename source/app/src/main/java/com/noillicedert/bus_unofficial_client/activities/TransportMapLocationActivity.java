@@ -5,6 +5,7 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.location.Location;
 import android.os.AsyncTask;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.util.TypedValue;
@@ -24,6 +25,8 @@ import androidx.appcompat.app.AppCompatDelegate;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.FragmentTransaction;
 import com.google.android.gms.common.ConnectionResult;
 import com.google.android.gms.common.api.GoogleApiClient;
@@ -31,6 +34,7 @@ import com.google.android.gms.location.LocationServices;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.noillicedert.bus_unofficial_client.R;
+import com.noillicedert.bus_unofficial_client.WamPermissions;
 import com.noillicedert.bus_unofficial_client.WamSettings;
 import com.noillicedert.bus_unofficial_client.WamMapA11y;
 import com.noillicedert.bus_unofficial_client.WamVehicleCardA11y;
@@ -65,7 +69,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import org.osmdroid.util.GeoPoint;
 /* loaded from: classes.dex */
-public class TransportMapLocationActivity extends AppCompatActivity implements GoogleApiClient.ConnectionCallbacks, TransportMapFragment.OnFragmentInteractionListener {
+public class TransportMapLocationActivity extends WamLowVisionActivity implements GoogleApiClient.ConnectionCallbacks, TransportMapFragment.OnFragmentInteractionListener {
     private Timer autoUpdateTimer;
     private LinearLayout bottomView;
     private NewCity cityConfig;
@@ -79,6 +83,7 @@ public class TransportMapLocationActivity extends AppCompatActivity implements G
     private GoogleApiClient mGoogleApiClient;
     private VehicleForecast mVehForecastTask;
     private boolean noRoutes;
+    private int navBottomInset;
     private TextView noRoutesTV;
     private int previousCurk;
     private TextView rFrom;
@@ -147,6 +152,7 @@ public class TransportMapLocationActivity extends AppCompatActivity implements G
                 if (i == 3 || i == 4) {
                     TransportMapLocationActivity.this.getSupportActionBar().setHomeAsUpIndicator(Storage.getColoredDrawable(TransportMapLocationActivity.this, R.drawable.all_close_24dp, R.color.icons));
                 }
+                TransportMapLocationActivity.this.updateFabInNavigationBarSpace();
             }
         });
         this.zoomIn = (FloatingActionButton) findViewById(R.id.fh_fab_zoom_in);
@@ -171,6 +177,22 @@ public class TransportMapLocationActivity extends AppCompatActivity implements G
             }
         };
         this.fabLocation.setOnClickListener(this.locationButtonListener);
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.coordination),
+                new androidx.core.view.OnApplyWindowInsetsListener() {
+                    @Override
+                    public WindowInsetsCompat onApplyWindowInsets(View view, WindowInsetsCompat insets) {
+                        int bottom = 0;
+                        if (Build.VERSION.SDK_INT >= 35) {
+                            bottom = insets.getInsets(
+                                    WindowInsetsCompat.Type.navigationBars()
+                                            | WindowInsetsCompat.Type.displayCutout()).bottom;
+                        }
+                        TransportMapLocationActivity.this.navBottomInset = bottom;
+                        TransportMapLocationActivity.this.updateFabInNavigationBarSpace();
+                        return insets;
+                    }
+                });
+        ViewCompat.requestApplyInsets(findViewById(R.id.coordination));
         this.cityDB = CityDatabaseHelper.getInstance(this, GlobalDatabaseHelper.getCurrentCityId(this));
         this.cityConfig = new GlobalDatabaseHelper(this).getCityInfo(GlobalDatabaseHelper.getCurrentCityId(this));
         this.updateIntervalSec = PreferenceStorage.getAutoUpdateInterval(this);
@@ -202,8 +224,8 @@ public class TransportMapLocationActivity extends AppCompatActivity implements G
     }
 
     public static /* synthetic */ void lambda$onCreate$4(TransportMapLocationActivity transportMapLocationActivity, View view) {
-        if (ContextCompat.checkSelfPermission(transportMapLocationActivity, "android.permission.ACCESS_FINE_LOCATION") != 0) {
-            ActivityCompat.requestPermissions(transportMapLocationActivity, new String[]{"android.permission.ACCESS_FINE_LOCATION"}, 124);
+        if (!WamPermissions.hasLocation(transportMapLocationActivity)) {
+            WamPermissions.requestLocation(transportMapLocationActivity, 124);
             return;
         }
         transportMapLocationActivity.mGoogleApiClient = new GoogleApiClient.Builder(transportMapLocationActivity).addConnectionCallbacks(transportMapLocationActivity).addOnConnectionFailedListener(new GoogleApiClient.OnConnectionFailedListener() { // from class: com.noillicedert.bus_unofficial_client.activities.-$$Lambda$TransportMapLocationActivity$g-KMfD3ThiHoOHMbMOIdU1WrJKs
@@ -612,6 +634,23 @@ public class TransportMapLocationActivity extends AppCompatActivity implements G
 
     private float getHeaderHeight() {
         return getPixelsFromDp(78);
+    }
+
+    private void updateFabInNavigationBarSpace() {
+        float offset = 0.0f;
+        if (this.mBottomSheetBehavior != null
+                && this.mBottomSheetBehavior.getState() == 5) {
+            offset = -this.navBottomInset;
+        }
+        if (this.fabLocation != null) {
+            this.fabLocation.setTranslationY(offset);
+        }
+        if (this.zoomIn != null) {
+            this.zoomIn.setTranslationY(offset);
+        }
+        if (this.zoomOut != null) {
+            this.zoomOut.setTranslationY(offset);
+        }
     }
 
     private float getPixelsFromDp(int i) {

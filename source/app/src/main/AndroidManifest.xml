@@ -46,6 +46,7 @@
     <application
         android:allowBackup="true"
         android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+        android:enableOnBackInvokedCallback="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:name="com.noillicedert.bus_unofficial_client.MyApplication"
@@ -61,7 +62,8 @@
         <activity
             android:name="com.noillicedert.bus_unofficial_client.activities.HomeActivity"
             android:exported="true"
-            android:label="@string/app_name">
+            android:label="@string/app_name"
+            android:launchMode="singleTask">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -70,6 +72,15 @@
 
         <activity android:name="com.noillicedert.bus_unofficial_client.activities.TransportRoutesActivity" />
         <activity android:name="com.noillicedert.bus_unofficial_client.activities.PrefActivity" />
+        <activity
+            android:name="com.noillicedert.bus_unofficial_client.activities.SupportActivity"
+            android:label="Поддержка" />
+        <activity
+            android:name="com.noillicedert.bus_unofficial_client.activities.HelpActivity"
+            android:label="Помощь" />
+        <activity
+            android:name="com.noillicedert.bus_unofficial_client.activities.AboutActivity"
+            android:label="О приложении" />
         <activity android:name="com.noillicedert.bus_unofficial_client.activities.ForecastActivity" />
         <activity android:name="com.noillicedert.bus_unofficial_client.activities.MapActivity" />
         <activity android:name="com.noillicedert.bus_unofficial_client.activities.SearchActivity" />
@@ -81,6 +92,11 @@
 
         <service
             android:name="com.noillicedert.bus_unofficial_client.WamReminderService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <service
+            android:name="com.noillicedert.bus_unofficial_client.StopWatchService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 

@@ -21,6 +21,8 @@ import android.widget.ListAdapter;
 import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import com.noillicedert.bus_unofficial_client.activities.TransportMapLocationActivity;
 import java.lang.reflect.Field;
 import java.text.Collator;
@@ -157,6 +159,7 @@ public final class WamMapA11y {
         button.setMinHeight(dp(activity, 48));
         button.setMinimumHeight(dp(activity, 48));
         button.setPadding(dp(activity, 12), dp(activity, 8), dp(activity, 12), dp(activity, 8));
+        WamLowVision.styleOverlayButton(button);
         button.setImportantForAccessibility(1);
         button.setOnClickListener(new View.OnClickListener() { // from class: com.noillicedert.bus_unofficial_client.WamMapA11y.1
             @Override // android.view.View.OnClickListener
@@ -166,9 +169,36 @@ public final class WamMapA11y {
         });
         FrameLayout.LayoutParams layoutParams = new FrameLayout.LayoutParams(-2, -2);
         layoutParams.gravity = 8388659;
-        layoutParams.topMargin = actionBarSize(activity) + dp(activity, 8);
+        final int baseTop = actionBarSize(activity) + dp(activity, 8);
+        layoutParams.topMargin = baseTop;
         layoutParams.leftMargin = dp(activity, 8);
         activity.addContentView(button, layoutParams);
+        // Кнопка добавляется поверх content view и не получает отступ корня
+        // Activity. Учитываем строку состояния сами, иначе она наезжает на
+        // заголовок и кнопку «Назад».
+        ViewCompat.setOnApplyWindowInsetsListener(button,
+                new androidx.core.view.OnApplyWindowInsetsListener() {
+                    @Override
+                    public WindowInsetsCompat onApplyWindowInsets(View view, WindowInsetsCompat insets) {
+                        ViewGroup.LayoutParams params = view.getLayoutParams();
+                        if (params instanceof FrameLayout.LayoutParams) {
+                            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) params;
+                            int topInset = 0;
+                            if (android.os.Build.VERSION.SDK_INT >= 35) {
+                                topInset = insets.getInsets(
+                                        WindowInsetsCompat.Type.statusBars()
+                                                | WindowInsetsCompat.Type.displayCutout()).top;
+                            }
+                            int wanted = baseTop + topInset;
+                            if (lp.topMargin != wanted) {
+                                lp.topMargin = wanted;
+                                view.setLayoutParams(lp);
+                            }
+                        }
+                        return insets;
+                    }
+                });
+        ViewCompat.requestApplyInsets(button);
     }
 
     /* JADX INFO: Access modifiers changed from: private */
@@ -348,12 +378,38 @@ public final class WamMapA11y {
         linearLayout.addView(status, new LinearLayout.LayoutParams(-1, -2));
         listView = new ListView(activity);
         linearLayout.addView(listView, new LinearLayout.LayoutParams(-1, listHeight(activity)));
-        rebuild(activity);
+        final boolean lowVision = WamLowVision.isEnabled(activity);
+        final Button closeButton;
+        final Button routeButton;
         AlertDialog.Builder builder = new AlertDialog.Builder(activity);
         builder.setTitle("Остановки");
-        builder.setView(linearLayout);
-        builder.setPositiveButton("Маршрут…", (DialogInterface.OnClickListener) null);
-        builder.setNegativeButton("Закрыть", (DialogInterface.OnClickListener) null);
+        // В режиме слабовидящих системная панель кнопок при крупном шрифте
+        // складывает кнопки друг под друга и обрезает нижнюю. Своя строка всегда
+        // остаётся горизонтальной.
+        if (lowVision) {
+            closeButton = lowVisionDialogButton(activity, "Закрыть");
+            routeButton = lowVisionDialogButton(activity, "Маршрут…");
+            LinearLayout buttonRow = new LinearLayout(activity);
+            buttonRow.setOrientation(LinearLayout.HORIZONTAL);
+            buttonRow.setPadding(dp(activity, 4), dp(activity, 4), dp(activity, 4), dp(activity, 4));
+            buttonRow.addView(closeButton, new LinearLayout.LayoutParams(0, -2, 1.0f));
+            buttonRow.addView(routeButton, new LinearLayout.LayoutParams(0, -2, 1.0f));
+            LinearLayout root = new LinearLayout(activity);
+            root.setOrientation(LinearLayout.VERTICAL);
+            root.addView(linearLayout, new LinearLayout.LayoutParams(-1, -2));
+            root.addView(buttonRow, new LinearLayout.LayoutParams(-1, -2));
+            WamInsets.padBottom(root);
+            rebuild(activity);
+            builder.setView(root);
+        } else {
+            closeButton = null;
+            routeButton = null;
+            WamInsets.padBottom(linearLayout);
+            rebuild(activity);
+            builder.setView(linearLayout);
+            builder.setPositiveButton("Маршрут…", (DialogInterface.OnClickListener) null);
+            builder.setNegativeButton("Закрыть", (DialogInterface.OnClickListener) null);
+        }
         dialog = builder.create();
         dialog.setOnDismissListener(new DialogInterface.OnDismissListener() { // from class: com.noillicedert.bus_unofficial_client.WamMapA11y.4
             @Override // android.content.DialogInterface.OnDismissListener
@@ -365,13 +421,44 @@ public final class WamMapA11y {
             }
         });
         dialog.show();
-        dialog.getButton(-1).setOnClickListener(new View.OnClickListener() { // from class: com.noillicedert.bus_unofficial_client.WamMapA11y.5
-            @Override // android.view.View.OnClickListener
-            public void onClick(View view) {
-                WamMapA11y.routePicker(activity);
-            }
-        });
+        if (lowVision) {
+            closeButton.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    if (WamMapA11y.dialog != null) {
+                        WamMapA11y.dialog.dismiss();
+                    }
+                }
+            });
+            routeButton.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    WamMapA11y.routePicker(activity);
+                }
+            });
+        } else {
+            WamDialogA11y.styleButtons(dialog, activity);
+            dialog.getButton(-1).setOnClickListener(new View.OnClickListener() { // from class: com.noillicedert.bus_unofficial_client.WamMapA11y.5
+                @Override // android.view.View.OnClickListener
+                public void onClick(View view) {
+                    WamMapA11y.routePicker(activity);
+                }
+            });
+        }
         listView.requestFocus();
+    }
+
+    private static Button lowVisionDialogButton(Activity activity, String text) {
+        Button button = new Button(activity, null, android.R.attr.borderlessButtonStyle);
+        button.setText(text);
+        button.setAllCaps(false);
+        button.setTextSize(18.0f);
+        button.setMinHeight(dp(activity, 64));
+        button.setMinimumHeight(dp(activity, 64));
+        button.setPadding(dp(activity, 8), dp(activity, 8), dp(activity, 8), dp(activity, 8));
+        button.setSingleLine(false);
+        WamDialogA11y.styleButton(button, activity);
+        return button;
     }
 
     private static int listHeight(Activity activity) {
@@ -591,7 +678,7 @@ public final class WamMapA11y {
             strArr[i6] = (String) arrayList2.get(numArr[i2].intValue());
             i2 = i6;
         }
-        new AlertDialog.Builder(activity).setTitle("Фильтр по маршруту").setItems(strArr, new DialogInterface.OnClickListener() { // from class: com.noillicedert.bus_unofficial_client.WamMapA11y.8
+        AlertDialog filterDialog = new AlertDialog.Builder(activity).setTitle("Фильтр по маршруту").setItems(strArr, new DialogInterface.OnClickListener() { // from class: com.noillicedert.bus_unofficial_client.WamMapA11y.8
             @Override // android.content.DialogInterface.OnClickListener
             public void onClick(DialogInterface dialogInterface, int i7) {
                 if (i7 == 0) {
@@ -603,6 +690,7 @@ public final class WamMapA11y {
                 WamMapA11y.applyRoute(activity, arrayList.get(numArr[i7 - 1].intValue()));
             }
         }).setNegativeButton("Отмена", (DialogInterface.OnClickListener) null).show();
+        WamDialogA11y.styleButtons(filterDialog, activity);
     }
 
     /* JADX INFO: Access modifiers changed from: private */
@@ -809,25 +897,50 @@ public final class WamMapA11y {
             return;
         }
         final ViewGroup group = (ViewGroup) view;
+        group.setOnHierarchyChangeListener(new ViewGroup.OnHierarchyChangeListener() {
+            @Override
+            public void onChildViewAdded(View parent, View child) {
+                group.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        hideMapViewsNow(group);
+                    }
+                });
+            }
+
+            @Override
+            public void onChildViewRemoved(View parent, View child) {
+            }
+        });
         group.postDelayed(new Runnable() {
             @Override
             public void run() {
                 hideMapViewsNow(group);
             }
         }, 400L);
+        group.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                hideMapViewsNow(group);
+            }
+        }, 1500L);
+        group.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                hideMapViewsNow(group);
+            }
+        }, 3000L);
     }
 
     private static void hideMapViewsNow(ViewGroup group) {
         for (int i = 0; i < group.getChildCount(); i++) {
             View child = group.getChildAt(i);
-            String name = child.getClass().getName();
-            if (name.contains("MapView")) {
-                child.setImportantForAccessibility(2);
-                child.setFocusable(false);
-                child.setContentDescription(null);
-            } else if (child instanceof ViewGroup) {
+            if (child instanceof ViewGroup) {
                 hideMapViewsNow((ViewGroup) child);
             }
+            child.setImportantForAccessibility(2);
+            child.setFocusable(false);
+            child.setContentDescription(null);
         }
     }
 
@@ -851,6 +964,7 @@ public final class WamMapA11y {
         button.setMinHeight(dp(activity, 48));
         button.setMinimumHeight(dp(activity, 48));
         button.setPadding(dp(activity, 12), dp(activity, 8), dp(activity, 12), dp(activity, 8));
+        WamLowVision.styleOverlayButton(button);
         button.setImportantForAccessibility(1);
         button.setOnClickListener(new View.OnClickListener() { // from class: com.noillicedert.bus_unofficial_client.WamMapA11y.10
             @Override // android.view.View.OnClickListener
@@ -985,6 +1099,7 @@ public final class WamMapA11y {
         linearLayout.addView(vehiclesStatus, new LinearLayout.LayoutParams(-1, -2));
         vehiclesList = new ListView(activity);
         linearLayout.addView(vehiclesList, new LinearLayout.LayoutParams(-1, listHeight(activity)));
+        WamInsets.padBottom(linearLayout);
         fillVehicles(activity);
         AlertDialog.Builder builder = new AlertDialog.Builder(activity);
         builder.setTitle("Транспорт на карте");
@@ -1001,6 +1116,7 @@ public final class WamMapA11y {
             }
         });
         vehiclesDialog.show();
+        WamDialogA11y.styleButtons(vehiclesDialog, activity);
         vehiclesDialog.getButton(-1).setOnClickListener(new View.OnClickListener() { // from class: com.noillicedert.bus_unofficial_client.WamMapA11y.13
             @Override // android.view.View.OnClickListener
             public void onClick(View view) {

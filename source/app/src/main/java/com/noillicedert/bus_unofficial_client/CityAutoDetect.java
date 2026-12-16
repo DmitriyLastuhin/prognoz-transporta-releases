@@ -93,6 +93,9 @@ public final class CityAutoDetect {
                 return;
             }
             if (ContextCompat.checkSelfPermission(activity, android.Manifest.permission.ACCESS_FINE_LOCATION)
+                    != PackageManager.PERMISSION_GRANTED
+                    && ContextCompat.checkSelfPermission(activity,
+                    android.Manifest.permission.ACCESS_COARSE_LOCATION)
                     != PackageManager.PERMISSION_GRANTED) {
                 return;
             }
@@ -298,7 +301,7 @@ public final class CityAutoDetect {
                 .putLong(KEY_LAST_PROMPT_AT, now)
                 .apply();
         String currentName = candidateName(activity, currentCityId);
-        new AlertDialog.Builder(activity)
+        AlertDialog cityDialog = new AlertDialog.Builder(activity)
                 .setTitle("Вы в другом городе?")
                 .setMessage("Похоже, вы в городе " + candidate.getName() + ". Переключить город?"
                         + "\n\nИзбранное и списки маршрутов останутся для каждого города отдельно.")
@@ -324,6 +327,7 @@ public final class CityAutoDetect {
                             }
                         })
                 .show();
+        WamDialogA11y.styleButtons(cityDialog, activity);
     }
 
     private static String candidateName(Context context, String currentCityId) {

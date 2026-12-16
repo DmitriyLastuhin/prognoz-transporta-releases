@@ -1,14 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu
   xmlns:android="http://schemas.android.com/apk/res/android">
-    <group android:id="@id/first_group" android:checkableBehavior="single">
-        <item android:icon="@drawable/all_routeslists_24dp" android:id="@id/nav_routes_lists" android:title="@string/routes_lists" />
+    <group android:id="@id/wam_quick_group" android:checkableBehavior="none">
+        <item android:icon="@drawable/ic_eye_24dp" android:id="@id/nav_low_vision" android:title="Режим для слабовидящих: Выключен" />
+        <item android:icon="@drawable/all_location_24dp" android:id="@id/nav_guest_city" android:title="Гостевой город" />
     </group>
-    <group android:id="@id/second_group" android:checkableBehavior="none">
-        <item android:icon="@drawable/all_routes_24dp" android:id="@id/nav_routes" android:title="@string/routes" />
+    <group android:id="@id/first_group" android:checkableBehavior="none">
+        <item android:icon="@drawable/all_starfilled_24dp" android:id="@id/nav_favorites" android:title="@string/favorites" />
         <item android:icon="@drawable/all_search_24dp" android:id="@id/nav_search" android:title="@string/search" />
+        <item android:icon="@drawable/all_routes_24dp" android:id="@id/nav_routes" android:title="@string/routes" />
+        <item android:icon="@drawable/all_routeslists_24dp" android:id="@id/nav_routes_lists" android:title="@string/routes_lists" />
         <item android:icon="@drawable/all_map_24dp" android:id="@id/nav_map" android:title="@string/map" />
-        <item android:icon="@drawable/all_trip_24dp" android:id="@id/nav_trip" android:title="@string/trip_title" />
     </group>
     <group android:id="@id/third_group" android:checkableBehavior="none">
         <item android:icon="@drawable/all_settings_24dp" android:id="@id/nav_settings" android:title="@string/settings" />

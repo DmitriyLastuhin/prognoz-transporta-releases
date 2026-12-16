@@ -115,7 +115,7 @@ public class ForecastListAdapter extends RecyclerView.Adapter<ForecastListAdapte
             return;
         }
         viewHolder.closeDropDown();
-        viewHolder.button.setVisibility(8);
+        viewHolder.button.setVisibility(4);
         viewHolder.updateButtonA11y();
         WamA11yActions.clearAction(viewHolder.itemView, R.id.action_show_all_trips);
     }

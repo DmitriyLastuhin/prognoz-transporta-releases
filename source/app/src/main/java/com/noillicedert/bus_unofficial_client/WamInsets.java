@@ -26,10 +26,14 @@ import java.util.WeakHashMap;
  *
  * Экраны, у которых уже стоит fitsSystemWindows (главный, прогноз, карты
  * маршрута и остановки), не трогаются — иначе отступ задвоился бы.
+ * Дополнительно снизу добавляется отступ системной навигационной панели,
+ * чтобы последние пункты списков и нижние панели не уходили под кнопки
+ * «назад / домой / обзор».
  */
 public final class WamInsets {
 
     private static final Map<View, Integer> ORIGINAL_TOP = new WeakHashMap<>();
+    private static final Map<View, Integer> ORIGINAL_BOTTOM = new WeakHashMap<>();
     private static final Map<View, Boolean> FITTED = new WeakHashMap<>();
 
     private WamInsets() {
@@ -70,6 +74,7 @@ public final class WamInsets {
             }
             FITTED.put(root, Boolean.TRUE);
             ORIGINAL_TOP.put(root, root.getPaddingTop());
+            ORIGINAL_BOTTOM.put(root, root.getPaddingBottom());
             ViewCompat.setOnApplyWindowInsetsListener(root,
                     new androidx.core.view.OnApplyWindowInsetsListener() {
                         @Override
@@ -77,17 +82,72 @@ public final class WamInsets {
                             int top = insets.getInsets(
                                     WindowInsetsCompat.Type.statusBars()
                                             | WindowInsetsCompat.Type.displayCutout()).top;
-                            Integer original = ORIGINAL_TOP.get(view);
-                            int base = original == null ? 0 : original;
-                            if (view.getPaddingTop() != base + top) {
-                                view.setPadding(view.getPaddingLeft(), base + top,
-                                        view.getPaddingRight(), view.getPaddingBottom());
+                            int bottom = insets.getInsets(
+                                    WindowInsetsCompat.Type.navigationBars()
+                                            | WindowInsetsCompat.Type.displayCutout()).bottom;
+                            Integer originalTop = ORIGINAL_TOP.get(view);
+                            Integer originalBottom = ORIGINAL_BOTTOM.get(view);
+                            int baseTop = originalTop == null ? 0 : originalTop;
+                            int baseBottom = originalBottom == null ? 0 : originalBottom;
+                            int wantedTop = baseTop + top;
+                            int wantedBottom = baseBottom + bottom;
+                            if (view.getPaddingTop() != wantedTop
+                                    || view.getPaddingBottom() != wantedBottom) {
+                                view.setPadding(view.getPaddingLeft(), wantedTop,
+                                        view.getPaddingRight(), wantedBottom);
                             }
                             return insets;
                         }
                     });
             applyAppearance(activity);
             ViewCompat.requestApplyInsets(root);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** Добавляет нижний системный отступ конкретному view (например, bottom sheet). */
+    public static void padBottom(final View view) {
+        if (view == null || Build.VERSION.SDK_INT < 35) {
+            return;
+        }
+        try {
+            final int baseBottom = view.getPaddingBottom();
+            ViewCompat.setOnApplyWindowInsetsListener(view,
+                    new androidx.core.view.OnApplyWindowInsetsListener() {
+                        @Override
+                        public WindowInsetsCompat onApplyWindowInsets(View v, WindowInsetsCompat insets) {
+                            int bottom = insets.getInsets(
+                                    WindowInsetsCompat.Type.navigationBars()
+                                            | WindowInsetsCompat.Type.displayCutout()).bottom;
+                            int wanted = baseBottom + bottom;
+                            if (v.getPaddingBottom() != wanted) {
+                                v.setPadding(v.getPaddingLeft(), v.getPaddingTop(),
+                                        v.getPaddingRight(), wanted);
+                            }
+                            return insets;
+                        }
+                    });
+            ViewCompat.requestApplyInsets(view);
+            ViewCompat.postOnAnimation(view, new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(view);
+                        if (insets == null) {
+                            return;
+                        }
+                        int bottom = insets.getInsets(
+                                WindowInsetsCompat.Type.navigationBars()
+                                        | WindowInsetsCompat.Type.displayCutout()).bottom;
+                        int wanted = baseBottom + bottom;
+                        if (view.getPaddingBottom() != wanted) {
+                            view.setPadding(view.getPaddingLeft(), view.getPaddingTop(),
+                                    view.getPaddingRight(), wanted);
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+            });
         } catch (Throwable ignored) {
         }
     }

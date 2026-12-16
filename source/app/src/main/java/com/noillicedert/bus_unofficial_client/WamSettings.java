@@ -4,8 +4,11 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.preference.CheckBoxPreference;
 import android.preference.Preference;
+import android.preference.PreferenceCategory;
+import android.preference.PreferenceGroup;
 import android.preference.PreferenceManager;
 import android.preference.PreferenceScreen;
+import androidx.appcompat.app.AppCompatDelegate;
 /* loaded from: classes.dex */
 public final class WamSettings {
     private static final String AUTO_OFF = "Транспорт сам не обновляется. Включите, чтобы данные обновлялись автоматически.";
@@ -15,21 +18,42 @@ public final class WamSettings {
     private static final String KEY_THEME = "pref_theme";
     public static final String THEME_SYSTEM = "system";
     private static final String THEME_TITLE = "Как в системе";
+    private static final String KEY_THEME_DEFAULTED = "theme_default_system_v1";
 
-    private static void addSystemTheme(PreferenceScreen preferenceScreen) {
+    /**
+     * Один раз переводит старые сохранённые «Светлая»/«Тёмная» на системную
+     * тему. После этого выбор пользователя больше не перезаписывается.
+     */
+    public static void applyDefaultThemeOnce(Context context) {
+        if (context == null) {
+            return;
+        }
         try {
-            Preference findPreference = preferenceScreen.findPreference(KEY_THEME);
-            if (findPreference == null) {
+            SharedPreferences preferences = prefs(context);
+            if (preferences.getBoolean(KEY_THEME_DEFAULTED, false)) {
                 return;
             }
-            preferenceScreen.removePreference(findPreference);
-        } catch (Throwable th) {
+            preferences.edit()
+                    .putString(KEY_THEME, THEME_SYSTEM)
+                    .putBoolean(KEY_THEME_DEFAULTED, true)
+                    .apply();
+        } catch (Throwable ignored) {
         }
     }
 
     public static boolean isNightNow(Context context) {
         if (context != null) {
             try {
+                if (WamLowVision.isEnabled(context)) {
+                    return WamLowVision.isDark(context);
+                }
+                int mode = themeMode(context);
+                if (mode == AppCompatDelegate.MODE_NIGHT_YES) {
+                    return true;
+                }
+                if (mode == AppCompatDelegate.MODE_NIGHT_NO) {
+                    return false;
+                }
                 return (context.getResources().getConfiguration().uiMode & 48) == 32;
             } catch (Throwable th) {
                 return false;
@@ -39,7 +63,22 @@ public final class WamSettings {
     }
 
     public static int themeMode(Context context) {
-        return -1;
+        if (context != null) {
+            try {
+                if (WamLowVision.isEnabled(context)) {
+                    return AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM;
+                }
+                String value = prefs(context).getString(KEY_THEME, "system");
+                if ("dark".equals(value)) {
+                    return AppCompatDelegate.MODE_NIGHT_YES;
+                }
+                if ("light".equals(value)) {
+                    return AppCompatDelegate.MODE_NIGHT_NO;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM;
     }
 
     private WamSettings() {
@@ -80,7 +119,6 @@ public final class WamSettings {
         } catch (Throwable th) {
             context = null;
         }
-        addSystemTheme(preferenceScreen);
         addAutoRefresh(preferenceScreen, context);
     }
 
@@ -88,6 +126,14 @@ public final class WamSettings {
         try {
             if (preferenceScreen.findPreference(KEY_AUTO_REFRESH) != null || context == null) {
                 return;
+            }
+            PreferenceGroup target = preferenceScreen;
+            try {
+                Preference general = preferenceScreen.findPreference("category_general");
+                if (general instanceof PreferenceCategory) {
+                    target = (PreferenceCategory) general;
+                }
+            } catch (Throwable ignored) {
             }
             CheckBoxPreference checkBoxPreference = new CheckBoxPreference(context);
             checkBoxPreference.setKey(KEY_AUTO_REFRESH);
@@ -103,7 +149,7 @@ public final class WamSettings {
                     return true;
                 }
             });
-            preferenceScreen.addPreference(checkBoxPreference);
+            target.addPreference(checkBoxPreference);
         } catch (Throwable th) {
         }
     }

@@ -8,9 +8,11 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuItem;
-import android.widget.Button;
+import android.view.View;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.TextView;
 import android.widget.Toast;
+import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.ActionBarDrawerToggle;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
@@ -18,6 +20,7 @@ import androidx.appcompat.view.ActionMode;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.GravityCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentTransaction;
@@ -30,7 +33,11 @@ import com.noillicedert.bus_unofficial_client.WamAbout;
 import com.noillicedert.bus_unofficial_client.WamCityClick;
 import com.noillicedert.bus_unofficial_client.WamHeaderA11y;
 import com.noillicedert.bus_unofficial_client.WamHelp;
+import com.noillicedert.bus_unofficial_client.WamLowVision;
+import com.noillicedert.bus_unofficial_client.WamNavA11y;
 import com.noillicedert.bus_unofficial_client.WamNearby;
+import com.noillicedert.bus_unofficial_client.WamPermissionOnboarding;
+import com.noillicedert.bus_unofficial_client.WamPermissions;
 import com.noillicedert.bus_unofficial_client.WamSupport;
 import com.noillicedert.bus_unofficial_client.WamTabs;
 import com.noillicedert.bus_unofficial_client.WamUpdater;
@@ -46,12 +53,16 @@ import com.noillicedert.bus_unofficial_client.utils.db.GlobalDatabaseHelper;
 import com.wam.license.WamLicense;
 import java.util.ArrayDeque;
 /* loaded from: classes.dex */
-public class HomeActivity extends AppCompatActivity implements FavoriteStopsFragment.OnFragmentInteractionListener, NearestStopsFragment.OnFragmentInteractionListener {
+public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsFragment.OnFragmentInteractionListener, NearestStopsFragment.OnFragmentInteractionListener {
     private TextView city;
-    private Button guestButton;
     private CityDatabaseHelper cityDB;
     private String currentCityId;
     private Fragment currentFragment;
+    private int currentSection;
+    private boolean drawerItemSelected;
+    private boolean drawerMainDestination;
+    private View drawerReturnFocus;
+    private boolean drawerWasOpen;
     private ArrayDeque<Integer> fragmentsOrder;
     private GlobalDatabaseHelper globalDB;
     private ActionMode mActionMode;
@@ -59,6 +70,7 @@ public class HomeActivity extends AppCompatActivity implements FavoriteStopsFrag
     private NavigationView mNavView;
     private ActionBarDrawerToggle mToggle;
     private NearestStopsFragment nearestFragment;
+    private boolean nearestNeedsPermissionAfterOnboarding;
     private TextView url;
     private final int REQUEST_CODE_ASK_PERMISSIONS = 123;
     private final int REQUEST_CODE_PICK_CITY = 124;
@@ -148,7 +160,7 @@ public class HomeActivity extends AppCompatActivity implements FavoriteStopsFrag
                     return;
             }
             MenuItem menuItem = this.mNavView.getMenu().findItem(id);
-            if (menuItem != null) {
+            if (menuItem != null && menuItem.isCheckable()) {
                 menuItem.setChecked(true);
             }
         } catch (Throwable th) {
@@ -159,7 +171,14 @@ public class HomeActivity extends AppCompatActivity implements FavoriteStopsFrag
     public void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        WamTabs.applyIntent(this);
+        int tab = intent == null ? 0 : intent.getIntExtra("wam_tab", 0);
+        if (tab == 1 || tab == 2) {
+            WamTabs.applyIntent(this);
+            return;
+        }
+        if (isSubsection()) {
+            leaveSubsection();
+        }
     }
 
     public void showCityPicker() {
@@ -197,16 +216,54 @@ public class HomeActivity extends AppCompatActivity implements FavoriteStopsFrag
         WamNearby.onCreate(this, bundle);
         WamLicense.enforce(this);
         setContentView(R.layout.activity_home);
-        this.guestButton = (Button) findViewById(R.id.guest_city_button);
-        if (this.guestButton != null) {
-            this.guestButton.setOnClickListener(view -> switchGuestCity());
-        }
         Toolbar toolbar = (Toolbar) findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
         this.mDrawer = (DrawerLayout) findViewById(R.id.drawer_layout);
         this.mToggle = new ActionBarDrawerToggle(this, this.mDrawer, toolbar, R.string.navigation_drawer_open, R.string.navigation_drawer_close);
         this.mToggle.setDrawerIndicatorEnabled(true);
+        this.mDrawer.addDrawerListener(new DrawerLayout.SimpleDrawerListener() {
+            @Override
+            public void onDrawerSlide(View drawerView, float slideOffset) {
+                if (slideOffset > 0.0f && !HomeActivity.this.drawerWasOpen) {
+                    HomeActivity.this.captureDrawerReturnFocus();
+                }
+                WamTabs.setDrawerOpen(HomeActivity.this, slideOffset > 0.0f);
+            }
+
+            @Override
+            public void onDrawerOpened(View drawerView) {
+                WamTabs.setDrawerOpen(HomeActivity.this, true);
+                HomeActivity.this.drawerWasOpen = true;
+                HomeActivity.this.drawerItemSelected = false;
+                HomeActivity.this.drawerMainDestination = false;
+            }
+
+            @Override
+            public void onDrawerClosed(View drawerView) {
+                WamTabs.setDrawerOpen(HomeActivity.this, false);
+                HomeActivity.this.drawerWasOpen = false;
+                boolean noSelection = !HomeActivity.this.drawerItemSelected;
+                boolean mainDestination = noSelection
+                        || HomeActivity.this.drawerMainDestination;
+                boolean onMain = HomeActivity.this.currentSection == 1
+                        || HomeActivity.this.currentSection == 2;
+                HomeActivity.this.drawerItemSelected = false;
+                HomeActivity.this.drawerMainDestination = false;
+                boolean restored;
+                if (noSelection) {
+                    restored = HomeActivity.this.restoreDrawerReturnFocus(
+                            onMain ? HomeActivity.this.menuExitText() : null);
+                } else {
+                    HomeActivity.this.drawerReturnFocus = null;
+                    restored = false;
+                }
+                if (mainDestination && !restored) {
+                    HomeActivity.this.announceMenuExit();
+                }
+            }
+        });
         this.mNavView = (NavigationView) findViewById(R.id.navigation_view);
+        WamLowVision.fitNavigationView(this, this.mNavView);
         this.mNavView.setNavigationItemSelectedListener(new NavigationView.OnNavigationItemSelectedListener() { // from class: com.noillicedert.bus_unofficial_client.activities.-$$Lambda$HomeActivity$R8zYyxm6r0hjjEVRUM6lhQjB2Tg
             @Override // com.google.android.material.navigation.NavigationView.OnNavigationItemSelectedListener
             public final boolean onNavigationItemSelected(MenuItem menuItem) {
@@ -225,6 +282,12 @@ public class HomeActivity extends AppCompatActivity implements FavoriteStopsFrag
         WamAbout.addMenuItem(this);
         WamHelp.addMenuItem(this);
         WamSupport.addMenuItem(this);
+        try {
+            updateLowVisionMenuItem();
+            updateGuestButton();
+            WamNavA11y.apply(this.mNavView);
+        } catch (Throwable ignored) {
+        }
         try {
             wamSetupCityButton();
         } catch (Throwable unused) {
@@ -251,6 +314,8 @@ public class HomeActivity extends AppCompatActivity implements FavoriteStopsFrag
     }
 
     public static /* synthetic */ boolean lambda$onCreate$1(HomeActivity homeActivity, MenuItem menuItem) {
+        homeActivity.drawerItemSelected = true;
+        homeActivity.drawerMainDestination = false;
         homeActivity.mDrawer.closeDrawers();
         int itemId = menuItem.getItemId();
         if (itemId == 2131365873) {
@@ -267,25 +332,25 @@ public class HomeActivity extends AppCompatActivity implements FavoriteStopsFrag
             return false;
         } else {
             switch (itemId) {
+                case R.id.nav_low_vision:
+                    homeActivity.toggleLowVision();
+                    return true;
+                case R.id.nav_guest_city:
+                    homeActivity.switchGuestCity();
+                    return true;
                 case R.id.nav_favorites /* 2131362003 */:
-                    menuItem.setChecked(true);
-                    homeActivity.showFragment(1, true);
+                    homeActivity.showFragment(4, true);
                     return false;
                 case R.id.nav_map /* 2131362004 */:
                     homeActivity.showMap();
                     return false;
                 case R.id.nav_nearest /* 2131362005 */:
-                    menuItem.setChecked(true);
                     homeActivity.showFragment(2, true);
-                    return false;
-                case R.id.nav_trip:
-                    homeActivity.startActivity(new Intent(homeActivity, TripActivity.class));
                     return false;
                 case R.id.nav_routes /* 2131362006 */:
                     homeActivity.showRoutes();
                     return false;
                 case R.id.nav_routes_lists /* 2131362007 */:
-                    menuItem.setChecked(true);
                     homeActivity.showFragment(3, true);
                     return false;
                 case R.id.nav_search /* 2131362008 */:
@@ -344,6 +409,8 @@ public class HomeActivity extends AppCompatActivity implements FavoriteStopsFrag
             this.mActionMode.finish();
         } else if (this.mDrawer.isDrawerOpen(8388611)) {
             this.mDrawer.closeDrawer(8388611);
+        } else if (isSubsection()) {
+            leaveSubsection();
         } else if (this.fragmentsOrder.size() > 1) {
             this.fragmentsOrder.pollFirst();
             showFragment(this.fragmentsOrder.peekFirst().intValue(), false);
@@ -357,18 +424,217 @@ public class HomeActivity extends AppCompatActivity implements FavoriteStopsFrag
             return;
         }
         checkMenuItem(i);
-        getSupportActionBar().setTitle(getFragmentTitle(i));
+        String fragmentTitle = getFragmentTitle(i);
+        getSupportActionBar().setTitle(fragmentTitle);
+        setTitle(fragmentTitle);
         Fragment fragment = getFragment(i);
         FragmentTransaction beginTransaction = getSupportFragmentManager().beginTransaction();
         beginTransaction.replace(R.id.fragment_holder, fragment);
         beginTransaction.setTransition(4097);
         beginTransaction.commit();
         this.currentFragment = fragment;
+        this.currentSection = i;
         if (z) {
             updateFragmentHistory(i);
         }
         supportInvalidateOptionsMenu();
         WamTabs.syncIndex(this, i);
+        applyToolbarNavigation(i);
+    }
+
+    private void leaveSubsection() {
+        if (this.fragmentsOrder != null) {
+            this.fragmentsOrder.clear();
+        }
+        showFragment(2, false);
+    }
+
+    private boolean isSubsection() {
+        return this.currentSection == 3 || this.currentSection == 4;
+    }
+
+    private void announceMenuExit() {
+        String text = menuExitText();
+        if (text != null) {
+            announceText(text);
+        }
+    }
+
+    private String menuExitText() {
+        if (this.currentSection != 1 && this.currentSection != 2) {
+            return null;
+        }
+        String where = this.currentSection == 1
+                ? "Избранные остановки"
+                : "Главный экран";
+        return "Выход из меню, " + where;
+    }
+
+    private void announceText(final String message) {
+        try {
+            if (!isFinishing() && !isDestroyed()) {
+                getWindow().getDecorView().announceForAccessibility(message);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void captureDrawerReturnFocus() {
+        if (this.drawerReturnFocus != null) {
+            return;
+        }
+        try {
+            View focused = findAccessibilityFocused(getWindow().getDecorView());
+            if (focused == null) {
+                focused = getCurrentFocus();
+            }
+            if (focused != null) {
+                this.drawerReturnFocus = focused;
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private boolean restoreDrawerReturnFocus(final String exitPhrase) {
+        View target = this.drawerReturnFocus;
+        if (target == null || !target.isAttachedToWindow() || !target.isShown()) {
+            target = findViewWithDescription("Меню");
+            if (target == null) {
+                target = findViewWithDescription("Перейти вверх");
+            }
+        }
+        this.drawerReturnFocus = null;
+        if (target == null) {
+            return false;
+        }
+        final View view = target;
+        view.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    if (!isFinishing() && !isDestroyed() && view.isAttachedToWindow()
+                            && view.isShown()) {
+                        View current = findAccessibilityFocused(getWindow().getDecorView());
+                        if (current != null && current != view
+                                && !isInsideNavigation(current)) {
+                            return;
+                        }
+                        boolean focused = view.performAccessibilityAction(
+                                AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
+                        if (!focused && exitPhrase != null) {
+                            getWindow().getDecorView().announceForAccessibility(exitPhrase);
+                        }
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+        }, exitPhrase == null ? 100L : 300L);
+        return exitPhrase == null;
+    }
+
+    private boolean isInsideNavigation(View view) {
+        View navigation = findViewById(R.id.navigation_view);
+        View current = view;
+        while (current != null) {
+            if (current == navigation) {
+                return true;
+            }
+            android.view.ViewParent parent = current.getParent();
+            if (!(parent instanceof View)) {
+                return false;
+            }
+            current = (View) parent;
+        }
+        return false;
+    }
+
+    private View findAccessibilityFocused(View view) {
+        if (view == null) {
+            return null;
+        }
+        if (view.isAccessibilityFocused()) {
+            return view;
+        }
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = findAccessibilityFocused(group.getChildAt(i));
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    private View findViewWithDescription(String description) {
+        return findViewWithDescription(getWindow().getDecorView(), description);
+    }
+
+    private View findViewWithDescription(View view, String description) {
+        if (view == null) {
+            return null;
+        }
+        CharSequence own = view.getContentDescription();
+        if (own != null && description.contentEquals(own)) {
+            return view;
+        }
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = findViewWithDescription(group.getChildAt(i), description);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    private void applyToolbarNavigation(int section) {
+        try {
+            Toolbar toolbar = (Toolbar) findViewById(R.id.toolbar);
+            ActionBar actionBar = getSupportActionBar();
+            if (section == 3 || section == 4) {
+                if (this.mToggle != null) {
+                    this.mToggle.setDrawerIndicatorEnabled(false);
+                }
+                if (actionBar != null) {
+                    actionBar.setDisplayHomeAsUpEnabled(true);
+                }
+                if (toolbar != null) {
+                    toolbar.setNavigationIcon(R.drawable.ic_arrow_back_24dp);
+                    toolbar.setNavigationContentDescription("Перейти вверх");
+                    toolbar.setNavigationOnClickListener(new View.OnClickListener() {
+                        @Override
+                        public void onClick(View view) {
+                            leaveSubsection();
+                        }
+                    });
+                }
+            } else {
+                if (actionBar != null) {
+                    actionBar.setDisplayHomeAsUpEnabled(false);
+                }
+                if (this.mToggle != null) {
+                    this.mToggle.setDrawerIndicatorEnabled(true);
+                    this.mToggle.syncState();
+                }
+                if (toolbar != null) {
+                    toolbar.setNavigationContentDescription(R.string.navigation_drawer_open);
+                    toolbar.setNavigationOnClickListener(new View.OnClickListener() {
+                        @Override
+                        public void onClick(View view) {
+                            if (HomeActivity.this.mDrawer != null) {
+                                HomeActivity.this.captureDrawerReturnFocus();
+                                HomeActivity.this.mDrawer.openDrawer(GravityCompat.START);
+                            }
+                        }
+                    });
+                }
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     private boolean isAlreadyShown(int i) {
@@ -389,6 +655,8 @@ public class HomeActivity extends AppCompatActivity implements FavoriteStopsFrag
                 return this.nearestFragment;
             case 3:
                 return new RoutesListsFragment();
+            case 4:
+                return new FavoriteStopsFragment();
             default:
                 return null;
         }
@@ -402,15 +670,21 @@ public class HomeActivity extends AppCompatActivity implements FavoriteStopsFrag
                 return getString(R.string.nearest);
             case 3:
                 return getString(R.string.routes_lists);
+            case 4:
+                return getString(R.string.favorites);
             default:
                 return null;
         }
     }
 
-    @Override // androidx.fragment.app.FragmentActivity, android.app.Activity, androidx.core.app.ActivityCompat.OnRequestPermissionsResultCallback
+    @Override // androidx.fragment.app.FragmentActivity, android.app.Activity
     public void onRequestPermissionsResult(int i, String[] strArr, int[] iArr) {
+        if (WamPermissionOnboarding.onRequestPermissionsResult(i)) {
+            continueNearestAfterOnboarding();
+            return;
+        }
         if (i == 123) {
-            if (iArr[0] == 0) {
+            if (WamPermissions.hasLocation(this)) {
                 this.nearestFragment.permissionGranted();
                 return;
             } else {
@@ -468,10 +742,16 @@ public class HomeActivity extends AppCompatActivity implements FavoriteStopsFrag
     protected void onPostCreate(Bundle bundle) {
         super.onPostCreate(bundle);
         this.mToggle.syncState();
+        applyToolbarNavigation(this.currentSection);
     }
 
     @Override // android.app.Activity
     public boolean onOptionsItemSelected(MenuItem menuItem) {
+        if (menuItem.getItemId() == android.R.id.home
+                && isSubsection()) {
+            leaveSubsection();
+            return true;
+        }
         if (this.mToggle.onOptionsItemSelected(menuItem)) {
             return true;
         }
@@ -480,6 +760,21 @@ public class HomeActivity extends AppCompatActivity implements FavoriteStopsFrag
             EditRoutesListActivity.showActivity(this);
         }
         return itemId == R.id.action_settings || super.onOptionsItemSelected(menuItem);
+    }
+
+    @Override // android.app.Activity, androidx.appcompat.app.AppCompatActivity
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            WamPermissionOnboarding.maybeShow(this);
+            continueNearestAfterOnboarding();
+        }
+    }
+
+    @Override // androidx.fragment.app.FragmentActivity, androidx.appcompat.app.AppCompatActivity, android.app.Activity
+    protected void onDestroy() {
+        WamPermissionOnboarding.cancelActive();
+        super.onDestroy();
     }
 
     /* JADX INFO: Access modifiers changed from: protected */
@@ -491,9 +786,7 @@ public class HomeActivity extends AppCompatActivity implements FavoriteStopsFrag
         } catch (Exception unused) {
         }
         super.onPause();
-    }
-
-    /* JADX INFO: Access modifiers changed from: protected */
+    }    /* JADX INFO: Access modifiers changed from: protected */
     @Override // androidx.fragment.app.FragmentActivity, android.app.Activity
     public void onResume() {
         WamUpdater.onResume(this);
@@ -512,15 +805,21 @@ public class HomeActivity extends AppCompatActivity implements FavoriteStopsFrag
         }
         registerReceiver(this.mLocationStateReceiver, new IntentFilter("android.location.PROVIDERS_CHANGED"));
         super.onResume();
+        updateLowVisionMenuItem();
         updateGuestButton();
+        WamNavA11y.apply(this.mNavView);
         getWindow().getDecorView().postDelayed(new Runnable() {
             @Override
             public void run() {
                 if (!isFinishing() && !isDestroyed() && hasWindowFocus()) {
                     CityAutoDetect.maybeSuggest(HomeActivity.this);
+                    WamPermissionOnboarding.maybeShow(HomeActivity.this);
+                    continueNearestAfterOnboarding();
                 }
             }
         }, 3500L);
+        WamPermissionOnboarding.maybeShow(this);
+        continueNearestAfterOnboarding();
     }
 
     /** Переключение города после подсказки по геолокации. */
@@ -553,15 +852,38 @@ public class HomeActivity extends AppCompatActivity implements FavoriteStopsFrag
         citySpecificOperations(target);
         WamTabs.applyIntent(this);
         updateGuestButton();
+        WamNavA11y.apply(this.mNavView);
+    }
+
+    private void updateLowVisionMenuItem() {
+        if (this.mNavView == null) {
+            return;
+        }
+        MenuItem item = this.mNavView.getMenu().findItem(R.id.nav_low_vision);
+        if (item == null) {
+            return;
+        }
+        item.setTitle(WamLowVision.isEnabled(this)
+                ? "Режим для слабовидящих: Включён"
+                : "Режим для слабовидящих: Выключен");
+    }
+
+    public void toggleLowVision() {
+        WamLowVision.setEnabled(this, !WamLowVision.isEnabled(this));
+        recreate();
     }
 
     private void updateGuestButton() {
-        if (this.guestButton == null) {
+        if (this.mNavView == null || this.globalDB == null) {
+            return;
+        }
+        MenuItem item = this.mNavView.getMenu().findItem(R.id.nav_guest_city);
+        if (item == null) {
             return;
         }
         String guest = GuestCityPrefs.getGuest(this);
         if (guest.length() == 0 || !this.globalDB.isCityInDB(guest)) {
-            this.guestButton.setVisibility(8);
+            item.setVisible(false);
             return;
         }
         NewCity guestCity = this.globalDB.getCityInfo(guest);
@@ -569,18 +891,10 @@ public class HomeActivity extends AppCompatActivity implements FavoriteStopsFrag
         String guestName = guestCity == null ? guest : guestCity.getName();
         String primaryName = primaryCity == null ? "основной город" : primaryCity.getName();
         boolean inGuest = guest.equals(this.currentCityId);
-        if (inGuest) {
-            this.guestButton.setText("Вернуться в " + primaryName);
-            this.guestButton.setContentDescription("Вы в гостевом городе " + guestName
-                    + ". Вернуться в основной город " + primaryName
-                    + ". Это кнопка переключения между основным и гостевым городом.");
-        } else {
-            this.guestButton.setText("Гостевой город: " + guestName);
-            this.guestButton.setContentDescription("Гостевой город " + guestName
-                    + ". Переключиться в гостевой город. Это второй город для поездок; "
-                    + "избранное и списки маршрутов у каждого города свои.");
-        }
-        this.guestButton.setVisibility(0);
+        item.setVisible(true);
+        item.setTitle(inGuest
+                ? "Вернуться в " + primaryName
+                : "Гостевой город: " + guestName);
     }
 
     @Override // com.noillicedert.bus_unofficial_client.fragments.FavoriteStopsFragment.OnFragmentInteractionListener
@@ -615,8 +929,31 @@ public class HomeActivity extends AppCompatActivity implements FavoriteStopsFrag
 
     @Override // com.noillicedert.bus_unofficial_client.fragments.NearestStopsFragment.OnFragmentInteractionListener
     public void onAskPermission() {
-        if (ContextCompat.checkSelfPermission(this, "android.permission.ACCESS_FINE_LOCATION") != 0) {
-            ActivityCompat.requestPermissions(this, new String[]{"android.permission.ACCESS_FINE_LOCATION"}, 123);
+        if (WamPermissions.hasLocation(this)) {
+            return;
+        }
+        if (!WamPermissionOnboarding.isDone(this) || WamPermissionOnboarding.isActive()) {
+            this.nearestNeedsPermissionAfterOnboarding = true;
+            WamPermissionOnboarding.maybeShow(this);
+            return;
+        }
+        WamPermissions.requestLocation(this, 123);
+    }
+
+    private void continueNearestAfterOnboarding() {
+        if (!this.nearestNeedsPermissionAfterOnboarding
+                || WamPermissionOnboarding.isActive()
+                || !WamPermissionOnboarding.isDone(this)) {
+            return;
+        }
+        this.nearestNeedsPermissionAfterOnboarding = false;
+        if (this.nearestFragment == null) {
+            return;
+        }
+        if (WamPermissions.hasLocation(this)) {
+            this.nearestFragment.permissionGranted();
+        } else {
+            this.nearestFragment.permissionDenied();
         }
     }
 
