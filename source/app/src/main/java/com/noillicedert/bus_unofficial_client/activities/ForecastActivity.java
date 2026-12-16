@@ -48,6 +48,7 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.noillicedert.bus_unofficial_client.R;
 import com.noillicedert.bus_unofficial_client.StopWatchService;
+import com.noillicedert.bus_unofficial_client.WamPermissions;
 import com.noillicedert.bus_unofficial_client.WamA11yFocus;
 import com.noillicedert.bus_unofficial_client.WamA11yScreens;
 import com.noillicedert.bus_unofficial_client.WamSettings;
@@ -108,6 +109,8 @@ public class ForecastActivity extends WamLowVisionActivity implements TransportM
     private final int REQUEST_CODE_STORAGE_PERMISSION = 123;
     private static final int REQUEST_TRIP_LOCATION = 301;
     private static final int REQUEST_TRIP_NOTIFICATIONS = 302;
+    private static final int REQUEST_STOPWATCH_NOTIFICATIONS = 303;
+    private static final int REQUEST_REMINDER_NOTIFICATIONS = 304;
     private static final long CACHE_MAX_AGE_MS = 5L * 60L * 1000L;
     private Timer autoUpdateTimer;
     private NewCity cityConfig;
@@ -149,6 +152,7 @@ public class ForecastActivity extends WamLowVisionActivity implements TransportM
     private NewRoute pendingRoute;
     private RoutePath pendingPath;
     private Journey pendingJourney;
+    private WamReminder pendingReminder;
     private boolean tripNotificationAsked;
     private final Handler tripHandler = new Handler(Looper.getMainLooper());
     private final Runnable tripPoll = new Runnable() {
@@ -667,9 +671,25 @@ public class ForecastActivity extends WamLowVisionActivity implements TransportM
     public void onResume() {
         super.onResume();
         StopWatchService.stop(this);
+        requestStopWatchNotificationIfNeeded();
         refreshData();
         tripHandler.removeCallbacks(tripPoll);
         tripHandler.post(tripPoll);
+    }
+
+    /**
+     * Фоновые объявления при заблокированном экране используют постоянное
+     * уведомление. Спрашиваем разрешение при открытии остановки, пока экран
+     * ещё разблокирован; один раз на установку.
+     */
+    private void requestStopWatchNotificationIfNeeded() {
+        if (!PreferenceStorage.isForecastAutoUpdateEnabled(this)
+                || WamPermissions.hasNotifications(this)) {
+            return;
+        }
+        if (WamPermissions.markAskedOnce(this, "stop_watch_notifications")) {
+            WamPermissions.requestNotifications(this, REQUEST_STOPWATCH_NOTIFICATIONS);
+        }
     }
 
     /* JADX INFO: Access modifiers changed from: protected */
@@ -1324,6 +1344,27 @@ public class ForecastActivity extends WamLowVisionActivity implements TransportM
             continueTripStart();
             return;
         }
+        if (i == REQUEST_STOPWATCH_NOTIFICATIONS) {
+            if (!WamPermissions.hasNotifications(this)) {
+                Toast.makeText(this,
+                        "Фоновые объявления будут без уведомления: разрешите уведомления в настройках",
+                        Toast.LENGTH_LONG).show();
+            }
+            return;
+        }
+        if (i == REQUEST_REMINDER_NOTIFICATIONS) {
+            WamReminder reminder = pendingReminder;
+            pendingReminder = null;
+            if (reminder != null) {
+                enableReminder(reminder);
+                if (!WamPermissions.hasNotifications(this)) {
+                    Toast.makeText(this,
+                            "Напоминание включено, но уведомление будет скрыто без разрешения",
+                            Toast.LENGTH_LONG).show();
+                }
+            }
+            return;
+        }
         if (i == 123) {
             if (iArr[0] != 0) {
                 Toast.makeText(this, "Нет доступа к накопителю", 0).show();
@@ -1474,10 +1515,19 @@ public class ForecastActivity extends WamLowVisionActivity implements TransportM
         reminder.forecastUrl = this.cityConfig.getStationForecastUrl(this.stop.getStopId());
         reminder.durationMinutes = duration;
         reminder.expiresAt = System.currentTimeMillis() + duration * 60000L;
+        if (!WamPermissions.hasNotifications(this)) {
+            pendingReminder = reminder;
+            WamPermissions.requestNotifications(this, REQUEST_REMINDER_NOTIFICATIONS);
+            return;
+        }
+        enableReminder(reminder);
+    }
+
+    private void enableReminder(WamReminder reminder) {
         WamReminderStore.put(this, reminder);
         WamReminderService.start(this);
-        String message = "Напоминание о маршруте " + label + " включено на "
-                + duration + " минут";
+        String message = "Напоминание о маршруте " + reminder.routeLabel + " включено на "
+                + reminder.durationMinutes + " минут";
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
         this.mSwipeLayout.announceForAccessibility(message);
     }

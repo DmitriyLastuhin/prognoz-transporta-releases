@@ -22,6 +22,7 @@ import com.noillicedert.bus_unofficial_client.R;
 import com.noillicedert.bus_unofficial_client.GuestCityPrefs;
 import com.noillicedert.bus_unofficial_client.WamInstaller;
 import com.noillicedert.bus_unofficial_client.WamLowVision;
+import com.noillicedert.bus_unofficial_client.WamPermissions;
 import com.noillicedert.bus_unofficial_client.WamSettings;
 import com.noillicedert.bus_unofficial_client.WamSpeech;
 import com.noillicedert.bus_unofficial_client.activities.PrefActivity;
@@ -79,6 +80,8 @@ public class PrefActivity extends WamLowVisionActivity {
         public static /* synthetic */ void lambda$null$0(DialogInterface dialogInterface, int i) {
         }
 
+        private static final int REQUEST_LOCATION_AUTO_CITY = 305;
+
         @Override // android.preference.PreferenceFragment, android.app.Fragment
         public void onCreate(Bundle bundle) {
             super.onCreate(bundle);
@@ -88,6 +91,22 @@ public class PrefActivity extends WamLowVisionActivity {
             installLowVisionSettings(preferenceScreen);
             installSpeechSettings(preferenceScreen);
             installTripSettings(preferenceScreen);
+            CheckBoxPreference autoCity =
+                    (CheckBoxPreference) preferenceScreen.findPreference("pref_auto_city");
+            if (autoCity != null) {
+                autoCity.setOnPreferenceChangeListener(new Preference.OnPreferenceChangeListener() {
+                    @Override
+                    public boolean onPreferenceChange(Preference preference, Object value) {
+                        if (Boolean.TRUE.equals(value)) {
+                            android.app.Activity activity = getActivity();
+                            if (activity != null && !WamPermissions.hasLocation(activity)) {
+                                WamPermissions.requestLocation(activity, REQUEST_LOCATION_AUTO_CITY);
+                            }
+                        }
+                        return true;
+                    }
+                });
+            }
             PrefActivity.cityPref = preferenceScreen.findPreference("current_city");
             PrefActivity.cityPref.setSummary(new GlobalDatabaseHelper(getActivity()).getCityInfo(GlobalDatabaseHelper.getCurrentCityId(getActivity())).getName());
             PrefActivity.guestPref = preferenceScreen.findPreference("pref_guest_city");
