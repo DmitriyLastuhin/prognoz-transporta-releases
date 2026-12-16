@@ -101,13 +101,11 @@ public final class WamTabs {
                 } catch (Throwable th) {
                 }
                 linearLayout.addView(frameLayout, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-                boolean lowVision = WamLowVision.isEnabled(activity);
-                int barHeight = 60;
-                if (lowVision) {
-                    float fontScale = activity.getResources().getConfiguration().fontScale;
-                    barHeight = (int) Math.ceil(44.0f + 42.0f * fontScale);
-                }
-                linearLayout.addView(buildBar(activity), new LinearLayout.LayoutParams(-1, dp(activity, barHeight)));
+                int barHeight = barHeight(activity);
+                View bar = buildBar(activity);
+                bar.setMinimumHeight(dp(activity, barHeight));
+                linearLayout.addView(bar, new LinearLayout.LayoutParams(
+                        -1, ViewGroup.LayoutParams.WRAP_CONTENT));
                 viewGroup.addView(linearLayout, new LinearLayout.LayoutParams(-1, -1));
                 sync(activity);
             }
@@ -115,20 +113,39 @@ public final class WamTabs {
         }
     }
 
+    private static int barHeight(Activity activity) {
+        if (WamLowVision.isEnabled(activity)) {
+            float fontScale = activity.getResources().getConfiguration().fontScale;
+            return (int) Math.ceil(44.0f + 42.0f * fontScale);
+        }
+        return 60;
+    }
+
     private static View buildBar(Activity activity) {
         boolean lowVision = WamLowVision.isEnabled(activity);
+        int height = barHeight(activity);
         LinearLayout linearLayout = new LinearLayout(activity);
         linearLayout.setOrientation(1);
         linearLayout.setBackgroundColor(lowVision ? WamLowVision.BLACK : color(activity, "primary", -6543440));
+        linearLayout.setMinimumHeight(dp(activity, height));
         View view = new View(activity);
         view.setBackgroundColor(lowVision ? WamLowVision.WHITE : 855638016);
         linearLayout.addView(view, new LinearLayout.LayoutParams(-1, Math.max(1, dp(activity, 1))));
         LinearLayout linearLayout2 = new LinearLayout(activity);
         linearLayout2.setOrientation(0);
         linearLayout2.setGravity(16);
-        linearLayout.addView(linearLayout2, new LinearLayout.LayoutParams(-1, 0, 1.0f));
-        linearLayout2.addView(buildTab(activity, 2, "all_nearest_24dp", "nearest"), new LinearLayout.LayoutParams(0, -1, 1.0f));
-        linearLayout2.addView(buildTab(activity, 1, "all_starfilled_24dp", "favorites"), new LinearLayout.LayoutParams(0, -1, 1.0f));
+        linearLayout2.setMinimumHeight(dp(activity, Math.max(48, height - 1)));
+        linearLayout.addView(linearLayout2, new LinearLayout.LayoutParams(
+                -1, ViewGroup.LayoutParams.WRAP_CONTENT));
+        View nearestTab = buildTab(activity, 2, "all_nearest_24dp", "nearest");
+        View favoritesTab = buildTab(activity, 1, "all_starfilled_24dp", "favorites");
+        int tabMinHeight = dp(activity, Math.max(48, height - 1));
+        nearestTab.setMinimumHeight(tabMinHeight);
+        favoritesTab.setMinimumHeight(tabMinHeight);
+        linearLayout2.addView(nearestTab, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
+        linearLayout2.addView(favoritesTab, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
         return linearLayout;
     }
 
@@ -140,13 +157,16 @@ public final class WamTabs {
             str3 = "Избранные остановки";
         }
         String str4 = str(activity, str2, str3);
+        String actionLabel = i == 2
+                ? "Открыть ближайшие остановки"
+                : "Открыть избранные остановки";
         LinearLayout linearLayout = new LinearLayout(activity);
         linearLayout.setOrientation(1);
         linearLayout.setGravity(17);
         linearLayout.setClickable(true);
         linearLayout.setFocusable(true);
         linearLayout.setTag(Integer.valueOf(i));
-        linearLayout.setContentDescription(str4);
+        linearLayout.setContentDescription(actionLabel);
         linearLayout.setPadding(0, dp(activity, 3), 0, dp(activity, 3));
         ImageView imageView = new ImageView(activity);
         int identifier = activity.getResources().getIdentifier(str, "drawable", activity.getPackageName());
@@ -160,7 +180,7 @@ public final class WamTabs {
         textView.setText(str4);
         textView.setTextSize(lowVision ? 14.0f : 11.0f);
         textView.setGravity(17);
-        textView.setMaxLines(2);
+        textView.setMaxLines(3);
         textView.setLayoutParams(new LinearLayout.LayoutParams(-2, -2));
         hideFromA11y(textView);
         linearLayout.addView(imageView);
@@ -222,11 +242,12 @@ public final class WamTabs {
                     }
                 }
             }
-            String str2 = i == 2 ? "nearest" : "favorites";
-            String str = i == 2 ? "Ближайшие остановки" : "Избранные остановки";
             // Подпись без слова «выбрана»: состояние TalkBack берёт из selected,
-            // иначе на выбранной вкладке оно звучит дважды.
-            view.setContentDescription(str(activity, str2, str));
+            // иначе на выбранной вкладке оно звучит дважды. «Открыть …» не
+            // совпадает с заголовком экрана и не дублирует его для сканера.
+            view.setContentDescription(i == 2
+                    ? "Открыть ближайшие остановки"
+                    : "Открыть избранные остановки");
         } catch (Throwable th) {
         }
     }

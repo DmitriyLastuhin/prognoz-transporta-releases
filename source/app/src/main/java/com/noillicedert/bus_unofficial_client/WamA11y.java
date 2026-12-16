@@ -94,10 +94,31 @@ public final class WamA11y {
             if (window == null || (decorView = window.getDecorView()) == null) {
                 return;
             }
+            fixToolbars(decorView);
             fix(decorView);
             WamA11yScreens.fixActivity(activity);
             decorView.getViewTreeObserver().addOnGlobalLayoutListener(new Layout(decorView));
         } catch (Throwable th) {
+        }
+    }
+
+    private static void fixToolbars(View view) {
+        if (view == null) {
+            return;
+        }
+        try {
+            if (view instanceof Toolbar) {
+                Toolbar toolbar = (Toolbar) view;
+                toolbar.setTitleTextAppearance(view.getContext(), R.style.WamToolbarTitle);
+                toolbar.setSubtitleTextAppearance(view.getContext(), R.style.WamToolbarSubtitle);
+            }
+            if (view instanceof ViewGroup) {
+                ViewGroup group = (ViewGroup) view;
+                for (int i = 0; i < group.getChildCount(); i++) {
+                    fixToolbars(group.getChildAt(i));
+                }
+            }
+        } catch (Throwable ignored) {
         }
     }
 
