@@ -26,10 +26,10 @@ import java.util.Iterator;
  */
 public class WamEta {
 
-    public static void announceChanges(View view, WamTripSpeech speech,
+    public static String announceChanges(View view, WamTripSpeech speech,
             ArrayList oldData, ArrayList newData) {
         if (view == null || newData == null) {
-            return;
+            return null;
         }
         HashSet<String> oldApproaching = new HashSet<>();
         collectApproachingKeys(oldData, oldApproaching);
@@ -83,7 +83,7 @@ public class WamEta {
             message.append(departedPart);
         }
         if (message.length() == 0) {
-            return;
+            return null;
         }
         message.append(".");
         Log.i("WamEta", message.toString());
@@ -93,6 +93,7 @@ public class WamEta {
             view.announceForAccessibility(message.toString());
         }
         vibrate(view, hasArrivals);
+        return message.toString();
     }
 
     private static boolean appendFresh(StringBuilder message, ArrayList<Transport> fresh) {

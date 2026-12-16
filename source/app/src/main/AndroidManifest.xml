@@ -86,6 +86,11 @@
             android:foregroundServiceType="dataSync" />
 
         <service
+            android:name="com.noillicedert.bus_unofficial_client.StopWatchService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <service
             android:name="com.noillicedert.bus_unofficial_client.trip.TripService"
             android:exported="false"
             android:foregroundServiceType="location" />

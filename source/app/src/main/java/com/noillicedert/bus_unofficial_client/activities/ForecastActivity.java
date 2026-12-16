@@ -15,6 +15,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Parcelable;
+import android.os.PowerManager;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -46,6 +47,7 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.noillicedert.bus_unofficial_client.R;
+import com.noillicedert.bus_unofficial_client.StopWatchService;
 import com.noillicedert.bus_unofficial_client.WamA11yFocus;
 import com.noillicedert.bus_unofficial_client.WamA11yScreens;
 import com.noillicedert.bus_unofficial_client.WamSettings;
@@ -664,6 +666,7 @@ public class ForecastActivity extends WamLowVisionActivity implements TransportM
     @Override // androidx.fragment.app.FragmentActivity, android.app.Activity
     public void onResume() {
         super.onResume();
+        StopWatchService.stop(this);
         refreshData();
         tripHandler.removeCallbacks(tripPoll);
         tripHandler.post(tripPoll);
@@ -674,6 +677,27 @@ public class ForecastActivity extends WamLowVisionActivity implements TransportM
     public void onPause() {
         super.onPause();
         tripHandler.removeCallbacks(tripPoll);
+        boolean screenOff = false;
+        try {
+            PowerManager powerManager = (PowerManager) getSystemService(POWER_SERVICE);
+            screenOff = powerManager != null && !powerManager.isInteractive();
+        } catch (Throwable ignored) {
+        }
+        if (screenOff && PreferenceStorage.isForecastAutoUpdateEnabled(this)) {
+            // Экран заблокирован: не прекращаем обновление остановки, а
+            // уведомление и wake lock не дают процессу уснуть.
+            if (this.stop != null && this.cityConfig != null && this.stop.getStopId() != null) {
+                StopWatchService.start(this, this.cityConfig.getId(),
+                        this.stop.getStopId().getId(), this.stop.getStopId().getType(),
+                        this.stop.getName());
+            }
+        } else {
+            stopForecastUpdates();
+            StopWatchService.stop(this);
+        }
+    }
+
+    private void stopForecastUpdates() {
         if (this.autoUpdateTimer != null) {
             this.autoUpdateTimer.cancel();
         }
@@ -686,6 +710,8 @@ public class ForecastActivity extends WamLowVisionActivity implements TransportM
 
     @Override
     public void onDestroy() {
+        StopWatchService.stop(this);
+        stopForecastUpdates();
         if (this.announcementSpeech != null) {
             this.announcementSpeech.shutdown();
             this.announcementSpeech = null;
@@ -1692,8 +1718,11 @@ public class ForecastActivity extends WamLowVisionActivity implements TransportM
                 WamA11yFocus.restore(ForecastActivity.this.mRecyclerView, focused);
             }
             if (!this.fromCache && !this.staleExpired && !this.noInternet && !this.loadFailed) {
-                WamEta.announceChanges(ForecastActivity.this.mSwipeLayout,
+                String etaMessage = WamEta.announceChanges(ForecastActivity.this.mSwipeLayout,
                         ForecastActivity.this.announcementSpeech(), arrayList2, arrayList);
+                if (etaMessage != null) {
+                    StopWatchService.updateAnnouncement(etaMessage);
+                }
             }
             if (this.staleExpired) {
                 ForecastActivity.this.mLastUpdate.setText("Сохранённый прогноз устарел (на " + cachedTime + ")");
