@@ -9,6 +9,7 @@ import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -242,14 +243,19 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
                 boolean noSelection = !HomeActivity.this.drawerItemSelected;
                 boolean mainDestination = noSelection
                         || HomeActivity.this.drawerMainDestination;
+                boolean onMain = HomeActivity.this.currentSection == 1
+                        || HomeActivity.this.currentSection == 2;
                 HomeActivity.this.drawerItemSelected = false;
                 HomeActivity.this.drawerMainDestination = false;
+                boolean restored;
                 if (noSelection) {
-                    HomeActivity.this.restoreDrawerReturnFocus();
+                    restored = HomeActivity.this.restoreDrawerReturnFocus(
+                            onMain ? HomeActivity.this.menuExitText() : null);
                 } else {
                     HomeActivity.this.drawerReturnFocus = null;
+                    restored = false;
                 }
-                if (mainDestination) {
+                if (mainDestination && !restored) {
                     HomeActivity.this.announceMenuExit();
                 }
             }
@@ -449,13 +455,20 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
     }
 
     private void announceMenuExit() {
+        String text = menuExitText();
+        if (text != null) {
+            announceText(text);
+        }
+    }
+
+    private String menuExitText() {
         if (this.currentSection != 1 && this.currentSection != 2) {
-            return;
+            return null;
         }
         String where = this.currentSection == 1
                 ? "Избранные остановки"
                 : "Главный экран";
-        announceText("Выход из меню, " + where);
+        return "Выход из меню, " + where;
     }
 
     private void announceText(final String message) {
@@ -492,7 +505,7 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
         }
     }
 
-    private void restoreDrawerReturnFocus() {
+    private boolean restoreDrawerReturnFocus(final String exitPhrase) {
         View target = this.drawerReturnFocus;
         if (target == null || !target.isAttachedToWindow() || !target.isShown()) {
             target = findViewWithDescription("Меню");
@@ -502,7 +515,20 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
         }
         this.drawerReturnFocus = null;
         if (target == null) {
-            return;
+            return false;
+        }
+        final CharSequence originalDescription = target.getContentDescription();
+        final boolean toolbarNav = originalDescription != null
+                && ("Меню".contentEquals(originalDescription)
+                || "Перейти вверх".contentEquals(originalDescription));
+        final boolean patchLabel = exitPhrase != null && toolbarNav;
+        if (patchLabel) {
+            String combined = exitPhrase;
+            if (originalDescription.toString().trim().length() > 0) {
+                combined = combined + ", " + originalDescription.toString().trim();
+            }
+            target.setContentDescription(combined);
+            restoreFocusLabelWhenLeft(target, originalDescription);
         }
         final View view = target;
         view.postDelayed(new Runnable() {
@@ -511,13 +537,40 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
                 try {
                     if (!isFinishing() && !isDestroyed() && view.isAttachedToWindow()
                             && view.isShown()) {
-                        view.performAccessibilityAction(
+                        boolean focused = view.performAccessibilityAction(
                                 AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
+                        if (!focused && exitPhrase != null) {
+                            getWindow().getDecorView().announceForAccessibility(exitPhrase);
+                            if (patchLabel) {
+                                view.setContentDescription(originalDescription);
+                                view.setAccessibilityDelegate(null);
+                            }
+                        }
+                    } else if (patchLabel) {
+                        view.setContentDescription(originalDescription);
+                        view.setAccessibilityDelegate(null);
                     }
                 } catch (Throwable ignored) {
                 }
             }
-        }, 100L);
+        }, exitPhrase != null && !patchLabel ? 3000L : 100L);
+        return exitPhrase == null || patchLabel;
+    }
+
+    private void restoreFocusLabelWhenLeft(final View view, final CharSequence original) {
+        view.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void sendAccessibilityEvent(View host, int eventType) {
+                super.sendAccessibilityEvent(host, eventType);
+                if (eventType == AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED) {
+                    try {
+                        host.setContentDescription(original);
+                    } catch (Throwable ignored) {
+                    }
+                    host.setAccessibilityDelegate(null);
+                }
+            }
+        });
     }
 
     private View findAccessibilityFocused(View view) {
