@@ -22,21 +22,11 @@
 
             <Button android:textSize="18sp" android:id="@+id/trip_next_button" android:enabled="false" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:minHeight="56dp" android:textAllCaps="false" android:text="Следующая остановка" />
 
-            <TextView android:textSize="16sp" android:textStyle="bold" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="28dp" android:text="Настройки объявлений" />
+            <TextView android:textSize="16sp" android:textStyle="bold" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="28dp" android:text="Настройки объявления остановок" />
 
-            <CheckBox android:textSize="16sp" android:id="@id/trip_announce_distance" android:layout_width="fill_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Объявлять расстояние до остановки" />
+            <TextView android:textSize="16sp" android:textColor="?android:attr/textColorSecondary" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Дистанция приближения, объявление проезда, «Только избранные остановки» и вибрация — в «Настройках» → «Объявление остановок». Синтезатор речи и скорость речи — в «Специальных возможностях»." />
 
-            <Button android:textSize="16sp" android:id="@id/trip_distance_pick" style="?android:attr/borderlessButtonStyle" android:layout_width="fill_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:textAllCaps="false" android:gravity="start|center_vertical" android:text="Дистанция приближения: 250 метров" />
-
-            <CheckBox android:textSize="16sp" android:id="@id/trip_announce_passed" android:layout_width="fill_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Объявлять проезд остановки" />
-
-            <CheckBox android:textSize="16sp" android:id="@+id/trip_only_favorites" android:layout_width="fill_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Только избранные остановки" />
-
-            <CheckBox android:textSize="16sp" android:id="@id/trip_vibrate" android:layout_width="fill_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="Вибрация перед объявлением" />
-
-            <TextView android:textSize="14sp" android:textColor="?android:attr/textColorSecondary" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Синтезатор речи, скорость речи и проверка голоса — в Настройках приложения, раздел «Специальные возможности»." />
-
-            <TextView android:textSize="14sp" android:textColor="?android:attr/textColorSecondary" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:text="Нажмите «Начать поездку» и уберите телефон в карман. Приложение определяет движение по геолокации и объявляет приближающиеся остановки. Экран можно погасить — объявления продолжат работать. Остановить поездку можно кнопкой выше или в уведомлении." />
+            <TextView android:textSize="14sp" android:textColor="?android:attr/textColorSecondary" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:text="Поездку запускают кнопкой «Начать поездку» на экране остановки. Этот экран открывается из уведомления и позволяет остановить поездку, повторить объявление или перейти к следующей остановке. Экран можно погасить — объявления продолжат работать." />
 
         </LinearLayout>
 

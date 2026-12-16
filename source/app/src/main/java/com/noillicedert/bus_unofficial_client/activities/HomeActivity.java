@@ -344,9 +344,6 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
                 case R.id.nav_nearest /* 2131362005 */:
                     homeActivity.showFragment(2, true);
                     return false;
-                case R.id.nav_trip:
-                    homeActivity.startActivity(new Intent(homeActivity, TripActivity.class));
-                    return false;
                 case R.id.nav_routes /* 2131362006 */:
                     homeActivity.showRoutes();
                     return false;

@@ -1,6 +1,7 @@
 package com.noillicedert.bus_unofficial_client.activities;
 
 import android.content.DialogInterface;
+import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -86,6 +87,7 @@ public class PrefActivity extends WamLowVisionActivity {
             WamSettings.install(preferenceScreen);
             installLowVisionSettings(preferenceScreen);
             installSpeechSettings(preferenceScreen);
+            installTripSettings(preferenceScreen);
             PrefActivity.cityPref = preferenceScreen.findPreference("current_city");
             PrefActivity.cityPref.setSummary(new GlobalDatabaseHelper(getActivity()).getCityInfo(GlobalDatabaseHelper.getCurrentCityId(getActivity())).getName());
             PrefActivity.guestPref = preferenceScreen.findPreference("pref_guest_city");
@@ -254,6 +256,133 @@ public class PrefActivity extends WamLowVisionActivity {
             });
             category.addPreference(test);
             updateSpeechSummaries();
+        }
+
+        private void installTripSettings(PreferenceScreen screen) {
+            final android.content.Context context = getActivity();
+            if (context == null) {
+                return;
+            }
+            PreferenceCategory category = (PreferenceCategory) screen.findPreference("category_trip");
+            if (category == null) {
+                category = new PreferenceCategory(context);
+                category.setTitle("Объявление остановок");
+                screen.addPreference(category);
+            }
+
+            final CheckBoxPreference announceDistance = new CheckBoxPreference(context);
+            announceDistance.setKey("pref_trip_announce_distance_ui");
+            announceDistance.setTitle("Объявлять расстояние до остановки");
+            announceDistance.setChecked(TripPrefs.announceDistance(context));
+            announceDistance.setSummary(TripPrefs.announceDistance(context) ? "Включено" : "Выключено");
+            announceDistance.setOnPreferenceChangeListener(new Preference.OnPreferenceChangeListener() {
+                @Override
+                public boolean onPreferenceChange(Preference preference, Object value) {
+                    boolean enabled = Boolean.TRUE.equals(value);
+                    TripPrefs.setAnnounceDistance(context, enabled);
+                    preference.setSummary(enabled ? "Включено" : "Выключено");
+                    TripService.applyPrefs(context);
+                    return true;
+                }
+            });
+            category.addPreference(announceDistance);
+
+            final Preference distancePref = new Preference(context);
+            distancePref.setKey("pref_trip_approach_ui");
+            distancePref.setTitle("Дистанция приближения");
+            distancePref.setSummary("Сейчас: " + TripPrefs.approachMeters(context) + " метров");
+            distancePref.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
+                @Override
+                public boolean onPreferenceClick(Preference preference) {
+                    showTripDistanceDialog(context, preference);
+                    return true;
+                }
+            });
+            category.addPreference(distancePref);
+
+            final CheckBoxPreference announcePassed = new CheckBoxPreference(context);
+            announcePassed.setKey("pref_trip_announce_passed_ui");
+            announcePassed.setTitle("Объявлять проезд остановки");
+            announcePassed.setChecked(TripPrefs.announcePassed(context));
+            announcePassed.setSummary(TripPrefs.announcePassed(context) ? "Включено" : "Выключено");
+            announcePassed.setOnPreferenceChangeListener(new Preference.OnPreferenceChangeListener() {
+                @Override
+                public boolean onPreferenceChange(Preference preference, Object value) {
+                    boolean enabled = Boolean.TRUE.equals(value);
+                    TripPrefs.setAnnouncePassed(context, enabled);
+                    preference.setSummary(enabled ? "Включено" : "Выключено");
+                    TripService.applyPrefs(context);
+                    return true;
+                }
+            });
+            category.addPreference(announcePassed);
+
+            final CheckBoxPreference onlyFavorites = new CheckBoxPreference(context);
+            onlyFavorites.setKey("pref_trip_only_favorites_ui");
+            onlyFavorites.setTitle("Только избранные остановки");
+            onlyFavorites.setChecked(TripPrefs.onlyFavorites(context));
+            onlyFavorites.setSummary(TripPrefs.onlyFavorites(context) ? "Включено" : "Выключено");
+            onlyFavorites.setOnPreferenceChangeListener(new Preference.OnPreferenceChangeListener() {
+                @Override
+                public boolean onPreferenceChange(Preference preference, Object value) {
+                    boolean enabled = Boolean.TRUE.equals(value);
+                    TripPrefs.setOnlyFavorites(context, enabled);
+                    preference.setSummary(enabled ? "Включено" : "Выключено");
+                    if (TripService.isRunning()) {
+                        try {
+                            context.startService(new Intent(context, TripService.class)
+                                    .setAction(TripService.ACTION_RELOAD));
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                    return true;
+                }
+            });
+            category.addPreference(onlyFavorites);
+
+            final CheckBoxPreference vibrate = new CheckBoxPreference(context);
+            vibrate.setKey("pref_trip_vibrate_ui");
+            vibrate.setTitle("Вибрация перед объявлением");
+            vibrate.setChecked(TripPrefs.vibrate(context));
+            vibrate.setSummary(TripPrefs.vibrate(context) ? "Включено" : "Выключено");
+            vibrate.setOnPreferenceChangeListener(new Preference.OnPreferenceChangeListener() {
+                @Override
+                public boolean onPreferenceChange(Preference preference, Object value) {
+                    boolean enabled = Boolean.TRUE.equals(value);
+                    TripPrefs.setVibrate(context, enabled);
+                    preference.setSummary(enabled ? "Включено" : "Выключено");
+                    TripService.applyPrefs(context);
+                    return true;
+                }
+            });
+            category.addPreference(vibrate);
+        }
+
+        private void showTripDistanceDialog(final android.content.Context context,
+                                            final Preference preference) {
+            final int[] values = TripPrefs.APPROACH_VALUES;
+            String[] items = new String[values.length];
+            int current = TripPrefs.approachMeters(context);
+            int checked = 0;
+            for (int i = 0; i < values.length; i++) {
+                items[i] = values[i] + " метров";
+                if (values[i] == current) {
+                    checked = i;
+                }
+            }
+            new AlertDialog.Builder(context)
+                    .setTitle("Дистанция приближения")
+                    .setSingleChoiceItems(items, checked, new DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(DialogInterface dialog, int which) {
+                            TripPrefs.setApproachMeters(context, values[which]);
+                            TripService.applyPrefs(context);
+                            preference.setSummary("Сейчас: " + values[which] + " метров");
+                            dialog.dismiss();
+                        }
+                    })
+                    .setNegativeButton("Отмена", null)
+                    .show();
         }
 
         private void updateSpeechSummaries() {

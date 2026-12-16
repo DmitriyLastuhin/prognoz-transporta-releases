@@ -13,7 +13,6 @@ import android.os.Looper;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.Button;
-import android.widget.CheckBox;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -51,11 +50,6 @@ public class TripActivity extends WamLowVisionActivity {
     private Button startButton;
     private Button repeatButton;
     private Button nextButton;
-    private CheckBox distanceCheck;
-    private Button distancePick;
-    private CheckBox passedCheck;
-    private CheckBox onlyFavoritesCheck;
-    private CheckBox vibrateCheck;
 
     private boolean notificationAsked;
     /** Прошлая поездка оборвалась без «Остановить» (службу выгрузила система). */
@@ -95,34 +89,11 @@ public class TripActivity extends WamLowVisionActivity {
         startButton = (Button) findViewById(R.id.trip_button);
         repeatButton = (Button) findViewById(R.id.trip_repeat);
         nextButton = (Button) findViewById(R.id.trip_next_button);
-        distanceCheck = (CheckBox) findViewById(R.id.trip_announce_distance);
-        distancePick = (Button) findViewById(R.id.trip_distance_pick);
-        passedCheck = (CheckBox) findViewById(R.id.trip_announce_passed);
-        onlyFavoritesCheck = (CheckBox) findViewById(R.id.trip_only_favorites);
-        vibrateCheck = (CheckBox) findViewById(R.id.trip_vibrate);
 
         startButton.setOnClickListener(view -> onStartStopClicked());
         repeatButton.setOnClickListener(view -> sendAction(TripService.ACTION_REPEAT));
         nextButton.setOnClickListener(view -> sendAction(TripService.ACTION_NEXT));
-        distanceCheck.setOnClickListener(view -> {
-            TripPrefs.setAnnounceDistance(this, distanceCheck.isChecked());
-            TripService.applyPrefs(this);
-        });
-        passedCheck.setOnClickListener(view -> {
-            TripPrefs.setAnnouncePassed(this, passedCheck.isChecked());
-            TripService.applyPrefs(this);
-        });
-        onlyFavoritesCheck.setChecked(TripPrefs.onlyFavorites(this));
-        onlyFavoritesCheck.setOnClickListener(view -> {
-            TripPrefs.setOnlyFavorites(this, onlyFavoritesCheck.isChecked());
-            if (TripService.isRunning()) {
-                sendAction(TripService.ACTION_RELOAD);
-            }
-        });
-        vibrateCheck.setOnClickListener(view -> TripPrefs.setVibrate(this, vibrateCheck.isChecked()));
-        distancePick.setOnClickListener(view -> showDistanceDialog());
 
-        loadPrefsIntoViews();
         interrupted = !TripService.isRunning() && TripPrefs.isActive(this);
         if (interrupted) {
             TripPrefs.setActive(this, false);
@@ -275,47 +246,6 @@ public class TripActivity extends WamLowVisionActivity {
             startActivity(intent);
         } catch (Throwable ignored) {
         }
-    }
-
-    // ------------------------------------------------------------------
-    // Настройки
-    // ------------------------------------------------------------------
-
-    private void loadPrefsIntoViews() {
-        distanceCheck.setChecked(TripPrefs.announceDistance(this));
-        passedCheck.setChecked(TripPrefs.announcePassed(this));
-        vibrateCheck.setChecked(TripPrefs.vibrate(this));
-        updateDistanceLabel();
-    }
-
-    private void updateDistanceLabel() {
-        distancePick.setText("Дистанция приближения: " + TripPrefs.approachMeters(this) + " метров");
-    }
-
-    private void showDistanceDialog() {
-        final int[] values = TripPrefs.APPROACH_VALUES;
-        String[] items = new String[values.length];
-        int checked = 0;
-        int current = TripPrefs.approachMeters(this);
-        for (int i = 0; i < values.length; i++) {
-            items[i] = values[i] + " метров";
-            if (values[i] == current) {
-                checked = i;
-            }
-        }
-        new AlertDialog.Builder(this)
-                .setTitle("Дистанция приближения")
-                .setSingleChoiceItems(items, checked, new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        TripPrefs.setApproachMeters(TripActivity.this, values[which]);
-                        TripService.applyPrefs(TripActivity.this);
-                        updateDistanceLabel();
-                        dialog.dismiss();
-                    }
-                })
-                .setNegativeButton("Отмена", null)
-                .show();
     }
 
     // ------------------------------------------------------------------
