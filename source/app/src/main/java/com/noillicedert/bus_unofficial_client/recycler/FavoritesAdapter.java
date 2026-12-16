@@ -168,6 +168,8 @@ public class FavoritesAdapter extends RecyclerView.Adapter<FavoritesAdapter.View
         if (deleteItem != null) {
             deleteItem.setContentDescription("Удалить остановку " + context + " из избранного");
         }
+        WamA11yActions.clearActionTooltips(viewHolder.toolbar,
+                R.id.action_edit, R.id.action_delete);
         viewHolder.stop = favoriteStop;
         viewHolder.itemView.setActivated(this.mSelected.get(i));
         final int position = i;
