@@ -46,6 +46,7 @@ import com.google.android.gms.location.LocationServices;
 import com.google.android.gms.tasks.OnFailureListener;
 import com.google.android.gms.tasks.OnSuccessListener;
 import com.noillicedert.bus_unofficial_client.R;
+import com.noillicedert.bus_unofficial_client.WamPermissions;
 import com.noillicedert.bus_unofficial_client.WamA11yActions;
 import com.noillicedert.bus_unofficial_client.WamLowVision;
 import com.noillicedert.bus_unofficial_client.WamSettings;
@@ -543,10 +544,8 @@ public final class SearchActivity extends WamLowVisionActivity {
             Toast.makeText(this, "Снова по алфавиту", 0).show();
             return;
         }
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
-                != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(this,
-                    new String[]{Manifest.permission.ACCESS_FINE_LOCATION}, REQUEST_LOCATION);
+        if (!WamPermissions.hasLocation(this)) {
+            WamPermissions.requestLocation(this, REQUEST_LOCATION);
             return;
         }
         enableNearby();
@@ -630,7 +629,7 @@ public final class SearchActivity extends WamLowVisionActivity {
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == REQUEST_LOCATION) {
-            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            if (WamPermissions.hasLocation(this)) {
                 enableNearby();
             } else {
                 this.mNearbyMode = false;

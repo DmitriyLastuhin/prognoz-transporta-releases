@@ -26,6 +26,7 @@ import com.google.android.gms.location.LocationServices;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.noillicedert.bus_unofficial_client.R;
+import com.noillicedert.bus_unofficial_client.WamPermissions;
 import com.noillicedert.bus_unofficial_client.WamInsets;
 import com.noillicedert.bus_unofficial_client.WamLowVision;
 import com.noillicedert.bus_unofficial_client.WamSettings;
@@ -387,7 +388,7 @@ public final class MapActivity extends WamLowVisionActivity implements GoogleApi
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
                 GoogleApiClient googleApiClient;
-                if (ContextCompat.checkSelfPermission(MapActivity.this, "android.permission.ACCESS_FINE_LOCATION") == 0) {
+                if (WamPermissions.hasLocation(MapActivity.this)) {
                     MapActivity.this.mGoogleApiClient = new GoogleApiClient.Builder(MapActivity.this).addConnectionCallbacks(MapActivity.this).addOnConnectionFailedListener(new GoogleApiClient.OnConnectionFailedListener() { // from class: com.noillicedert.bus_unofficial_client.activities.MapActivity$getLocationButtonListener$1.1
                         @Override // com.google.android.gms.common.api.GoogleApiClient.OnConnectionFailedListener
                         public final void onConnectionFailed(ConnectionResult connectionResult) {
@@ -401,7 +402,7 @@ public final class MapActivity extends WamLowVisionActivity implements GoogleApi
                     googleApiClient.connect();
                     return;
                 }
-                ActivityCompat.requestPermissions(MapActivity.this, new String[]{"android.permission.ACCESS_FINE_LOCATION"}, 124);
+                WamPermissions.requestLocation(MapActivity.this, 124);
             }
         };
     }
@@ -518,10 +519,11 @@ public final class MapActivity extends WamLowVisionActivity implements GoogleApi
                 startActivity(intent);
                 return;
             case 124:
-                if (grantResults[0] != 0) {
+                if (!WamPermissions.hasLocation(this)) {
                     Toast.makeText(this, "Нет доступа к местоположению", 0).show();
                     return;
                 }
+                getLocationButtonListener().onClick(null);
                 return;
             default:
                 super.onRequestPermissionsResult(i, permissions, grantResults);

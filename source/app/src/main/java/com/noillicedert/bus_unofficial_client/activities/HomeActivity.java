@@ -36,6 +36,8 @@ import com.noillicedert.bus_unofficial_client.WamHelp;
 import com.noillicedert.bus_unofficial_client.WamLowVision;
 import com.noillicedert.bus_unofficial_client.WamNavA11y;
 import com.noillicedert.bus_unofficial_client.WamNearby;
+import com.noillicedert.bus_unofficial_client.WamPermissionOnboarding;
+import com.noillicedert.bus_unofficial_client.WamPermissions;
 import com.noillicedert.bus_unofficial_client.WamSupport;
 import com.noillicedert.bus_unofficial_client.WamTabs;
 import com.noillicedert.bus_unofficial_client.WamUpdater;
@@ -68,6 +70,7 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
     private NavigationView mNavView;
     private ActionBarDrawerToggle mToggle;
     private NearestStopsFragment nearestFragment;
+    private boolean nearestNeedsPermissionAfterOnboarding;
     private TextView url;
     private final int REQUEST_CODE_ASK_PERMISSIONS = 123;
     private final int REQUEST_CODE_PICK_CITY = 124;
@@ -674,10 +677,14 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
         }
     }
 
-    @Override // androidx.fragment.app.FragmentActivity, android.app.Activity, androidx.core.app.ActivityCompat.OnRequestPermissionsResultCallback
+    @Override // androidx.fragment.app.FragmentActivity, android.app.Activity
     public void onRequestPermissionsResult(int i, String[] strArr, int[] iArr) {
+        if (WamPermissionOnboarding.onRequestPermissionsResult(i)) {
+            continueNearestAfterOnboarding();
+            return;
+        }
         if (i == 123) {
-            if (iArr[0] == 0) {
+            if (WamPermissions.hasLocation(this)) {
                 this.nearestFragment.permissionGranted();
                 return;
             } else {
@@ -755,6 +762,21 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
         return itemId == R.id.action_settings || super.onOptionsItemSelected(menuItem);
     }
 
+    @Override // android.app.Activity, androidx.appcompat.app.AppCompatActivity
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            WamPermissionOnboarding.maybeShow(this);
+            continueNearestAfterOnboarding();
+        }
+    }
+
+    @Override // androidx.fragment.app.FragmentActivity, androidx.appcompat.app.AppCompatActivity, android.app.Activity
+    protected void onDestroy() {
+        WamPermissionOnboarding.cancelActive();
+        super.onDestroy();
+    }
+
     /* JADX INFO: Access modifiers changed from: protected */
     @Override // androidx.fragment.app.FragmentActivity, android.app.Activity
     public void onPause() {
@@ -764,9 +786,7 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
         } catch (Exception unused) {
         }
         super.onPause();
-    }
-
-    /* JADX INFO: Access modifiers changed from: protected */
+    }    /* JADX INFO: Access modifiers changed from: protected */
     @Override // androidx.fragment.app.FragmentActivity, android.app.Activity
     public void onResume() {
         WamUpdater.onResume(this);
@@ -793,9 +813,13 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
             public void run() {
                 if (!isFinishing() && !isDestroyed() && hasWindowFocus()) {
                     CityAutoDetect.maybeSuggest(HomeActivity.this);
+                    WamPermissionOnboarding.maybeShow(HomeActivity.this);
+                    continueNearestAfterOnboarding();
                 }
             }
         }, 3500L);
+        WamPermissionOnboarding.maybeShow(this);
+        continueNearestAfterOnboarding();
     }
 
     /** Переключение города после подсказки по геолокации. */
@@ -905,8 +929,31 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
 
     @Override // com.noillicedert.bus_unofficial_client.fragments.NearestStopsFragment.OnFragmentInteractionListener
     public void onAskPermission() {
-        if (ContextCompat.checkSelfPermission(this, "android.permission.ACCESS_FINE_LOCATION") != 0) {
-            ActivityCompat.requestPermissions(this, new String[]{"android.permission.ACCESS_FINE_LOCATION"}, 123);
+        if (WamPermissions.hasLocation(this)) {
+            return;
+        }
+        if (!WamPermissionOnboarding.isDone(this) || WamPermissionOnboarding.isActive()) {
+            this.nearestNeedsPermissionAfterOnboarding = true;
+            WamPermissionOnboarding.maybeShow(this);
+            return;
+        }
+        WamPermissions.requestLocation(this, 123);
+    }
+
+    private void continueNearestAfterOnboarding() {
+        if (!this.nearestNeedsPermissionAfterOnboarding
+                || WamPermissionOnboarding.isActive()
+                || !WamPermissionOnboarding.isDone(this)) {
+            return;
+        }
+        this.nearestNeedsPermissionAfterOnboarding = false;
+        if (this.nearestFragment == null) {
+            return;
+        }
+        if (WamPermissions.hasLocation(this)) {
+            this.nearestFragment.permissionGranted();
+        } else {
+            this.nearestFragment.permissionDenied();
         }
     }
 

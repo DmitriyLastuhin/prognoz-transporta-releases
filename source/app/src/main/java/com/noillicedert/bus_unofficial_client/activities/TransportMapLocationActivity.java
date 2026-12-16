@@ -34,6 +34,7 @@ import com.google.android.gms.location.LocationServices;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.noillicedert.bus_unofficial_client.R;
+import com.noillicedert.bus_unofficial_client.WamPermissions;
 import com.noillicedert.bus_unofficial_client.WamSettings;
 import com.noillicedert.bus_unofficial_client.WamMapA11y;
 import com.noillicedert.bus_unofficial_client.WamVehicleCardA11y;
@@ -223,8 +224,8 @@ public class TransportMapLocationActivity extends WamLowVisionActivity implement
     }
 
     public static /* synthetic */ void lambda$onCreate$4(TransportMapLocationActivity transportMapLocationActivity, View view) {
-        if (ContextCompat.checkSelfPermission(transportMapLocationActivity, "android.permission.ACCESS_FINE_LOCATION") != 0) {
-            ActivityCompat.requestPermissions(transportMapLocationActivity, new String[]{"android.permission.ACCESS_FINE_LOCATION"}, 124);
+        if (!WamPermissions.hasLocation(transportMapLocationActivity)) {
+            WamPermissions.requestLocation(transportMapLocationActivity, 124);
             return;
         }
         transportMapLocationActivity.mGoogleApiClient = new GoogleApiClient.Builder(transportMapLocationActivity).addConnectionCallbacks(transportMapLocationActivity).addOnConnectionFailedListener(new GoogleApiClient.OnConnectionFailedListener() { // from class: com.noillicedert.bus_unofficial_client.activities.-$$Lambda$TransportMapLocationActivity$g-KMfD3ThiHoOHMbMOIdU1WrJKs

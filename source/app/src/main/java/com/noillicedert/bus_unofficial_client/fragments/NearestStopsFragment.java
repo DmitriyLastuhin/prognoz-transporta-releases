@@ -34,6 +34,7 @@ import com.google.android.gms.tasks.Task;
 import com.noillicedert.bus_unofficial_client.R;
 import com.noillicedert.bus_unofficial_client.WamA11yFocus;
 import com.noillicedert.bus_unofficial_client.WamNearby;
+import com.noillicedert.bus_unofficial_client.WamPermissions;
 import com.noillicedert.bus_unofficial_client.entities.NewStop;
 import com.noillicedert.bus_unofficial_client.recycler.NearestAdapter;
 import com.noillicedert.bus_unofficial_client.utils.db.CityDatabaseHelper;
@@ -176,7 +177,7 @@ public class NearestStopsFragment extends Fragment implements NearestAdapter.Vie
         if (this.mLocationDisabled) {
             return;
         }
-        if (ContextCompat.checkSelfPermission(getContext(), "android.permission.ACCESS_FINE_LOCATION") == 0) {
+        if (WamPermissions.hasLocation(getContext())) {
             this.mDenied = false;
             this.mDeniedPermanently = false;
             checkIsLocationEnabled();
@@ -326,7 +327,8 @@ public class NearestStopsFragment extends Fragment implements NearestAdapter.Vie
 
     public void permissionDenied() {
         this.mDenied = true;
-        this.mDeniedPermanently = true ^ shouldShowRequestPermissionRationale("android.permission.ACCESS_FINE_LOCATION");
+        this.mDeniedPermanently = !shouldShowRequestPermissionRationale("android.permission.ACCESS_FINE_LOCATION")
+                && !shouldShowRequestPermissionRationale("android.permission.ACCESS_COARSE_LOCATION");
     }
 
     public void onLocationSettingsChanged() {
