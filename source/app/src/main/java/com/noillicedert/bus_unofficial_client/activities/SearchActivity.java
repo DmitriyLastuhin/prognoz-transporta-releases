@@ -46,8 +46,6 @@ import com.google.android.gms.location.LocationServices;
 import com.google.android.gms.tasks.OnFailureListener;
 import com.google.android.gms.tasks.OnSuccessListener;
 import com.noillicedert.bus_unofficial_client.R;
-import com.noillicedert.bus_unofficial_client.CityBounds;
-import com.noillicedert.bus_unofficial_client.GuestCityPrefs;
 import com.noillicedert.bus_unofficial_client.WamA11yActions;
 import com.noillicedert.bus_unofficial_client.WamLowVision;
 import com.noillicedert.bus_unofficial_client.WamSettings;
@@ -126,11 +124,6 @@ public final class SearchActivity extends WamLowVisionActivity {
     private LocationCallback mOneShotLocationCallback;
     private boolean mNearbyMode;
     private String currentCityId;
-    private String currentCityName;
-    private String secondCityId;
-    private String secondCityName;
-    private GeoPoint currentCityCenter;
-    private GeoPoint secondCityCenter;
     private static final int REQUEST_LOCATION = 125;
 
     /* compiled from: SearchActivity.kt */
@@ -308,22 +301,6 @@ public final class SearchActivity extends WamLowVisionActivity {
         Intrinsics.checkExpressionValueIsNotNull(cityDatabaseHelper, "CityDatabaseHelper.getIn…r.getCurrentCityId(this))");
         this.cityDB = cityDatabaseHelper;
         this.currentCityId = GlobalDatabaseHelper.getCurrentCityId(this);
-        GlobalDatabaseHelper globalDatabase = new GlobalDatabaseHelper(this);
-        NewCity currentCity = globalDatabase.getCityInfo(this.currentCityId);
-        this.currentCityName = currentCity == null ? "" : currentCity.getName();
-        this.currentCityCenter = globalDatabase.getCityCenter(this.currentCityId);
-        String guestCity = GuestCityPrefs.getGuest(this);
-        String primaryCity = GuestCityPrefs.getPrimary(this);
-        String otherCity = guestCity.length() == 0 ? ""
-                : (guestCity.equals(this.currentCityId) ? primaryCity : guestCity);
-        if (otherCity != null && otherCity.length() > 0
-                && !otherCity.equals(this.currentCityId)
-                && globalDatabase.isCityInDB(otherCity)) {
-            NewCity otherInfo = globalDatabase.getCityInfo(otherCity);
-            this.secondCityId = otherCity;
-            this.secondCityName = otherInfo == null ? "" : otherInfo.getName();
-            this.secondCityCenter = globalDatabase.getCityCenter(otherCity);
-        }
         AsyncKt.doAsync$default(this, null, new Function1<AnkoAsyncContext<SearchActivity>, Unit>() { // from class: com.noillicedert.bus_unofficial_client.activities.SearchActivity$onCreate$3
             /* JADX INFO: Access modifiers changed from: package-private */
 
@@ -802,10 +779,10 @@ public final class SearchActivity extends WamLowVisionActivity {
     }
 
     /**
-     * Поиск идёт только по текущему городу. В базах bus62 встречаются
-     * остановки соседнего города; их отсекаем по географической границе.
-     * Двухгородской поиск удалён: он смешивал две базы с разными названиями
-     * одних и тех же остановок и разными наборами маршрутов.
+     * Поиск идёт только по базе текущего города и показывает её как есть.
+     * В ней могут быть остановки общих маршрутов, физически расположенные в
+     * соседнем городе: это не ошибка сервера, а часть маршрутной сети.
+     * Двухгородской поиск удалён: он смешивал две базы и плодил дубли.
      */
     private ArrayList<NewStop> getSearchStationsLike(String query) {
         SearchModel searchModel = this.mModel;
@@ -815,26 +792,9 @@ public final class SearchActivity extends WamLowVisionActivity {
         ArrayList<NewStop> current = filterStops(searchModel.getStops(), query);
         ArrayList<NewStop> result = new ArrayList<>();
         for (int i = 0; i < current.size(); i++) {
-            NewStop stop = current.get(i);
-            if (belongsToCurrentCity(stop)) {
-                result.add(new SearchStop(stop, this.currentCityId, this.currentCityName));
-            }
+            result.add(new SearchStop(current.get(i), this.currentCityId));
         }
         return result;
-    }
-
-    private boolean belongsToCurrentCity(NewStop stop) {
-        if (stop == null || stop.getCoord() == null) {
-            return false;
-        }
-        if (this.secondCityId != null && this.secondCityId.length() > 0
-                && this.secondCityCenter != null && this.currentCityCenter != null) {
-            return this.currentCityId.equals(displayCityId(stop));
-        }
-        if (CityBounds.hasBoundary(this, this.currentCityName)) {
-            return CityBounds.isPointInCity(this, this.currentCityName, stop.getCoord());
-        }
-        return true;
     }
 
     private int compareSearchStops(NewStop lhs, NewStop rhs) {
@@ -861,34 +821,6 @@ public final class SearchActivity extends WamLowVisionActivity {
         }
         return String.valueOf(lhs.getStopId().getType())
                 .compareTo(String.valueOf(rhs.getStopId().getType()));
-    }
-
-    /**
-     * В данных bus62 у Новочебоксарска есть остановки, которые физически
-     * находятся в Чебоксарах. Город остановки определяем по ближайшему
-     * центру города, а не по тому, в чьей базе она встретилась.
-     */
-    private String displayCityId(NewStop stop) {
-        if (this.secondCityId == null || this.secondCityCenter == null
-                || this.currentCityCenter == null) {
-            return this.currentCityId;
-        }
-        GeoPoint point = stop.getCoord();
-        String byBounds = CityBounds.cityForPoint(this, this.currentCityName,
-                this.secondCityName, point, this.currentCityCenter, this.secondCityCenter);
-        if (byBounds != null) {
-            return byBounds.equals(this.secondCityName) ? this.secondCityId : this.currentCityId;
-        }
-        float toCurrent = distanceBetween(point, this.currentCityCenter);
-        float toSecond = distanceBetween(point, this.secondCityCenter);
-        return toCurrent <= toSecond ? this.currentCityId : this.secondCityId;
-    }
-
-    private static float distanceBetween(GeoPoint first, GeoPoint second) {
-        float[] result = new float[1];
-        Location.distanceBetween(first.getLatitude(), first.getLongitude(),
-                second.getLatitude(), second.getLongitude(), result);
-        return result[0];
     }
 
     private ArrayList<NewStop> filterStops(ArrayList<NewStop> source, String query) {
