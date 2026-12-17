@@ -280,8 +280,8 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
             }
         });
         WamAbout.addMenuItem(this);
-        WamHelp.addMenuItem(this);
         WamSupport.addMenuItem(this);
+        WamHelp.addMenuItem(this);
         try {
             updateLowVisionMenuItem();
             updateGuestButton();

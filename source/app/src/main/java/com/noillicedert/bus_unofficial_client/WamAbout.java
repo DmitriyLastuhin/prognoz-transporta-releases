@@ -66,8 +66,6 @@ public final class WamAbout {
                             + "весь интерфейс рассчитан на работу с программой экранного "
                             + "доступа TalkBack.",
                     false);
-            addText(activity, content, "Разработчик: Дмитрий Ластухин", true);
-
             String version = versionText(activity);
             if (version.length() > 0) {
                 addText(activity, content, "Версия приложения: " + version, true);

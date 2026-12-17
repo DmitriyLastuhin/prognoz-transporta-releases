@@ -23,8 +23,11 @@ public final class WamSupport {
 
     private static final String INTRO =
             "Напишите разработчику, если нужна помощь: установка и обновление, добавление города, "
-                    + "ошибка в прогнозе, вопрос по лицензии или предложение по приложению.<br/><br/>"
-                    + "Удобнее всего — Telegram или почта. Ответит Дмитрий Ластухин.";
+                    + "ошибка в прогнозе, вопрос по лицензии или пожелание.<br/><br/>"
+                    + "При обращении представьтесь, укажите модель телефона, версию Android и версию "
+                    + "программы, а также кратко опишите суть проблемы. Номер версии указан "
+                    + "в разделе «О приложении».<br/><br/>"
+                    + "Выберите удобный способ связи.";
 
     private WamSupport() {
     }
@@ -39,7 +42,7 @@ public final class WamSupport {
             if (!(invoke instanceof Menu)) {
                 return;
             }
-            ((Menu) invoke).add(0, MENU_ID, 98, "Поддержка").setCheckable(false).setIcon(R.drawable.all_support_24dp);
+            ((Menu) invoke).add(0, MENU_ID, 99, "Поддержка").setCheckable(false).setIcon(R.drawable.all_support_24dp);
         } catch (Throwable th) {
         }
     }
