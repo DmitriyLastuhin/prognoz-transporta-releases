@@ -31,6 +31,7 @@ import com.google.android.gms.location.LocationRequest;
 import com.google.android.gms.location.LocationResult;
 import com.google.android.gms.location.LocationServices;
 import com.noillicedert.bus_unofficial_client.R;
+import com.noillicedert.bus_unofficial_client.WamSpeech;
 import com.noillicedert.bus_unofficial_client.activities.TripActivity;
 import com.noillicedert.bus_unofficial_client.entities.NewStop;
 import com.noillicedert.bus_unofficial_client.entities.FavoriteStop;
@@ -280,7 +281,7 @@ public class TripService extends Service {
             speech.shutdown();
             speech = null;
         }
-        currentEngine = TripPrefs.ttsEngine(this);
+        currentEngine = WamSpeech.selectedEngine(this);
         speech = new WamTripSpeech(this, TripPrefs.speechRate(this), currentEngine);
     }
 
@@ -719,7 +720,7 @@ public class TripService extends Service {
     }
 
     private void applyPrefsInternal(Context context) {
-        String engine = TripPrefs.ttsEngine(context);
+        String engine = WamSpeech.selectedEngine(context);
         if (!engine.equals(currentEngine)) {
             createSpeech();
             if (sRunning && speech != null) {
