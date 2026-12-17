@@ -7,9 +7,9 @@ Android-приложение с прогнозом городского тран
 
 **Скачать APK:** [bus-update.apk](https://gitflic.ru/project/lastuhin/prognoz-transporta-releases/blob/raw?branch=main&file=bus-update.apk)
 
-**Что нового:** [история версий](https://gitflic.ru/project/lastuhin/prognoz-transporta-releases/blob/main/CHANGELOG.md) · [релизы на GitFlic](https://gitflic.ru/project/lastuhin/prognoz-transporta-releases/release)
+**Что нового:** [история версий](https://gitflic.ru/project/lastuhin/prognoz-transporta-releases/blob?branch=main&file=CHANGELOG.md) · [релизы на GitFlic](https://gitflic.ru/project/lastuhin/prognoz-transporta-releases/release)
 
-**Помощь:** [руководство пользователя](https://gitflic.ru/project/lastuhin/prognoz-transporta-releases/blob/main/HELP.md)
+**Помощь:** [руководство пользователя](https://gitflic.ru/project/lastuhin/prognoz-transporta-releases/blob?branch=main&file=HELP.md)
 
 <h2>Возможности</h2>
 
@@ -34,14 +34,14 @@ Android 10 и новее. Для прогноза, карты и обновле�
 2. Откройте файл и подтвердите установку. При обновлении избранное, настройки и лицензия сохраняются.
 3. Приложение раз в день проверяет обновления при запуске. Проверить вручную можно в «О приложении» → «Проверить обновления».
 
-Если Android предупреждает, что приложение установлено не из магазина, это обычное предупреждение для APK. Подробнее — в разделе [«Помощь»](https://gitflic.ru/project/lastuhin/prognoz-transporta-releases/blob/main/HELP.md).
+Если Android предупреждает, что приложение установлено не из магазина, это обычное предупреждение для APK. Подробнее — в разделе [«Помощь»](https://gitflic.ru/project/lastuhin/prognoz-transporta-releases/blob?branch=main&file=HELP.md).
 
 <h2>Документация</h2>
 
 
-- [Помощь](https://gitflic.ru/project/lastuhin/prognoz-transporta-releases/blob/main/HELP.md) — как пользоваться приложением.
-- [Что нового](https://gitflic.ru/project/lastuhin/prognoz-transporta-releases/blob/main/CHANGELOG.md) — краткие изменения по версиям.
-- [Список релизов](https://gitflic.ru/project/lastuhin/prognoz-transporta-releases/blob/main/RELEASES.md) — ссылки на все выпуски.
+- [Помощь](https://gitflic.ru/project/lastuhin/prognoz-transporta-releases/blob?branch=main&file=HELP.md) — как пользоваться приложением.
+- [Что нового](https://gitflic.ru/project/lastuhin/prognoz-transporta-releases/blob?branch=main&file=CHANGELOG.md) — краткие изменения по версиям.
+- [Список релизов](https://gitflic.ru/project/lastuhin/prognoz-transporta-releases/blob?branch=main&file=RELEASES.md) — ссылки на все выпуски.
 - [Манифест автообновления](https://gitflic.ru/project/lastuhin/prognoz-transporta-releases/blob/raw?branch=main&file=version.json) — текущая версия APK и SHA-256.
 - [Раздел «Релизы» на GitFlic](https://gitflic.ru/project/lastuhin/prognoz-transporta-releases/release).
 
