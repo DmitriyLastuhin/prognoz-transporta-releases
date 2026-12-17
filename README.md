@@ -4,13 +4,17 @@ Android-приложение с полной поддержкой TalkBack дл�
 пассажиров: прогноз общественного транспорта, избранные остановки, маршруты,
 карта, объявление остановок в поездке и два города — основной и гостевой.
 
-Текущая сборка: **versionCode 1295**, `17.12.2026-a11y-rebuild121` (Samsung TTS больше не предлагается; ускорена первая загрузка прогноза).
+Последний публичный релиз: **versionCode 1295**, `17.12.2026-a11y-rebuild121`.
+Текущая бета: **versionCode 1296**, `17.12.2026-a11y-rebuild122-beta` (документация приведена к единому стандарту).
 
 Требуется **Android 10 и новее**.
 
 ## Документация
 
-- [История изменений](CHANGELOG.md)
+- [Что нового](CHANGELOG.md)
+- [Архив истории разработки](docs/CHANGELOG_DEV.md)
+- [Правила ведения документации](docs/DOCUMENTATION.md)
+- [Помощь для пользователя](docs/HELP.md)
 - [Релиз 1295](docs/RELEASE_1295.md)
 - [Релиз 1292](docs/RELEASE_1292.md)
 - [Отчёт о работе с версии 1240](docs/POST_1292.md)
@@ -25,8 +29,9 @@ Android-приложение с полной поддержкой TalkBack дл�
   `lastuhin/prognoz-transporta` на GitFlic.
 - **Релизы и автообновление:** публичный репозиторий
   [lastuhin/prognoz-transporta-releases](https://gitflic.ru/project/lastuhin/prognoz-transporta-releases).
-- В публичном репозитории лежат только `README.md`, `HELP.md`, `RELEASES.md`,
-  `bus-update.apk` и `version.json`. Исходники и ключи туда не попадают.
+- В публичном репозитории лежат только `README.md`, `HELP.md`, `CHANGELOG.md`,
+  `RELEASES.md`, `bus-update.apk` и `version.json`. Исходники и ключи туда не
+  попадают.
 - Рабочая ветка разработки — `beta`, выпуск — только из `release`.
 
 ## Структура

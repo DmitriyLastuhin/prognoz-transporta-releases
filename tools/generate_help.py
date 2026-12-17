@@ -81,7 +81,7 @@ def to_markdown(value):
     return value.strip()
 
 
-parts = ["# Помощь — Прогноз транспорта", "", "*Полное описание приложения из раздела «Помощь».*", ""]
+parts = ["# Помощь — Прогноз транспорта", "", "*Краткая справка по работе с приложением.*", ""]
 for section in sections:
     parts.append(to_markdown(section))
     parts.append("")
