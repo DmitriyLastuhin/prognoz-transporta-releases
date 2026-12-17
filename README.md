@@ -3,7 +3,7 @@
 
 Android-приложение с прогнозом городского транспорта для незрячих и слабовидящих пассажиров. Полная поддержка TalkBack, голосовые объявления остановок, избранные остановки, маршруты, карта и поездки.
 
-**Версия:** versionCode 1295, `17.12.2026-a11y-rebuild121`
+**Версия:** versionCode 1296, `17.12.2026-a11y-rebuild122`
 
 **Скачать APK:** [bus-update.apk](https://gitflic.ru/project/lastuhin/prognoz-transporta-releases/blob/raw?branch=main&file=bus-update.apk)
 

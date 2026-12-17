@@ -5,6 +5,7 @@
 
 [Раздел «Релизы» на GitFlic](https://gitflic.ru/project/lastuhin/prognoz-transporta-releases/release) заполнен для всех перечисленных версий.
 
+- **1296** — [17.12.2026, rebuild122](https://gitflic.ru/project/lastuhin/prognoz-transporta-releases/tag/v17.12.2026-a11y-rebuild122)
 - **1295** — [17.12.2026, rebuild121](https://gitflic.ru/project/lastuhin/prognoz-transporta-releases/tag/v17.12.2026-a11y-rebuild121)
 - **1292** — [16.12.2026, rebuild118](https://gitflic.ru/project/lastuhin/prognoz-transporta-releases/tag/v16.12.2026-a11y-rebuild118)
 - **1240** — [15.12.2026, rebuild66](https://gitflic.ru/project/lastuhin/prognoz-transporta-releases/tag/v15.12.2026-a11y-rebuild66)
