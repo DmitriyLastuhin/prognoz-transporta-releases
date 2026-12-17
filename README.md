@@ -15,7 +15,6 @@ Android-приложение с полной поддержкой TalkBack дл�
 - [Правила ведения документации](docs/DOCUMENTATION.md)
 - [Помощь для пользователя](docs/HELP.md)
 - [Релиз 1296](docs/RELEASE_1296.md)
-- [Релиз 1295](docs/RELEASE_1295.md)
 - [Релиз 1292](docs/RELEASE_1292.md)
 - [Отчёт о работе с версии 1240](docs/POST_1292.md)
 - [Ветки и выпуск версий](docs/BRANCHES.md)
