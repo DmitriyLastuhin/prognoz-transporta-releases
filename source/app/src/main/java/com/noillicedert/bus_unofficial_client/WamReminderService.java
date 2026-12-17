@@ -84,7 +84,7 @@ public final class WamReminderService extends Service {
     }
 
     private void ensureSpeech() {
-        String engine = TripPrefs.ttsEngine(this);
+        String engine = WamSpeech.selectedEngine(this);
         float rate = TripPrefs.speechRate(this);
         if (speech != null && engine.equals(currentEngine) && rate == currentRate) {
             return;

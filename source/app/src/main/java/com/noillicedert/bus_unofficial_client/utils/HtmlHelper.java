@@ -2,8 +2,12 @@ package com.noillicedert.bus_unofficial_client.utils;
 
 import android.text.TextUtils;
 import java.io.IOException;
+import java.net.Inet4Address;
+import java.net.InetAddress;
 import java.net.URL;
+import java.net.UnknownHostException;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -12,6 +16,7 @@ import java.util.TimeZone;
 import java.util.concurrent.TimeUnit;
 import okhttp3.Cookie;
 import okhttp3.CookieJar;
+import okhttp3.Dns;
 import okhttp3.HttpUrl;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
@@ -23,6 +28,30 @@ public class HtmlHelper {
     private static int count;
     private static OkHttpClient mClient;
     private static MyCookieJar mCookies;
+    /**
+     * Некоторые IPv6-адреса bus62.ru принимают соединение, но иногда не
+     * отвечают до 10-секундного тайм-аута. Повтор после него идёт через
+     * другой адрес и отвечает за десятки миллисекунд. Ставим IPv4 первыми,
+     * оставляя IPv6 в списке как резерв для IPv6-only сетей.
+     */
+    private static final Dns IPV4_FIRST_DNS = new Dns() {
+        @Override
+        public List<InetAddress> lookup(String hostname) throws UnknownHostException {
+            List<InetAddress> original = Dns.SYSTEM.lookup(hostname);
+            List<InetAddress> ordered = new ArrayList<>(original.size());
+            for (int i = 0; i < original.size(); i++) {
+                if (original.get(i) instanceof Inet4Address) {
+                    ordered.add(original.get(i));
+                }
+            }
+            for (int i = 0; i < original.size(); i++) {
+                if (!(original.get(i) instanceof Inet4Address)) {
+                    ordered.add(original.get(i));
+                }
+            }
+            return ordered;
+        }
+    };
 
     private static String api9NodesToLegacy(String str) {
         try {
@@ -292,7 +321,9 @@ public class HtmlHelper {
             mCookies = new MyCookieJar();
         }
         if (mClient == null) {
-            mClient = new OkHttpClient.Builder().cookieJar(mCookies).connectTimeout(10L, TimeUnit.SECONDS).readTimeout(10L, TimeUnit.SECONDS).build();
+            mClient = new OkHttpClient.Builder().cookieJar(mCookies)
+                    .connectTimeout(10L, TimeUnit.SECONDS).readTimeout(10L, TimeUnit.SECONDS)
+                    .dns(IPV4_FIRST_DNS).build();
         }
         try {
             Response execute = mClient.newCall(new Request.Builder().url(url).build()).execute();

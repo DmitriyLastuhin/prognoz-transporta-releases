@@ -52,6 +52,7 @@ import com.noillicedert.bus_unofficial_client.WamPermissions;
 import com.noillicedert.bus_unofficial_client.WamA11yFocus;
 import com.noillicedert.bus_unofficial_client.WamA11yScreens;
 import com.noillicedert.bus_unofficial_client.WamSettings;
+import com.noillicedert.bus_unofficial_client.WamSpeech;
 import com.noillicedert.bus_unofficial_client.WamHeaderA11y;
 import com.noillicedert.bus_unofficial_client.WamMapA11y;
 import com.noillicedert.bus_unofficial_client.WamReminder;
@@ -740,7 +741,7 @@ public class ForecastActivity extends WamLowVisionActivity implements TransportM
     }
 
     private WamTripSpeech announcementSpeech() {
-        String engine = TripPrefs.ttsEngine(this);
+        String engine = WamSpeech.selectedEngine(this);
         float rate = TripPrefs.speechRate(this);
         if (this.announcementSpeech == null
                 || !engine.equals(this.announcementSpeechEngine)

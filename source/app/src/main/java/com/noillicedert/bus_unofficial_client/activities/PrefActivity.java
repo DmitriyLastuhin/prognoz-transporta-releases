@@ -268,7 +268,7 @@ public class PrefActivity extends WamLowVisionActivity {
                 public boolean onPreferenceClick(Preference preference) {
                     android.content.Context context = getActivity();
                     if (context != null) {
-                        previewEngine(TripPrefs.ttsEngine(context));
+                        previewEngine(WamSpeech.selectedEngine(context));
                     }
                     return true;
                 }
@@ -416,7 +416,7 @@ public class PrefActivity extends WamLowVisionActivity {
             }
             if (speechEnginePref != null) {
                 speechEnginePref.setSummary("Сейчас: " + WamSpeech.engineLabel(context,
-                        TripPrefs.ttsEngine(context)));
+                        WamSpeech.selectedEngine(context)));
             }
             if (speechRatePref != null) {
                 speechRatePref.setSummary("Сейчас: " + WamSpeech.rateLabel(TripPrefs.speechRate(context)));
@@ -433,7 +433,7 @@ public class PrefActivity extends WamLowVisionActivity {
             final ArrayList<String> values = new ArrayList<>();
             items.add("Системный (по умолчанию)");
             values.add("");
-            String current = TripPrefs.ttsEngine(context);
+            String current = WamSpeech.selectedEngine(context);
             int checked = current.isEmpty() ? 0 : -1;
             for (int i = 0; i < engines.size(); i++) {
                 WamSpeech.EngineEntry engine = engines.get(i);
