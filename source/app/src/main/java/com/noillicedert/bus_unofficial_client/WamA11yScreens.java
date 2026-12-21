@@ -162,6 +162,9 @@ public final class WamA11yScreens {
         if ("com.noillicedert.bus_unofficial_client.activities.TransportLocationActivity".equals(str)) {
             return "Ближайший транспорт";
         }
+        if ("com.noillicedert.bus_unofficial_client.activities.TripStopsActivity".equals(str)) {
+            return "Следующие остановки";
+        }
         if ("com.noillicedert.bus_unofficial_client.activities.UnknownRouteActivity".equals(str)) {
             return "Неизвестный маршрут";
         }

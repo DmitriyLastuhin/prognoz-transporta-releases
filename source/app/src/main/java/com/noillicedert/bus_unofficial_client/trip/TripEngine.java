@@ -13,15 +13,20 @@ import java.util.List;
  *
  * Как выбирается остановка:
  *  - рассматриваются остановки в радиусе окна (по умолчанию 800 м);
- *  - при известном курсе отбрасываются остановки позади (угол больше 80°),
- *    кроме совсем близких — их видно и без курса;
+ *  - при известном курсе отбрасываются остановки сбоку и позади (угол больше
+ *    65°); уже объявленная и пройденная остановка больше не задерживает
+ *    следующую;
  *  - из оставшихся выбирается ближайшая;
- *  - остановки с одинаковым названием в пределах 150 м считаются одной, чтобы
- *    две платформы на противоположных сторонах улицы не объявлялись дважды.
+ *  - остановки с одинаковым названием в пределах 150 м и остановки с разными
+ *    названиями в пределах 60 м считаются одной: две платформы на разных
+ *    сторонах улицы или разные названия одного перекрёстка не объявляются
+ *    дважды.
  *
  * Защита от повторов:
  *  - про приближение к остановке сообщается один раз за поездку;
  *  - про саму остановку — один раз;
+ *  - дистанция приближения не больше половины промежутка от предыдущей
+ *    объявленной остановки: зоны двух соседних предупреждений не перекрываются;
  *  - между объявлениями выдерживается пауза (по умолчанию 3,5 с);
  *  - если пассажир не двигается дольше двух минут, объявления замирают;
  *  - после отъезда дальше 1,5 км и 10 минут молчания остановка снова считается
@@ -45,18 +50,20 @@ public final class TripEngine {
     private static final long HEADING_TTL_MS = 60000L;
     /** Радиус склейки остановок с одинаковым названием. */
     private static final double DEDUPE_RADIUS_METERS = 150.0d;
+    /** Радиус склейки по-разному названных остановок одного места. */
+    private static final double SAME_PLACE_RADIUS_METERS = 60.0d;
     /** Дальше этого остановка «забывается» и может объявиться снова. */
     private static final double RESET_RADIUS_METERS = 1500.0d;
     private static final long RESET_AFTER_MS = 10 * 60 * 1000L;
 
     private final ArrayList<StopState> states = new ArrayList<>();
 
-    private int approachMeters = 250;
+    private int approachMeters = 150;
     private int arriveMeters = 60;
     private int windowMeters = 800;
     private long minGapMs = 3500L;
     private long idleMs = 2 * 60 * 1000L;
-    private double aheadDegrees = 80.0d;
+    private double aheadDegrees = 65.0d;
     private boolean announcePassed = false;
 
     private boolean hasFix;
@@ -77,6 +84,8 @@ public final class TripEngine {
     private long lastApproachAt;
     private long lastArriveAt;
 
+    /** Последняя объявленная и уже пройденная (или достигнутая) остановка. */
+    private TripStop lastFinishedStop;
     private TripStop nextStop;
     private int nextDistanceMeters = -1;
 
@@ -88,7 +97,7 @@ public final class TripEngine {
             if (stop == null || stop.name.isEmpty()) {
                 continue;
             }
-            if (hasSameNameNearby(stop)) {
+            if (hasSameNameNearby(stop) || hasCloseStop(stop)) {
                 continue;
             }
             states.add(new StopState(stop));
@@ -151,6 +160,7 @@ public final class TripEngine {
         accuracyMeters = 0.0d;
         lastApproachAt = 0L;
         lastArriveAt = 0L;
+        lastFinishedStop = null;
         nextStop = null;
         nextDistanceMeters = -1;
         for (int i = 0; i < states.size(); i++) {
@@ -272,16 +282,25 @@ public final class TripEngine {
                     lastArriveAt = timeMs;
                     events.add(new Event(EVENT_ARRIVE, best.stop, (int) Math.round(best.distance)));
                 }
-            } else if (!best.approached && best.distance <= approachMeters
-                    && timeMs - lastApproachAt >= minGapMs) {
-                best.approached = true;
-                lastApproachAt = timeMs;
-                events.add(new Event(EVENT_APPROACH, best.stop, (int) Math.round(best.distance)));
+            } else if (!best.approached && timeMs - lastApproachAt >= minGapMs) {
+                double approachLimit = approachMeters;
+                if (lastFinishedStop != null) {
+                    double previousGap = distance(lastFinishedStop.lat, lastFinishedStop.lon,
+                            best.stop.lat, best.stop.lon);
+                    approachLimit = Math.min(approachLimit, previousGap / 2.0d);
+                }
+                if (best.distance <= approachLimit) {
+                    best.approached = true;
+                    lastApproachAt = timeMs;
+                    events.add(new Event(EVENT_APPROACH, best.stop,
+                            (int) Math.round(best.distance)));
+                }
             }
         }
 
         if (!idle) {
             events.addAll(collectPassedEvents(lat, lon, timeMs));
+            rememberFinished(lat, lon, events);
         }
 
         lastLat = lat;
@@ -337,11 +356,14 @@ public final class TripEngine {
         double bestDistance = Double.MAX_VALUE;
         for (int i = 0; i < states.size(); i++) {
             StopState st = states.get(i);
+            if (st.arrived || st.passed) {
+                continue;
+            }
             double d = st.distance;
             if (d > windowMeters) {
                 continue;
             }
-            if (headingValid && d > 70.0d) {
+            if (headingValid) {
                 double toStop = bearing(lat, lon, st.stop.lat, st.stop.lon);
                 if (angleDiff(heading, toStop) > aheadDegrees) {
                     continue;
@@ -353,6 +375,25 @@ public final class TripEngine {
             }
         }
         return best;
+    }
+
+    /**
+     * Запоминает последнюю завершённую остановку, чтобы ограничить зону
+     * следующего предупреждения половиной реального промежутка между ними.
+     */
+    private void rememberFinished(double lat, double lon, List<Event> events) {
+        double nearest = Double.MAX_VALUE;
+        for (int i = 0; i < events.size(); i++) {
+            Event event = events.get(i);
+            if (event.type != EVENT_ARRIVE && event.type != EVENT_PASSED) {
+                continue;
+            }
+            double d = distance(lat, lon, event.stop.lat, event.stop.lon);
+            if (d < nearest) {
+                nearest = d;
+                lastFinishedStop = event.stop;
+            }
+        }
     }
 
     // ------------------------------------------------------------------
@@ -413,6 +454,18 @@ public final class TripEngine {
                 continue;
             }
             if (distance(stop.lat, stop.lon, other.lat, other.lon) <= DEDUPE_RADIUS_METERS) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Соседние платформы и по-разному названные остановки одного места. */
+    private boolean hasCloseStop(TripStop stop) {
+        for (int i = 0; i < states.size(); i++) {
+            TripStop other = states.get(i).stop;
+            if (distance(stop.lat, stop.lon, other.lat, other.lon)
+                    <= SAME_PLACE_RADIUS_METERS) {
                 return true;
             }
         }

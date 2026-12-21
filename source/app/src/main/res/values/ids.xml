@@ -101,9 +101,19 @@
     <item type="id" name="forecast_more" />
     <item type="id" name="forecast_name" />
     <item type="id" name="forecast_number" />
+    <item type="id" name="forecast_details" />
+    <item type="id" name="forecast_details_text" />
     <item type="id" name="forecast_stop" />
+    <item type="id" name="forecast_stops_button" />
     <item type="id" name="forecast_table" />
     <item type="id" name="forecast_time" />
+    <item type="id" name="forecast_trip_summary" />
+    <item type="id" name="forecast_trip_number" />
+    <item type="id" name="forecast_trip_time" />
+    <item type="id" name="forecast_trip_stop" />
+    <item type="id" name="forecast_trip_details_button" />
+    <item type="id" name="forecast_trip_details_text" />
+    <item type="id" name="forecast_trip_stops_button" />
     <item type="id" name="forecast_toolbar_subtitle" />
     <item type="id" name="forecast_toolbar_title" />
     <item type="id" name="fragment_holder" />
@@ -165,6 +175,7 @@
     <item type="id" name="route_stop" />
     <item type="id" name="route_time" />
     <item type="id" name="route_to" />
+    <item type="id" name="route_stops_button" />
     <item type="id" name="routes_holder" />
     <item type="id" name="save_image_matrix" />
     <item type="id" name="save_scale_type" />
@@ -181,6 +192,7 @@
     <item type="id" name="nearby_button" />
     <item type="id" name="action_toggle_favorite" />
     <item type="id" name="action_show_all_trips" />
+    <item type="id" name="action_trip_details" />
     <item type="id" name="action_rename_favorite" />
     <item type="id" name="action_select_favorite" />
     <item type="id" name="action_edit_routes_list" />
@@ -231,6 +243,15 @@
     <item type="id" name="trip_next" />
     <item type="id" name="trip_rate_pick" />
     <item type="id" name="trip_repeat" />
+    <item type="id" name="trip_stop_meta" />
+    <item type="id" name="trip_stop_name" />
+    <item type="id" name="trip_stops_heading" />
+    <item type="id" name="trip_stops_info" />
+    <item type="id" name="trip_stops_list" />
+    <item type="id" name="trip_stops_progress" />
+    <item type="id" name="trip_stops_refresh" />
+    <item type="id" name="trip_stops_status" />
+    <item type="id" name="trip_stops_summary" />
     <item type="id" name="trip_start_button" />
     <item type="id" name="trip_destination_button" />
     <item type="id" name="trip_start_status" />
@@ -244,4 +265,5 @@
     <item type="id" name="update_time" />
     <item type="id" name="veh_str" />
     <item type="id" name="view_pager" />
+    <item type="id" name="wam_actions_hint_installed" />
 </resources>

@@ -364,6 +364,10 @@ public final class WamTabs {
                 View childAt2 = viewGroup2.getChildAt(1);
                 boolean tabsVisible = (section == 1 || section == 2) && !isDrawerOpen(activity);
                 childAt2.setVisibility(tabsVisible ? View.VISIBLE : View.GONE);
+                View tripBar = activity.findViewById(R.id.home_trip_bar);
+                if (tripBar != null) {
+                    tripBar.setVisibility(tabsVisible ? View.VISIBLE : View.GONE);
+                }
                 if (!(childAt2 instanceof ViewGroup)) {
                     return;
                 }

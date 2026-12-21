@@ -311,7 +311,7 @@ public class PrefActivity extends WamLowVisionActivity {
             distancePref.setKey("pref_trip_approach_ui");
             distancePref.setTitle("Дистанция приближения");
             distancePref.setSingleLineTitle(false);
-            distancePref.setSummary("Сейчас: " + TripPrefs.approachMeters(context) + " метров");
+            distancePref.setSummary(approachSummary(TripPrefs.approachMeters(context)));
             distancePref.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
                 @Override
                 public boolean onPreferenceClick(Preference preference) {
@@ -401,12 +401,17 @@ public class PrefActivity extends WamLowVisionActivity {
                         public void onClick(DialogInterface dialog, int which) {
                             TripPrefs.setApproachMeters(context, values[which]);
                             TripService.applyPrefs(context);
-                            preference.setSummary("Сейчас: " + values[which] + " метров");
+                            preference.setSummary(approachSummary(values[which]));
                             dialog.dismiss();
                         }
                     })
                     .setNegativeButton("Отмена", null)
                     .show();
+        }
+
+        private String approachSummary(int meters) {
+            return "За сколько метров до следующей остановки один раз прозвучит предупреждение. "
+                    + "Сейчас: " + meters + " метров.";
         }
 
         private void updateSpeechSummaries() {

@@ -29,8 +29,13 @@ public class NearestAdapter extends RecyclerView.Adapter<NearestAdapter.ViewHold
     public NearestAdapter(ArrayList<NearStop> arrayList, ViewHolder.RecyclerItemClicks recyclerItemClicks, Context context) {
         this.mDataSet = arrayList;
         this.mClicks = recyclerItemClicks;
-        filledStar = Storage.getColoredDrawable(context, R.drawable.all_starfilled_24dp, R.color.favorite);
-        outlinedStar = Storage.getThemedDrawable(context, R.drawable.all_staroutlined_24dp);
+        filledStar = Storage.getColoredDrawable(context, R.drawable.all_starfilled_24dp,
+                WamLowVision.listFavoriteColor(context));
+        // В светлой теме слабовидящих iconColor белый (он для кнопок на
+        // чёрной панели), а фон строки белый. Для контентных значков берём
+        // textColorPrimary: чёрный на светлом и белый на тёмном фоне.
+        outlinedStar = Storage.getThemedDrawable(context,
+                R.drawable.all_staroutlined_24dp, android.R.attr.textColorPrimary);
         setHasStableIds(true);
     }
 

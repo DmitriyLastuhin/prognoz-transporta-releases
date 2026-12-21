@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="vertical" android:focusable="true" android:screenReaderFocusable="true" android:importantForAccessibility="yes" android:layout_width="fill_parent" android:layout_height="wrap_content" android:paddingLeft="16.0dip" android:paddingRight="16.0dip" android:paddingTop="12.0dip" android:paddingBottom="12.0dip"
+  xmlns:android="http://schemas.android.com/apk/res/android">
+    <TextView android:id="@id/trip_stop_name" android:textSize="18.0sp" android:textStyle="bold" android:textColor="?android:textColorPrimary" android:importantForAccessibility="no" android:layout_width="fill_parent" android:layout_height="wrap_content" />
+    <TextView android:id="@id/trip_stop_meta" android:textSize="15.0sp" android:textColor="?android:textColorSecondary" android:importantForAccessibility="no" android:layout_width="fill_parent" android:layout_height="wrap_content" android:layout_marginTop="2.0dip" />
+</LinearLayout>

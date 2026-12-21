@@ -19,6 +19,7 @@ import android.os.PowerManager;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Button;
 import android.widget.FrameLayout;
@@ -39,7 +40,6 @@ import androidx.core.view.AccessibilityDelegateCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import androidx.fragment.app.FragmentTransaction;
-import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.DividerItemDecoration;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -72,9 +72,7 @@ import com.noillicedert.bus_unofficial_client.entities.TransportMarkerInfo;
 import com.noillicedert.bus_unofficial_client.fragments.TransportMapFragment;
 import com.noillicedert.bus_unofficial_client.recycler.ForecastListAdapter;
 import com.noillicedert.bus_unofficial_client.recycler.WamForecastA11y;
-import com.noillicedert.bus_unofficial_client.trip.Journey;
-import com.noillicedert.bus_unofficial_client.trip.JourneyPlanner;
-import com.noillicedert.bus_unofficial_client.trip.RoutePath;
+import com.noillicedert.bus_unofficial_client.recycler.WamTripDetails;
 import com.noillicedert.bus_unofficial_client.trip.TripPrefs;
 import com.noillicedert.bus_unofficial_client.trip.TripService;
 import com.noillicedert.bus_unofficial_client.trip.WamTripSpeech;
@@ -117,6 +115,10 @@ public class ForecastActivity extends WamLowVisionActivity implements TransportM
     private NewCity cityConfig;
     private CityDatabaseHelper cityDB;
     private RoutesList filter;
+    private Button directionFilterButton;
+    private String directionFilter;
+    private ArrayList<ArrayList<Transport>> allForecast = new ArrayList<>();
+    private ArrayList<String> directionOptions = new ArrayList<>();
     private GetVehicles getVehiclesTask;
     private ForecastListAdapter mAdapter;
     private BottomSheetBehavior mBottomSheetBehavior;
@@ -135,6 +137,8 @@ public class ForecastActivity extends WamLowVisionActivity implements TransportM
     private TextView rName;
     private TextView rStop;
     private TextView rTime;
+    private Button routeStopsButton;
+    private Transport selectedMapTrip;
     private NewStop stop;
     private TabHost tabs;
     private ArrayList<Transport> transportForMap;
@@ -150,9 +154,6 @@ public class ForecastActivity extends WamLowVisionActivity implements TransportM
     private Button tripDestinationButton;
     private TextView tripStatus;
     private NewStop pendingDestination;
-    private NewRoute pendingRoute;
-    private RoutePath pendingPath;
-    private Journey pendingJourney;
     private WamReminder pendingReminder;
     private boolean tripNotificationAsked;
     private final Handler tripHandler = new Handler(Looper.getMainLooper());
@@ -186,6 +187,12 @@ public class ForecastActivity extends WamLowVisionActivity implements TransportM
             setTheme(R.style.DarkAppTheme);
         }
         super.onCreate(bundle);
+        if (bundle != null) {
+            String savedDirection = bundle.getString("wam_direction_filter");
+            if (savedDirection != null && savedDirection.length() > 0) {
+                this.directionFilter = savedDirection;
+            }
+        }
         String forecastCityId = getIntent().getStringExtra("cityId");
         GlobalDatabaseHelper globalDatabase = new GlobalDatabaseHelper(this);
         if (forecastCityId == null || forecastCityId.length() == 0
@@ -453,6 +460,142 @@ public class ForecastActivity extends WamLowVisionActivity implements TransportM
         Toast.makeText(forecastActivity, "Следующий полученный прогноз будет отображён без фильтрации", 1).show();
     }
 
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (this.directionFilter != null) {
+            outState.putString("wam_direction_filter", this.directionFilter);
+        }
+    }
+
+    /**
+     * Оставляет в прогнозе только рейсы выбранного направления. Направление
+     * берётся из ответа сервера (поле where); если оно не пришло, фильтр не
+     * показывается.
+     */
+    private ArrayList<ArrayList<Transport>> filterForecastByDirection(
+            ArrayList<ArrayList<Transport>> data) {
+        if (this.directionFilter == null || data == null) {
+            return data;
+        }
+        ArrayList<ArrayList<Transport>> result = new ArrayList<>();
+        for (int i = 0; i < data.size(); i++) {
+            ArrayList<Transport> group = data.get(i);
+            if (group == null) {
+                continue;
+            }
+            ArrayList<Transport> visible = new ArrayList<>();
+            for (int j = 0; j < group.size(); j++) {
+                Transport transport = group.get(j);
+                String direction = transport == null || transport.direction == null
+                        ? "" : transport.direction.trim();
+                if (this.directionFilter.equals(direction)) {
+                    visible.add(transport);
+                }
+            }
+            if (!visible.isEmpty()) {
+                result.add(visible);
+            }
+        }
+        return result;
+    }
+
+    private void updateDirectionFilterUi(ArrayList<ArrayList<Transport>> data) {
+        TreeSet<String> values = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        if (data != null) {
+            for (int i = 0; i < data.size(); i++) {
+                ArrayList<Transport> group = data.get(i);
+                if (group == null) {
+                    continue;
+                }
+                for (int j = 0; j < group.size(); j++) {
+                    Transport transport = group.get(j);
+                    String direction = transport == null || transport.direction == null
+                            ? "" : transport.direction.trim();
+                    if (direction.length() > 0) {
+                        values.add(direction);
+                    }
+                }
+            }
+        }
+        this.directionOptions = new ArrayList<>(values);
+        if (this.directionFilterButton == null) {
+            return;
+        }
+        boolean show = this.directionOptions.size() >= 2 || this.directionFilter != null;
+        this.directionFilterButton.setVisibility(show ? View.VISIBLE : View.GONE);
+        if (show) {
+            String label = this.directionFilter == null
+                    ? "Направление: все"
+                    : "Направление: " + this.directionFilter;
+            if (!label.contentEquals(this.directionFilterButton.getText())) {
+                this.directionFilterButton.setText(label);
+            }
+        }
+    }
+
+    private void showDirectionDialog() {
+        final ArrayList<String> labels = new ArrayList<>();
+        final ArrayList<String> values = new ArrayList<>();
+        labels.add("Все направления");
+        values.add(null);
+        for (int i = 0; i < this.directionOptions.size(); i++) {
+            labels.add(this.directionOptions.get(i));
+            values.add(this.directionOptions.get(i));
+        }
+        if (this.directionFilter != null && !this.directionOptions.contains(this.directionFilter)) {
+            labels.add(this.directionFilter + " (сейчас нет в прогнозе)");
+            values.add(this.directionFilter);
+        }
+        int checked = 0;
+        if (this.directionFilter != null) {
+            for (int i = 0; i < values.size(); i++) {
+                if (this.directionFilter.equals(values.get(i))) {
+                    checked = i;
+                    break;
+                }
+            }
+        }
+        final AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Направление")
+                .setSingleChoiceItems(labels.toArray(new String[0]), checked,
+                        new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface dialogInterface, int which) {
+                                applyDirectionFilter(values.get(which));
+                                dialogInterface.dismiss();
+                            }
+                        })
+                .setNegativeButton("Отмена", null)
+                .create();
+        dialog.show();
+    }
+
+    private void applyDirectionFilter(String direction) {
+        this.directionFilter = direction;
+        ArrayList<ArrayList<Transport>> visible = filterForecastByDirection(this.allForecast);
+        if (this.mAdapter != null) {
+            Parcelable savedState = this.mRecyclerView.getLayoutManager()
+                    .onSaveInstanceState();
+            this.mAdapter.updateData(visible);
+            this.mRecyclerView.getLayoutManager().onRestoreInstanceState(savedState);
+        }
+        updateDirectionFilterUi(this.allForecast);
+        if (!this.allForecast.isEmpty() && (visible == null || visible.isEmpty())) {
+            this.mNoTransport.setVisibility(View.VISIBLE);
+            this.mNoTransport.setText("В выбранном направлении транспорта сейчас нет. "
+                    + "Нажмите «Направление», чтобы показать все.");
+        } else if (!this.allForecast.isEmpty()) {
+            this.mNoTransport.setVisibility(View.GONE);
+        }
+        String message = direction == null
+                ? "Показаны все направления"
+                : "Показаны маршруты в направлении «" + direction + "»";
+        if (this.mSwipeLayout != null) {
+            this.mSwipeLayout.announceForAccessibility(message);
+        }
+    }
+
     private void initUI() {
         setContentView(R.layout.activity_forecast);
         this.mToolbar = (Toolbar) findViewById(R.id.toolbarF);
@@ -464,14 +607,20 @@ public class ForecastActivity extends WamLowVisionActivity implements TransportM
         this.tripStatus = (TextView) findViewById(R.id.trip_start_status);
         this.tripButton = (Button) findViewById(R.id.trip_start_button);
         this.tripDestinationButton = (Button) findViewById(R.id.trip_destination_button);
+        this.directionFilterButton = (Button) findViewById(R.id.forecast_direction_filter);
+        if (this.directionFilterButton != null) {
+            this.directionFilterButton.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    showDirectionDialog();
+                }
+            });
+        }
         if (this.tripButton != null) {
             this.tripButton.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
                     pendingDestination = null;
-                    pendingRoute = null;
-                    pendingPath = null;
-            pendingJourney = null;
                     onTripButtonClicked();
                 }
             });
@@ -500,7 +649,7 @@ public class ForecastActivity extends WamLowVisionActivity implements TransportM
                 forecastActivity.refreshData();
             }
         });
-        this.mBottomSheetBehavior = BottomSheetBehavior.from((RelativeLayout) findViewById(R.id.bottom_sheet));
+        this.mBottomSheetBehavior = BottomSheetBehavior.from(findViewById(R.id.bottom_sheet));
         this.mBottomSheetBehavior.setState(5);
         this.mBottomSheetBehavior.setBottomSheetCallback(new BottomSheetBehavior.BottomSheetCallback() { // from class: com.noillicedert.bus_unofficial_client.activities.ForecastActivity.1
             @Override // com.google.android.material.bottomsheet.BottomSheetBehavior.BottomSheetCallback
@@ -522,6 +671,19 @@ public class ForecastActivity extends WamLowVisionActivity implements TransportM
         this.rStop = (TextView) findViewById(R.id.route_stop);
         this.rTime = (TextView) findViewById(R.id.route_time);
         this.rGos = (TextView) findViewById(R.id.route_gos);
+        this.routeStopsButton = (Button) findViewById(R.id.route_stops_button);
+        if (this.routeStopsButton != null) {
+            this.routeStopsButton.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    if (ForecastActivity.this.selectedMapTrip != null) {
+                        TripStopsActivity.start(ForecastActivity.this,
+                                ForecastActivity.this.selectedMapTrip,
+                                ForecastActivity.this.cityConfig.getId());
+                    }
+                }
+            });
+        }
         ((FloatingActionButton) findViewById(R.id.fh_fab_zoom_in)).setOnClickListener(new View.OnClickListener() { // from class: com.noillicedert.bus_unofficial_client.activities.-$$Lambda$ForecastActivity$M7hNA-FodYWs0C655byWWqQPmn4
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
@@ -764,9 +926,6 @@ public class ForecastActivity extends WamLowVisionActivity implements TransportM
     private void onTripButtonClicked() {
         if (TripService.isRunning()) {
             pendingDestination = null;
-            pendingRoute = null;
-            pendingPath = null;
-            pendingJourney = null;
             sendTripAction(TripService.ACTION_STOP);
             return;
         }
@@ -794,242 +953,22 @@ public class ForecastActivity extends WamLowVisionActivity implements TransportM
 
     private void continueTripStart() {
         NewStop destination = pendingDestination;
-        NewRoute route = pendingRoute;
-        RoutePath path = pendingPath;
-        Journey journey = pendingJourney;
         pendingDestination = null;
-        pendingRoute = null;
-        pendingPath = null;
-        pendingJourney = null;
-        if (destination != null && journey != null) {
-            launchTripService(destination, journey);
-        } else if (destination != null && path != null) {
-            launchTripService(destination, route, path);
-        } else if (destination != null && route != null) {
-            new LoadRouteTask(destination, route).execute();
-        } else {
-            launchTripService(destination, null, null);
-        }
+        launchTripService(destination);
     }
 
     private void onDestinationButtonClicked() {
         if (TripService.isRunning()) {
             pendingDestination = null;
-            pendingRoute = null;
-            pendingPath = null;
-            pendingJourney = null;
             sendTripAction(TripService.ACTION_STOP);
             return;
         }
-        final ArrayList<NewRoute> routes = getForecastRoutes();
-        if (routes.isEmpty()) {
-            pendingDestination = stop;
-            pendingRoute = null;
-            pendingPath = null;
-            pendingJourney = null;
-            onTripButtonClicked();
-            return;
-        }
-        final Location location = getLastKnownLocation();
-        if (location != null) {
-            if (mSwipeLayout != null) {
-                mSwipeLayout.announceForAccessibility("Проверяю маршруты");
-            }
-            Toast.makeText(this, "Проверяю маршруты…", Toast.LENGTH_SHORT).show();
-            new PlanJourneysTask(routes, location).execute();
-            return;
-        }
-        showRouteDialog(routes, null);
+        pendingDestination = stop;
+        onTripButtonClicked();
     }
 
-    private void showRouteDialog(final ArrayList<NewRoute> routes,
-                                 final HashMap<String, RoutePath> paths) {
-        String[] labels = new String[routes.size()];
-        for (int i = 0; i < routes.size(); i++) {
-            labels[i] = routeLabel(routes.get(i));
-        }
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        builder.setTitle("Выберите маршрут до «" + stop.getName() + "»");
-        builder.setItems(labels, new DialogInterface.OnClickListener() {
-            @Override
-            public void onClick(DialogInterface dialog, int which) {
-                NewRoute route = routes.get(which);
-                pendingDestination = stop;
-                pendingRoute = route;
-                pendingPath = paths == null ? null : paths.get(routeKey(route));
-                onTripButtonClicked();
-            }
-        });
-        builder.setNegativeButton("Только по расстоянию", new DialogInterface.OnClickListener() {
-            @Override
-            public void onClick(DialogInterface dialog, int which) {
-                pendingDestination = stop;
-                pendingRoute = null;
-                pendingPath = null;
-            pendingJourney = null;
-                onTripButtonClicked();
-            }
-        });
-        builder.show();
-    }
-
-    private void showNoMatchingRouteDialog() {
-        new AlertDialog.Builder(this)
-                .setTitle("Подходящий маршрут не найден")
-                .setMessage("Ни один из маршрутов этой остановки не проходит рядом с вами "
-                        + "по направлению к ней. Можно следить за расстоянием до цели.")
-                .setPositiveButton("По расстоянию", new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        pendingDestination = stop;
-                        pendingRoute = null;
-                        pendingPath = null;
-            pendingJourney = null;
-                        onTripButtonClicked();
-                    }
-                })
-                .setNegativeButton("Отмена", null)
-                .show();
-    }
-
-    private Location getLastKnownLocation() {
-        try {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
-                    != PackageManager.PERMISSION_GRANTED) {
-                return null;
-            }
-            LocationManager manager = (LocationManager) getSystemService(LOCATION_SERVICE);
-            if (manager == null) {
-                return null;
-            }
-            Location best = null;
-            for (String provider : manager.getProviders(true)) {
-                Location location = manager.getLastKnownLocation(provider);
-                if (location != null && (best == null
-                        || location.getTime() > best.getTime())) {
-                    best = location;
-                }
-            }
-            return best;
-        } catch (Throwable ignored) {
-            return null;
-        }
-    }
-
-    private String routeKey(NewRoute route) {
-        return route.getType() + "|" + route.getId();
-    }
-
-    private void showJourneyDialog(final ArrayList<Journey> journeys) {
-        String[] labels = new String[journeys.size()];
-        for (int i = 0; i < journeys.size(); i++) {
-            labels[i] = journeys.get(i).label();
-        }
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        builder.setTitle("Выберите поездку до «" + stop.getName() + "»");
-        builder.setItems(labels, new DialogInterface.OnClickListener() {
-            @Override
-            public void onClick(DialogInterface dialog, int which) {
-                Journey journey = journeys.get(which);
-                pendingDestination = stop;
-                pendingJourney = journey;
-                pendingRoute = journey.firstRoute;
-                pendingPath = journey.firstPath;
-                onTripButtonClicked();
-            }
-        });
-        builder.setNegativeButton("Только по расстоянию", new DialogInterface.OnClickListener() {
-            @Override
-            public void onClick(DialogInterface dialog, int which) {
-                pendingDestination = stop;
-                pendingJourney = null;
-                pendingRoute = null;
-                pendingPath = null;
-                onTripButtonClicked();
-            }
-        });
-        builder.show();
-    }
-
-    private class PlanJourneysTask extends AsyncTask<Void, Void, ArrayList<Journey>> {
-        private final ArrayList<NewRoute> routes;
-        private final Location location;
-
-        PlanJourneysTask(ArrayList<NewRoute> routes, Location location) {
-            this.routes = routes;
-            this.location = location;
-        }
-
-        @Override
-        protected ArrayList<Journey> doInBackground(Void... values) {
-            try {
-                return JourneyPlanner.find(ForecastActivity.this, cityConfig, cityDB,
-                        stop, routes, location);
-            } catch (Throwable ignored) {
-                return new ArrayList<>();
-            }
-        }
-
-        @Override
-        protected void onPostExecute(ArrayList<Journey> journeys) {
-            if (journeys.isEmpty()) {
-                showNoMatchingRouteDialog();
-            } else {
-                showJourneyDialog(journeys);
-            }
-        }
-    }
-
-    private ArrayList<NewRoute> getForecastRoutes() {
-        LinkedHashMap<String, NewRoute> routes = new LinkedHashMap<>();
-        try {
-            if (mAdapter != null) {
-                Object dataset = mAdapter.getDataset();
-                if (dataset instanceof ArrayList) {
-                    ArrayList<?> groups = (ArrayList<?>) dataset;
-                    for (int i = 0; i < groups.size(); i++) {
-                        Object group = groups.get(i);
-                        if (!(group instanceof ArrayList)) {
-                            continue;
-                        }
-                        ArrayList<?> transports = (ArrayList<?>) group;
-                        for (int j = 0; j < transports.size(); j++) {
-                            Object item = transports.get(j);
-                            if (!(item instanceof Transport)) {
-                                continue;
-                            }
-                            NewRoute route = ((Transport) item).route;
-                            if (route == null) {
-                                continue;
-                            }
-                            String key = route.getType() + "|" + route.getId();
-                            if (!routes.containsKey(key)) {
-                                routes.put(key, route);
-                            }
-                        }
-                    }
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        return new ArrayList<>(routes.values());
-    }
-
-    private String routeLabel(NewRoute route) {
-        if (route == null) {
-            return "Маршрут";
-        }
-        String type = route.getType();
-        String num = route.getNum();
-        String name = route.getName();
-        String label = (type == null ? "" : type) + " " + (num == null ? "" : num);
-        if (name != null && name.trim().length() > 0 && !"Неизвестный".equals(name)) {
-            label = label + " — " + name;
-        }
-        return label.trim();
-    }
-
-    private void launchTripService(NewStop destination, Journey journey) {
+    /** Запускает поездку только по расстоянию до выбранной остановки. */
+    private void launchTripService(NewStop destination) {
         try {
             Intent intent = new Intent(this, TripService.class);
             intent.setAction(TripService.ACTION_START);
@@ -1040,15 +979,9 @@ public class ForecastActivity extends WamLowVisionActivity implements TransportM
                 intent.putExtra(TripService.EXTRA_DEST_LON,
                         destination.getCoord().getLongitudeE6() / 1000000.0d);
             }
-            putRouteExtras(intent, journey.firstPath, routeLabel(journey.firstRoute), false);
-            if (journey.hasTransfer()) {
-                putRouteExtras(intent, journey.secondPath, routeLabel(journey.secondRoute), true);
-                intent.putExtra(TripService.EXTRA_TRANSFER_KEY, journey.transferKey);
-                intent.putExtra(TripService.EXTRA_TRANSFER_NAME, journey.transferName);
-            }
             ContextCompat.startForegroundService(this, intent);
             Toast.makeText(this, destination != null
-                            ? "Поездка до «" + destination.getName() + "» включена. Экран можно погасить."
+                            ? "Поездка до «" + destination.getName() + "» включена. Слежу за расстоянием до цели."
                             : "Объявление остановок включено. Экран можно погасить.",
                     Toast.LENGTH_SHORT).show();
             tripHandler.removeCallbacks(tripPoll);
@@ -1058,80 +991,6 @@ public class ForecastActivity extends WamLowVisionActivity implements TransportM
                     + error.getClass().getSimpleName(), Toast.LENGTH_LONG).show();
         }
     }
-
-    private void putRouteExtras(Intent intent, RoutePath path, String label, boolean second) {
-        if (path == null || path.stops == null || path.stops.size() < 2) {
-            return;
-        }
-        String[] keys = new String[path.stops.size()];
-        String[] names = new String[path.stops.size()];
-        double[] lats = new double[path.stops.size()];
-        double[] lons = new double[path.stops.size()];
-        for (int i = 0; i < path.stops.size(); i++) {
-            keys[i] = path.stops.get(i).key;
-            names[i] = path.stops.get(i).name;
-            lats[i] = path.stops.get(i).lat;
-            lons[i] = path.stops.get(i).lon;
-        }
-        if (second) {
-            intent.putExtra(TripService.EXTRA_ROUTE2_LABEL, label);
-            intent.putExtra(TripService.EXTRA_ROUTE2_STOP_KEYS, keys);
-            intent.putExtra(TripService.EXTRA_ROUTE2_STOP_NAMES, names);
-            intent.putExtra(TripService.EXTRA_ROUTE2_STOP_LATS, lats);
-            intent.putExtra(TripService.EXTRA_ROUTE2_STOP_LONS, lons);
-            intent.putExtra(TripService.EXTRA_ROUTE2_DEST_KEY, path.destinationKey);
-        } else {
-            intent.putExtra(TripService.EXTRA_ROUTE_LABEL, label);
-            intent.putExtra(TripService.EXTRA_ROUTE_STOP_KEYS, keys);
-            intent.putExtra(TripService.EXTRA_ROUTE_STOP_NAMES, names);
-            intent.putExtra(TripService.EXTRA_ROUTE_STOP_LATS, lats);
-            intent.putExtra(TripService.EXTRA_ROUTE_STOP_LONS, lons);
-            intent.putExtra(TripService.EXTRA_ROUTE_DEST_KEY, path.destinationKey);
-        }
-    }
-
-    private void launchTripService(NewStop destination, NewRoute route, RoutePath routePath) {
-        try {
-            Intent intent = new Intent(this, TripService.class);
-            intent.setAction(TripService.ACTION_START);
-            if (destination != null) {
-                intent.putExtra(TripService.EXTRA_DEST_NAME, destination.getName());
-                intent.putExtra(TripService.EXTRA_DEST_LAT,
-                        destination.getCoord().getLatitudeE6() / 1000000.0d);
-                intent.putExtra(TripService.EXTRA_DEST_LON,
-                        destination.getCoord().getLongitudeE6() / 1000000.0d);
-            }
-            if (routePath != null && routePath.stops != null && routePath.stops.size() >= 2) {
-                String[] keys = new String[routePath.stops.size()];
-                String[] names = new String[routePath.stops.size()];
-                double[] lats = new double[routePath.stops.size()];
-                double[] lons = new double[routePath.stops.size()];
-                for (int i = 0; i < routePath.stops.size(); i++) {
-                    keys[i] = routePath.stops.get(i).key;
-                    names[i] = routePath.stops.get(i).name;
-                    lats[i] = routePath.stops.get(i).lat;
-                    lons[i] = routePath.stops.get(i).lon;
-                }
-                intent.putExtra(TripService.EXTRA_ROUTE_LABEL, routeLabel(route));
-                intent.putExtra(TripService.EXTRA_ROUTE_STOP_KEYS, keys);
-                intent.putExtra(TripService.EXTRA_ROUTE_STOP_NAMES, names);
-                intent.putExtra(TripService.EXTRA_ROUTE_STOP_LATS, lats);
-                intent.putExtra(TripService.EXTRA_ROUTE_STOP_LONS, lons);
-                intent.putExtra(TripService.EXTRA_ROUTE_DEST_KEY, routePath.destinationKey);
-            }
-            ContextCompat.startForegroundService(this, intent);
-            Toast.makeText(this, destination != null
-                            ? "Поездка до «" + destination.getName() + "» включена. Экран можно погасить."
-                            : "Объявление остановок включено. Экран можно погасить.",
-                    Toast.LENGTH_SHORT).show();
-            tripHandler.removeCallbacks(tripPoll);
-            tripHandler.postDelayed(tripPoll, 500L);
-        } catch (Throwable error) {
-            Toast.makeText(this, "Не удалось запустить поездку: "
-                    + error.getClass().getSimpleName(), Toast.LENGTH_LONG).show();
-        }
-    }
-
     private void sendTripAction(String action) {
         try {
             Intent intent = new Intent(this, TripService.class);
@@ -1236,9 +1095,11 @@ public class ForecastActivity extends WamLowVisionActivity implements TransportM
         this.mRecyclerView.setHasFixedSize(true);
         this.mRecyclerView.setLayoutManager(new LinearLayoutManager(this));
         this.mRecyclerView.addItemDecoration(new DividerItemDecoration(this, 1));
-        DefaultItemAnimator itemAnimator = new DefaultItemAnimator();
-        itemAnimator.setSupportsChangeAnimations(false);
-        this.mRecyclerView.setItemAnimator(itemAnimator);
+        // Автообновление прогноза перерисовывает строки сразу. Аниматор
+        // RecyclerView на промежуточных кадрах делает текст полупрозрачным,
+        // и Accessibility Scanner успевает зафиксировать ложное замечание
+        // о контрасте. Анимация обновления здесь не нужна.
+        this.mRecyclerView.setItemAnimator(null);
         newTabSpec.setContent(R.id.first_tab);
         TabHost.TabSpec newTabSpec2 = this.tabs.newTabSpec("map");
         this.tabs.setOnTabChangedListener(new TabHost.OnTabChangeListener() { // from class: com.noillicedert.bus_unofficial_client.activities.-$$Lambda$ForecastActivity$1NcZvIeYwSyBU0WWFmAJHX_bZM0
@@ -1262,6 +1123,7 @@ public class ForecastActivity extends WamLowVisionActivity implements TransportM
             if (tabWidget == null) {
                 return;
             }
+            allowForecastTabsToGrow(tabWidget);
             int count = tabWidget.getChildCount();
             for (int i = 0; i < count; i++) {
                 View tab = tabWidget.getChildAt(i);
@@ -1292,6 +1154,36 @@ public class ForecastActivity extends WamLowVisionActivity implements TransportM
                         });
             }
         } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * Платформа задаёт вкладкам TabWidget точную высоту. При крупном шрифте
+     * подписи должны переноситься без обрезки, поэтому высота — wrap_content,
+     * а минимальная сенсорная цель 56 dp сохраняется.
+     */
+    private void allowForecastTabsToGrow(TabWidget tabWidget) {
+        ViewGroup.LayoutParams widgetParams = tabWidget.getLayoutParams();
+        if (widgetParams != null
+                && widgetParams.height != ViewGroup.LayoutParams.WRAP_CONTENT) {
+            widgetParams.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+            tabWidget.setLayoutParams(widgetParams);
+        }
+        int minHeight = Math.round(56.0f * getResources().getDisplayMetrics().density);
+        int count = tabWidget.getChildCount();
+        for (int i = 0; i < count; i++) {
+            View tab = tabWidget.getChildAt(i);
+            if (tab == null) {
+                continue;
+            }
+            ViewGroup.LayoutParams params = tab.getLayoutParams();
+            if (params != null && params.height != ViewGroup.LayoutParams.WRAP_CONTENT) {
+                params.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+                tab.setLayoutParams(params);
+            }
+            if (tab.getMinimumHeight() < minHeight) {
+                tab.setMinimumHeight(minHeight);
+            }
         }
     }
 
@@ -1334,9 +1226,6 @@ public class ForecastActivity extends WamLowVisionActivity implements TransportM
                 continueTripStart();
             } else {
                 pendingDestination = null;
-                pendingRoute = null;
-                pendingPath = null;
-            pendingJourney = null;
                 showTripLocationDialog();
             }
             return;
@@ -1391,6 +1280,15 @@ public class ForecastActivity extends WamLowVisionActivity implements TransportM
             this.rTime.setText("");
         }
         this.rGos.setText(transport.gosNum);
+        this.selectedMapTrip = transport;
+        if (this.routeStopsButton != null) {
+            String id = transport.vehicleId == null ? "" : transport.vehicleId.trim();
+            this.routeStopsButton.setVisibility(id.length() > 0 ? View.VISIBLE : View.GONE);
+            if (id.length() > 0) {
+                this.routeStopsButton.setContentDescription(
+                        "Следующие остановки этого рейса: " + WamTripDetails.tripTitle(transport));
+            }
+        }
         this.mBottomSheetBehavior.setState(4);
         this.mapFragment.drawRoutesCoordinates(newRoute);
         WamVehicleCardA11y.update(this);
@@ -1444,9 +1342,7 @@ public class ForecastActivity extends WamLowVisionActivity implements TransportM
         content.setPadding(padding, padding, padding, padding);
 
         final TextView explanation = new TextView(this);
-        explanation.setText("Выберите время, в течение которого приложение будет в фоне "
-                + "сообщать о движении ближайшей машины выбранного маршрута. "
-                + "После этого напоминание отключится само.");
+        explanation.setText("Выберите время, в течение которого приложение будет в фоне сообщать о движении ближайшей машины выбранного маршрута. Или попросите один раз сообщить, когда по прогнозу сервера до прибытия останется выбранное число минут. Напоминание работает по данным сервера.");
         explanation.setTextSize(16.0f);
         explanation.setFocusable(true);
         explanation.setFocusableInTouchMode(true);
@@ -1458,27 +1354,46 @@ public class ForecastActivity extends WamLowVisionActivity implements TransportM
                 .setView(content)
                 .create();
 
-        final String[] labels = active
-                ? new String[]{"15 минут", "30 минут", "1 час", "Остановить напоминание"}
-                : new String[]{"15 минут", "30 минут", "1 час"};
-        for (int i = 0; i < labels.length; i++) {
+        addReminderHeading(content, density, "Напоминать в течение:");
+        final String[] durationLabels = new String[]{"15 минут", "30 минут", "1 час"};
+        for (int i = 0; i < durationLabels.length; i++) {
             final int which = i;
-            Button choice = new Button(this);
-            choice.setText(labels[i]);
-            choice.setAllCaps(false);
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            params.topMargin = (int) (4.0f * density + 0.5f);
-            choice.setLayoutParams(params);
+            Button choice = addReminderButton(content, density, durationLabels[i]);
             choice.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
                     dialog.dismiss();
-                    applyReminderChoice(route, label, key, which, active);
+                    applyReminderChoice(route, label, which);
                 }
             });
-            content.addView(choice);
         }
+
+        addReminderHeading(content, density, "Сообщить один раз, когда до прибытия останется:");
+        final String[] thresholdLabels = new String[]{"За 10 минут", "За 5 минут", "За 3 минуты"};
+        final int[] thresholds = new int[]{10, 5, 3};
+        for (int i = 0; i < thresholdLabels.length; i++) {
+            final int threshold = thresholds[i];
+            Button choice = addReminderButton(content, density, thresholdLabels[i]);
+            choice.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    dialog.dismiss();
+                    applyArrivalReminderChoice(route, label, threshold);
+                }
+            });
+        }
+
+        if (active) {
+            Button stop = addReminderButton(content, density, "Остановить напоминание");
+            stop.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    dialog.dismiss();
+                    stopReminder(key);
+                }
+            });
+        }
+
         dialog.setOnShowListener(new DialogInterface.OnShowListener() {
             @Override
             public void onShow(DialogInterface dialogInterface) {
@@ -1495,16 +1410,28 @@ public class ForecastActivity extends WamLowVisionActivity implements TransportM
         dialog.show();
     }
 
-    private void applyReminderChoice(NewRoute route, String label, String key,
-            int which, boolean active) {
-        if (which == 3) {
-            WamReminderStore.remove(this, key);
-            WamReminderService.refresh(this);
-            Toast.makeText(this, "Напоминание остановлено", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        int[] durations = {15, 30, 60};
-        int duration = durations[which];
+    private void addReminderHeading(LinearLayout content, float density, String text) {
+        TextView heading = new TextView(this);
+        heading.setText(text);
+        heading.setTextSize(16.0f);
+        heading.setPadding(0, (int) (12.0f * density + 0.5f), 0, 0);
+        content.addView(heading, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+    }
+
+    private Button addReminderButton(LinearLayout content, float density, String text) {
+        Button choice = new Button(this);
+        choice.setText(text);
+        choice.setAllCaps(false);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.topMargin = (int) (4.0f * density + 0.5f);
+        choice.setLayoutParams(params);
+        content.addView(choice);
+        return choice;
+    }
+
+    private WamReminder createReminder(NewRoute route, String label) {
         WamReminder reminder = new WamReminder();
         reminder.cityId = this.cityConfig.getId();
         reminder.stopType = this.stop.getStopId().getType();
@@ -1514,8 +1441,29 @@ public class ForecastActivity extends WamLowVisionActivity implements TransportM
         reminder.routeId = route.getId();
         reminder.routeLabel = label;
         reminder.forecastUrl = this.cityConfig.getStationForecastUrl(this.stop.getStopId());
+        return reminder;
+    }
+
+    private void applyReminderChoice(NewRoute route, String label, int which) {
+        int[] durations = {15, 30, 60};
+        int duration = durations[which];
+        WamReminder reminder = createReminder(route, label);
+        reminder.mode = WamReminder.MODE_DURATION;
         reminder.durationMinutes = duration;
         reminder.expiresAt = System.currentTimeMillis() + duration * 60000L;
+        requestOrEnableReminder(reminder);
+    }
+
+    private void applyArrivalReminderChoice(NewRoute route, String label, int thresholdMinutes) {
+        WamReminder reminder = createReminder(route, label);
+        reminder.mode = WamReminder.MODE_ARRIVAL;
+        reminder.thresholdMinutes = thresholdMinutes;
+        reminder.durationMinutes = 60;
+        reminder.expiresAt = System.currentTimeMillis() + 60 * 60000L;
+        requestOrEnableReminder(reminder);
+    }
+
+    private void requestOrEnableReminder(WamReminder reminder) {
         if (!WamPermissions.hasNotifications(this)) {
             pendingReminder = reminder;
             WamPermissions.requestNotifications(this, REQUEST_REMINDER_NOTIFICATIONS);
@@ -1524,15 +1472,33 @@ public class ForecastActivity extends WamLowVisionActivity implements TransportM
         enableReminder(reminder);
     }
 
+    private void stopReminder(String key) {
+        WamReminderStore.remove(this, key);
+        WamReminderService.refresh(this);
+        String message = "Напоминание остановлено";
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+        if (this.mSwipeLayout != null) {
+            this.mSwipeLayout.announceForAccessibility(message);
+        }
+    }
+
     private void enableReminder(WamReminder reminder) {
         WamReminderStore.put(this, reminder);
         WamReminderService.start(this);
-        String message = "Напоминание о маршруте " + reminder.routeLabel + " включено на "
-                + reminder.durationMinutes + " минут";
+        String message;
+        if (reminder.mode == WamReminder.MODE_ARRIVAL) {
+            message = "Напоминание о маршруте " + reminder.routeLabel
+                    + " включено. Сообщу, когда по прогнозу до прибытия останется не больше "
+                    + reminder.thresholdMinutes + " минут";
+        } else {
+            message = "Напоминание о маршруте " + reminder.routeLabel + " включено на "
+                    + reminder.durationMinutes + " минут";
+        }
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
-        this.mSwipeLayout.announceForAccessibility(message);
+        if (this.mSwipeLayout != null) {
+            this.mSwipeLayout.announceForAccessibility(message);
+        }
     }
-
     public class GetVehicles extends AsyncTask<String, Void, ArrayList<ArrayList<Transport>>> {
         private int count;
         private boolean loadFailed;
@@ -1699,6 +1665,10 @@ public class ForecastActivity extends WamLowVisionActivity implements TransportM
         @Override // android.os.AsyncTask
         public void onPostExecute(ArrayList<ArrayList<Transport>> arrayList) {
             ArrayList arrayList2 = null;
+            ArrayList<ArrayList<Transport>> allData = arrayList;
+            ForecastActivity.this.allForecast = allData;
+            arrayList = ForecastActivity.this.filterForecastByDirection(allData);
+            ForecastActivity.this.updateDirectionFilterUi(allData);
             this.count = arrayList.size();
             if (ForecastActivity.this.progressIsShow) {
                 ForecastActivity.this.progressIsShow = false;
@@ -1722,6 +1692,11 @@ public class ForecastActivity extends WamLowVisionActivity implements TransportM
             } else if (this.loadFailed) {
                 ForecastActivity.this.mNoTransport.setVisibility(0);
                 ForecastActivity.this.mNoTransport.setText("Не удалось загрузить прогноз. Потяните список вниз, чтобы повторить.");
+            } else if (arrayList.isEmpty() && !allData.isEmpty()
+                    && ForecastActivity.this.directionFilter != null) {
+                ForecastActivity.this.mNoTransport.setVisibility(0);
+                ForecastActivity.this.mNoTransport.setText("В выбранном направлении транспорта сейчас нет. "
+                        + "Нажмите «Направление», чтобы показать все.");
             } else if (arrayList.size() == 0) {
                 ForecastActivity.this.mNoTransport.setVisibility(0);
                 ForecastActivity.this.mNoTransport.setText(this.fromCache
@@ -1757,7 +1732,8 @@ public class ForecastActivity extends WamLowVisionActivity implements TransportM
                     public void onReminderClick(NewRoute newRoute) {
                         ForecastActivity.this.showReminderDialog(newRoute);
                     }
-                }, ForecastActivity.this, WamSettings.isNightNow(ForecastActivity.this));
+                }, ForecastActivity.this, WamSettings.isNightNow(ForecastActivity.this),
+                        ForecastActivity.this.cityConfig.getId());
                 ForecastActivity.this.mRecyclerView.setAdapter(ForecastActivity.this.mAdapter);
             } else {
                 Parcelable onSaveInstanceState = ForecastActivity.this.mRecyclerView.getLayoutManager().onSaveInstanceState();
@@ -1806,7 +1782,11 @@ public class ForecastActivity extends WamLowVisionActivity implements TransportM
                 } else if (this.loadFailed) {
                     sb.append("Не удалось загрузить прогноз");
                 } else if (this.count == 0) {
-                    sb.append("Транспорта нет");
+                    if (!allData.isEmpty() && ForecastActivity.this.directionFilter != null) {
+                        sb.append("В выбранном направлении транспорта нет");
+                    } else {
+                        sb.append("Транспорта нет");
+                    }
                 } else {
                     sb.append("Обновлено, маршрутов: ");
                     sb.append(this.count);
@@ -1882,50 +1862,6 @@ public class ForecastActivity extends WamLowVisionActivity implements TransportM
                 }
             }
             return false;
-        }
-    }
-
-    private class LoadRouteTask extends AsyncTask<Void, Void, RoutePath> {
-        private final NewStop destination;
-        private final NewRoute route;
-
-        LoadRouteTask(NewStop destination, NewRoute route) {
-            this.destination = destination;
-            this.route = route;
-        }
-
-        @Override
-        protected void onPreExecute() {
-            if (mSwipeLayout != null) {
-                mSwipeLayout.announceForAccessibility("Загружаю маршрут " + routeLabel(route));
-            }
-            Toast.makeText(ForecastActivity.this, "Загружаю маршрут…", Toast.LENGTH_SHORT).show();
-        }
-
-        @Override
-        protected RoutePath doInBackground(Void... values) {
-            try {
-                return RoutePath.load(ForecastActivity.this, cityConfig, cityDB,
-                        route.getRouteId(), destination);
-            } catch (Throwable ignored) {
-                return null;
-            }
-        }
-
-        @Override
-        protected void onPostExecute(RoutePath path) {
-            if (path != null && path.stops.size() >= 2) {
-                launchTripService(destination, route, path);
-            } else {
-                if (mSwipeLayout != null) {
-                    mSwipeLayout.announceForAccessibility(
-                            "Не удалось загрузить маршрут. Буду следить за расстоянием до цели.");
-                }
-                Toast.makeText(ForecastActivity.this,
-                        "Маршрут недоступен. Слежу за расстоянием до цели.",
-                        Toast.LENGTH_LONG).show();
-                launchTripService(destination, null, null);
-            }
         }
     }
 }

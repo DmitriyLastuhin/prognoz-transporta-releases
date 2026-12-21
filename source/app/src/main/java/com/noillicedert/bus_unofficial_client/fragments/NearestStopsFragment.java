@@ -16,7 +16,6 @@ import android.widget.TextView;
 import androidx.constraintlayout.widget.Group;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
-import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.DividerItemDecoration;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -124,7 +123,11 @@ public class NearestStopsFragment extends Fragment implements NearestAdapter.Vie
         this.mRecycler.setHasFixedSize(true);
         this.mRecycler.setLayoutManager(new LinearLayoutManager(context));
         this.mRecycler.addItemDecoration(new DividerItemDecoration(context, 1));
-        this.mRecycler.setItemAnimator(new DefaultItemAnimator());
+        // Расстояния и порядок остановок обновляются автоматически, но
+        // аниматор RecyclerView при изменении строки подменяет ViewHolder.
+        // Вместе с ним пропадает фокус TalkBack с кнопки избранного. Без
+        // аниматора строка переиспользуется, поэтому фокус остаётся на месте.
+        this.mRecycler.setItemAnimator(null);
         this.mDescriptionGroup = (Group) inflate.findViewById(R.id.icon_desc_group);
         this.mButton = (Button) inflate.findViewById(R.id.btn_request);
         this.mImage = (ImageView) inflate.findViewById(R.id.iv_icon);

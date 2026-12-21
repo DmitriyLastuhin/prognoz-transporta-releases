@@ -1,19 +1,27 @@
 package com.noillicedert.bus_unofficial_client.activities;
 
+import android.Manifest;
 import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.ActionBarDrawerToggle;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.appcompat.view.ActionMode;
@@ -47,6 +55,7 @@ import com.noillicedert.bus_unofficial_client.entities.StopId;
 import com.noillicedert.bus_unofficial_client.fragments.FavoriteStopsFragment;
 import com.noillicedert.bus_unofficial_client.fragments.NearestStopsFragment;
 import com.noillicedert.bus_unofficial_client.fragments.RoutesListsFragment;
+import com.noillicedert.bus_unofficial_client.trip.TripService;
 import com.noillicedert.bus_unofficial_client.utils.MenuTintUtils;
 import com.noillicedert.bus_unofficial_client.utils.db.CityDatabaseHelper;
 import com.noillicedert.bus_unofficial_client.utils.db.GlobalDatabaseHelper;
@@ -74,6 +83,22 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
     private TextView url;
     private final int REQUEST_CODE_ASK_PERMISSIONS = 123;
     private final int REQUEST_CODE_PICK_CITY = 124;
+    private static final int REQUEST_HOME_TRIP_LOCATION = 331;
+    private static final int REQUEST_HOME_TRIP_NOTIFICATIONS = 332;
+    private Button homeTripButton;
+    private TextView homeTripStatus;
+    private boolean homeTripNotificationAsked;
+    private final Handler homeTripHandler = new Handler(Looper.getMainLooper());
+    private final Runnable homeTripPoll = new Runnable() {
+        @Override
+        public void run() {
+            try {
+                updateHomeTripButton();
+            } catch (Throwable ignored) {
+            }
+            homeTripHandler.postDelayed(this, 1500L);
+        }
+    };
     private ActionMode.Callback mActionModeCallback = new ActionMode.Callback() { // from class: com.noillicedert.bus_unofficial_client.activities.HomeActivity.1
         @Override // androidx.appcompat.view.ActionMode.Callback
         public boolean onCreateActionMode(ActionMode actionMode, Menu menu) {
@@ -216,6 +241,16 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
         WamNearby.onCreate(this, bundle);
         WamLicense.enforce(this);
         setContentView(R.layout.activity_home);
+        this.homeTripButton = (Button) findViewById(R.id.home_trip_button);
+        this.homeTripStatus = (TextView) findViewById(R.id.home_trip_status);
+        if (this.homeTripButton != null) {
+            this.homeTripButton.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    onHomeTripButtonClicked();
+                }
+            });
+        }
         Toolbar toolbar = (Toolbar) findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
         this.mDrawer = (DrawerLayout) findViewById(R.id.drawer_layout);
@@ -683,6 +718,21 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
             continueNearestAfterOnboarding();
             return;
         }
+        if (i == REQUEST_HOME_TRIP_LOCATION) {
+            if (iArr != null && iArr.length > 0 && iArr[0] == PackageManager.PERMISSION_GRANTED) {
+                onHomeTripButtonClicked();
+            } else if (ContextCompat.checkSelfPermission(this,
+                    Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+                showHomeTripApproximateDialog();
+            } else {
+                showHomeTripLocationDialog();
+            }
+            return;
+        }
+        if (i == REQUEST_HOME_TRIP_NOTIFICATIONS) {
+            onHomeTripButtonClicked();
+            return;
+        }
         if (i == 123) {
             if (WamPermissions.hasLocation(this)) {
                 this.nearestFragment.permissionGranted();
@@ -726,6 +776,135 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
 
     public void showSettings() {
         startActivity(new Intent(this, PrefActivity.class));
+    }
+
+    private void onHomeTripButtonClicked() {
+        if (TripService.isRunning()) {
+            stopHomeTrip();
+            return;
+        }
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+                != PackageManager.PERMISSION_GRANTED) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION)
+                    == PackageManager.PERMISSION_GRANTED) {
+                showHomeTripApproximateDialog();
+                return;
+            }
+            ActivityCompat.requestPermissions(this,
+                    new String[]{Manifest.permission.ACCESS_FINE_LOCATION},
+                    REQUEST_HOME_TRIP_LOCATION);
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= 33 && !this.homeTripNotificationAsked
+                && ContextCompat.checkSelfPermission(this, "android.permission.POST_NOTIFICATIONS")
+                != PackageManager.PERMISSION_GRANTED) {
+            this.homeTripNotificationAsked = true;
+            ActivityCompat.requestPermissions(this,
+                    new String[]{"android.permission.POST_NOTIFICATIONS"},
+                    REQUEST_HOME_TRIP_NOTIFICATIONS);
+            return;
+        }
+        startHomeTrip();
+    }
+
+    private void startHomeTrip() {
+        try {
+            Intent intent = new Intent(this, TripService.class);
+            intent.setAction(TripService.ACTION_START);
+            ContextCompat.startForegroundService(this, intent);
+            Toast.makeText(this, "Объявление остановок включено. Экран можно погасить.",
+                    Toast.LENGTH_SHORT).show();
+            this.homeTripHandler.removeCallbacks(this.homeTripPoll);
+            this.homeTripHandler.postDelayed(this.homeTripPoll, 400L);
+        } catch (Throwable error) {
+            Toast.makeText(this, "Не удалось запустить поездку: "
+                    + error.getClass().getSimpleName(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void stopHomeTrip() {
+        try {
+            Intent intent = new Intent(this, TripService.class);
+            intent.setAction(TripService.ACTION_STOP);
+            startService(intent);
+            Toast.makeText(this, "Объявление остановок выключено", Toast.LENGTH_SHORT).show();
+            this.homeTripHandler.removeCallbacks(this.homeTripPoll);
+            this.homeTripHandler.postDelayed(this.homeTripPoll, 400L);
+        } catch (Throwable error) {
+            Toast.makeText(this, "Не удалось остановить объявления: "
+                    + error.getClass().getSimpleName(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void updateHomeTripButton() {
+        if (this.homeTripButton == null) {
+            return;
+        }
+        boolean running = TripService.isRunning();
+        String label = getString(running ? R.string.trip_stop : R.string.trip_start);
+        if (!label.contentEquals(this.homeTripButton.getText())) {
+            this.homeTripButton.setText(label);
+        }
+        if (this.homeTripStatus == null) {
+            return;
+        }
+        if (running) {
+            TripService.Snapshot snapshot = TripService.snapshot();
+            String status;
+            if (snapshot != null && snapshot.destinationName != null
+                    && snapshot.destinationName.length() > 0) {
+                status = "Поездка до «" + snapshot.destinationName + "» включена";
+            } else {
+                status = "Объявление остановок включено";
+            }
+            if (!status.contentEquals(this.homeTripStatus.getText())) {
+                this.homeTripStatus.setText(status);
+            }
+            this.homeTripStatus.setVisibility(View.VISIBLE);
+        } else {
+            this.homeTripStatus.setVisibility(View.GONE);
+        }
+    }
+
+    private void showHomeTripLocationDialog() {
+        new AlertDialog.Builder(this)
+                .setTitle("Нужен доступ к геолокации")
+                .setMessage("Без геолокации приложение не знает, где вы находитесь, "
+                        + "и не может объявлять остановки. Разрешите доступ в настройках приложения.")
+                .setPositiveButton("Открыть настройки", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        openHomeTripAppSettings();
+                    }
+                })
+                .setNegativeButton("Отмена", null)
+                .show();
+    }
+
+    private void showHomeTripApproximateDialog() {
+        new AlertDialog.Builder(this)
+                .setTitle("Нужен точный доступ")
+                .setMessage("Остановки объявляются за 250 метров, поэтому нужен точный доступ "
+                        + "к геолокации, а не приблизительный. Разрешите «Точно» в настройках приложения.")
+                .setPositiveButton("Открыть настройки", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        openHomeTripAppSettings();
+                    }
+                })
+                .setNegativeButton("Отмена", null)
+                .show();
+    }
+
+    private void openHomeTripAppSettings() {
+        try {
+            Intent intent = new Intent("android.settings.APPLICATION_DETAILS_SETTINGS",
+                    Uri.parse("package:" + getPackageName()));
+            intent.addCategory(Intent.CATEGORY_DEFAULT);
+            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(intent);
+        } catch (Throwable ignored) {
+        }
     }
 
     @Override // android.app.Activity
@@ -774,6 +953,7 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
     @Override // androidx.fragment.app.FragmentActivity, androidx.appcompat.app.AppCompatActivity, android.app.Activity
     protected void onDestroy() {
         WamPermissionOnboarding.cancelActive();
+        homeTripHandler.removeCallbacks(homeTripPoll);
         super.onDestroy();
     }
 
@@ -785,6 +965,7 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
             unregisterReceiver(this.mLocationStateReceiver);
         } catch (Exception unused) {
         }
+        homeTripHandler.removeCallbacks(homeTripPoll);
         super.onPause();
     }    /* JADX INFO: Access modifiers changed from: protected */
     @Override // androidx.fragment.app.FragmentActivity, android.app.Activity
@@ -808,6 +989,8 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
         updateLowVisionMenuItem();
         updateGuestButton();
         WamNavA11y.apply(this.mNavView);
+        homeTripHandler.removeCallbacks(homeTripPoll);
+        homeTripHandler.post(homeTripPoll);
         getWindow().getDecorView().postDelayed(new Runnable() {
             @Override
             public void run() {

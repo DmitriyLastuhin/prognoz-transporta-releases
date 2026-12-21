@@ -272,7 +272,11 @@ public final class WamA11yX {
                 boolean z = i == currentTab;
                 if (Build.VERSION.SDK_INT >= 30) {
                     setIfChanged(childAt, labelOf);
-                    setState(childAt, z ? "выбрана" : "");
+                    // Состояние выбранной вкладки TalkBack уже берёт из
+                    // selected и роли «Вкладка». Явный stateDescription
+                    // «выбрана» заставлял его повторять состояние дважды:
+                    // «выбрана. выбрано.». Поэтому очищаем его.
+                    setState(childAt, "");
                 } else {
                     if (z) {
                         labelOf = labelOf + ", выбрана";

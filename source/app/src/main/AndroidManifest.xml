@@ -88,6 +88,10 @@
             android:name="com.noillicedert.bus_unofficial_client.activities.TripActivity"
             android:label="@string/trip_title"
             android:launchMode="singleTop" />
+        <activity
+            android:name="com.noillicedert.bus_unofficial_client.activities.TripStopsActivity"
+            android:exported="false"
+            android:label="Следующие остановки" />
         <activity android:name="com.noillicedert.bus_unofficial_client.activities.UnknownRouteActivity" />
 
         <service

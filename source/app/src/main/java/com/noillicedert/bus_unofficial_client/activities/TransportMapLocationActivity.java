@@ -14,9 +14,8 @@ import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityManager;
+import android.widget.Button;
 import android.widget.LinearLayout;
-import android.widget.TableLayout;
-import android.widget.TableRow;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AlertDialog;
@@ -37,6 +36,7 @@ import com.noillicedert.bus_unofficial_client.R;
 import com.noillicedert.bus_unofficial_client.WamPermissions;
 import com.noillicedert.bus_unofficial_client.WamSettings;
 import com.noillicedert.bus_unofficial_client.WamMapA11y;
+import com.noillicedert.bus_unofficial_client.WamTripStops;
 import com.noillicedert.bus_unofficial_client.WamVehicleCardA11y;
 import com.noillicedert.bus_unofficial_client.activities.TransportMapLocationActivity;
 import com.noillicedert.bus_unofficial_client.entities.NewCity;
@@ -47,6 +47,7 @@ import com.noillicedert.bus_unofficial_client.entities.RoutesList;
 import com.noillicedert.bus_unofficial_client.entities.Transport;
 import com.noillicedert.bus_unofficial_client.entities.TransportMarkerInfo;
 import com.noillicedert.bus_unofficial_client.fragments.TransportMapFragment;
+import com.noillicedert.bus_unofficial_client.recycler.WamForecastA11y;
 import com.noillicedert.bus_unofficial_client.utils.HtmlHelper;
 import com.noillicedert.bus_unofficial_client.utils.MenuTintUtils;
 import com.noillicedert.bus_unofficial_client.utils.PreferenceStorage;
@@ -91,7 +92,9 @@ public class TransportMapLocationActivity extends WamLowVisionActivity implement
     private TextView rLast;
     private TextView rName;
     private TextView rTo;
-    private TableLayout rVehForecast;
+    private Button routeStopsButton;
+    private TransportMarkerInfo selectedVehicle;
+    private NewRoute selectedVehicleRoute;
     private ArrayList<NewRoute> routes;
     private int updateIntervalSec;
     private FloatingActionButton zoomIn;
@@ -129,7 +132,22 @@ public class TransportMapLocationActivity extends WamLowVisionActivity implement
         this.rGos = (TextView) findViewById(R.id.route_gos);
         this.rLast = (TextView) findViewById(R.id.route_last);
         this.noRoutesTV = (TextView) findViewById(R.id.no_routes);
-        this.rVehForecast = (TableLayout) findViewById(R.id.route_forecast);
+        this.routeStopsButton = (Button) findViewById(R.id.route_stops_button);
+        if (this.routeStopsButton != null) {
+            this.routeStopsButton.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    if (TransportMapLocationActivity.this.selectedVehicle != null
+                            && TransportMapLocationActivity.this.selectedVehicleRoute != null) {
+                        TransportMarkerInfo vehicle = TransportMapLocationActivity.this.selectedVehicle;
+                        TripStopsActivity.start(TransportMapLocationActivity.this,
+                                TransportMapLocationActivity.this.selectedVehicleRoute,
+                                vehicle.getVehId(), vehicle.getGosNum(), "",
+                                TransportMapLocationActivity.this.cityConfig.getId());
+                    }
+                }
+            });
+        }
         this.bottomView = (LinearLayout) findViewById(R.id.bottom_sheet);
         Toolbar toolbar = (Toolbar) findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
@@ -387,14 +405,30 @@ public class TransportMapLocationActivity extends WamLowVisionActivity implement
 
     @Override // com.noillicedert.bus_unofficial_client.fragments.TransportMapFragment.OnFragmentInteractionListener
     public void markerClicked(TransportMarkerInfo transportMarkerInfo, Transport transport, NewRoute newRoute) {
+        if (transportMarkerInfo == null || newRoute == null) {
+            return;
+        }
         this.rName.setText(Storage.getRouteLongName(this, newRoute));
         this.rFrom.setText(this.cityDB.getStation(newRoute.getFromStId(), newRoute.getRouteId().getSimpleType()).getName());
         this.rTo.setText(this.cityDB.getStation(newRoute.getToStId(), newRoute.getRouteId().getSimpleType()).getName());
         this.rGos.setText(transportMarkerInfo.getGosNum());
         TextView textView = this.rLast;
         textView.setText(transportMarkerInfo.minutesLast() + " мин. назад");
-        this.mBottomSheetBehavior.setPeekHeight((int) getHeaderHeight());
+        this.mBottomSheetBehavior.setPeekHeight((int) getCardHeight());
         this.mBottomSheetBehavior.setState(4);
+        this.selectedVehicle = transportMarkerInfo;
+        this.selectedVehicleRoute = newRoute;
+        if (this.routeStopsButton != null) {
+            String id = transportMarkerInfo.getVehId();
+            boolean canShow = id != null && id.trim().length() > 0;
+            this.routeStopsButton.setVisibility(canShow ? View.VISIBLE : View.GONE);
+            if (canShow) {
+                String routeName = WamForecastA11y.routeOf(
+                        newRoute.getType() + "-" + newRoute.getNum());
+                this.routeStopsButton.setContentDescription(WamTripStops.TITLE + ": "
+                        + WamTripStops.tripTitle(routeName, transportMarkerInfo.getGosNum()));
+            }
+        }
         this.current.clearStops();
         this.mVehForecastTask = new VehicleForecast();
         this.mVehForecastTask.execute(transportMarkerInfo.getVehId(), String.valueOf(newRoute.getRouteId().getSimpleType()));
@@ -619,21 +653,19 @@ public class TransportMapLocationActivity extends WamLowVisionActivity implement
             for (Map.Entry<Integer, NewStop> entry : treeMap.entrySet()) {
                 TransportMapLocationActivity.this.current.drawStop(entry.getValue(), entry.getKey().intValue() / 60);
             }
-            TransportMapLocationActivity.this.refillForecastTable(treeMap);
             ViewGroup.LayoutParams layoutParams = TransportMapLocationActivity.this.bottomView.getLayoutParams();
-            layoutParams.height = (int) TransportMapLocationActivity.this.getBottomViewHeight(treeMap.size());
+            layoutParams.height = (int) TransportMapLocationActivity.this.getCardHeight();
             TransportMapLocationActivity.this.bottomView.setLayoutParams(layoutParams);
             TransportMapLocationActivity.this.current.invalidate();
         }
     }
 
-    /* JADX INFO: Access modifiers changed from: private */
-    public float getBottomViewHeight(int i) {
-        return getHeaderHeight() + getPixelsFromDp(Math.min(200, i * 20));
-    }
-
     private float getHeaderHeight() {
         return getPixelsFromDp(78);
+    }
+
+    private float getCardHeight() {
+        return getHeaderHeight() + getPixelsFromDp(72);
     }
 
     private void updateFabInNavigationBarSpace() {
@@ -657,32 +689,4 @@ public class TransportMapLocationActivity extends WamLowVisionActivity implement
         return TypedValue.applyDimension(1, i, getResources().getDisplayMetrics());
     }
 
-    /* JADX INFO: Access modifiers changed from: private */
-    public void refillForecastTable(TreeMap<Integer, NewStop> treeMap) {
-        BottomSheetBehavior bottomSheetBehavior;
-        this.rVehForecast.removeAllViews();
-        for (Map.Entry<Integer, NewStop> entry : treeMap.entrySet()) {
-            TextView createTextView = createTextView(entry.getValue().getName(), 4.0f);
-            TextView createTextView2 = createTextView((entry.getKey().intValue() / 60) + " мин.", 1.0f);
-            TableRow tableRow = new TableRow(this);
-            tableRow.addView(createTextView);
-            tableRow.addView(createTextView2);
-            this.rVehForecast.addView(tableRow);
-        }
-        WamVehicleCardA11y.labelForecast(this.rVehForecast);
-        AccessibilityManager accessibilityManager = (AccessibilityManager) getSystemService("accessibility");
-        if (accessibilityManager == null || !accessibilityManager.isTouchExplorationEnabled() || (bottomSheetBehavior = this.mBottomSheetBehavior) == null || bottomSheetBehavior.getState() == 4) {
-            return;
-        }
-        bottomSheetBehavior.setState(3);
-    }
-
-    private TextView createTextView(String str, float f) {
-        TextView textView = new TextView(this);
-        textView.setLayoutParams(new TableRow.LayoutParams(-2, -2, f));
-        textView.setText(str);
-        textView.setHeight((int) getPixelsFromDp(20));
-        textView.setPadding((int) getPixelsFromDp(5), 0, 0, 0);
-        return textView;
-    }
 }

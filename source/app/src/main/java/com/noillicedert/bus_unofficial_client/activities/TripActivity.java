@@ -286,16 +286,11 @@ public class TripActivity extends WamLowVisionActivity {
 
         if (running) {
             if (snapshot.destinationName != null && snapshot.destinationName.length() > 0) {
-                if (snapshot.remainingStops >= 0) {
-                    setTextIfChanged(nextView, "До цели осталось остановок: "
-                            + snapshot.remainingStops);
-                } else {
-                    String destination = "До цели: «" + snapshot.destinationName + "»";
-                    if (snapshot.destinationDistanceMeters > 0) {
-                        destination += ", " + snapshot.destinationDistanceMeters + " м";
-                    }
-                    setTextIfChanged(nextView, destination);
+                String destination = "До цели: «" + snapshot.destinationName + "»";
+                if (snapshot.destinationDistanceMeters > 0) {
+                    destination += ", " + snapshot.destinationDistanceMeters + " м";
                 }
+                setTextIfChanged(nextView, destination);
             } else if (snapshot.nextName != null && snapshot.nextDistanceMeters > 0) {
                 setTextIfChanged(nextView, "Следующая остановка: «" + snapshot.nextName + "», "
                         + snapshot.nextDistanceMeters + " м");

@@ -81,7 +81,7 @@ public final class WamForecastA11y {
         return text.length() == 0 ? null : "борт " + text;
     }
 
-    private static String timeOf(String str) {
+    static String timeOf(String str) {
         int i;
         if (str == null) {
             return null;

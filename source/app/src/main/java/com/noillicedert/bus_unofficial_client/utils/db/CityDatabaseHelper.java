@@ -742,15 +742,43 @@ public class CityDatabaseHelper extends SQLiteOpenHelper {
     }
 
     public NewRoute getRoute(int i, String str) {
-        NewRoute emptyRoute;
+        NewRoute emptyRoute = null;
         Cursor rawQuery = getReadableDatabase().rawQuery("SELECT * FROM routes WHERE id=? AND type=?", new String[]{i + "", str});
         if (rawQuery.moveToFirst()) {
             emptyRoute = cursorToNewRoute(rawQuery);
-        } else {
-            emptyRoute = NewRoute.emptyRoute(i, str);
         }
         rawQuery.close();
-        return emptyRoute;
+        if (emptyRoute != null) {
+            return emptyRoute;
+        }
+        // Если сервер вернёт обозначение типа иначе, чем в сохранённом
+        // списке маршрутов (например, «Тр» вместо «Т»), точный запрос по паре
+        // id и type не найдёт существующий маршрут, и прогноз покажет
+        // «Неизвестный». Ищем по одному id и сверяем смысл типа.
+        rawQuery = getReadableDatabase().rawQuery("SELECT * FROM routes WHERE id=?", new String[]{i + ""});
+        RouteId routeId = new RouteId(i, str);
+        NewRoute only = null;
+        int count = 0;
+        while (rawQuery.moveToNext()) {
+            count++;
+            NewRoute candidate = cursorToNewRoute(rawQuery);
+            if (count == 1) {
+                only = candidate;
+            }
+            if (candidate.getIntType() == routeId.getIntType()) {
+                emptyRoute = candidate;
+                break;
+            }
+        }
+        rawQuery.close();
+        if (emptyRoute == null && count == 1) {
+            emptyRoute = only;
+        }
+        if (emptyRoute != null) {
+            return emptyRoute;
+        }
+        Log.w(TAG, "Маршрут не найден: id=" + i + ", type=" + str);
+        return NewRoute.emptyRoute(i, str);
     }
 
     public ArrayList<NewRoute> getAllRoutesWithNum(NewRoute newRoute) {

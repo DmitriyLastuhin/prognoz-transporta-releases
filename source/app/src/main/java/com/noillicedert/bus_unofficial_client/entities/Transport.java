@@ -12,6 +12,8 @@ public class Transport {
     public String vehicleId;
     /** Направление/куда следует машина (поле where из API), если пришло. */
     public String direction;
+    /** Последняя пройденная остановка (поле lastst из API), как её прислал сервер. */
+    public String lastStop;
     private double lat;
     private double lon;
     public String min;
@@ -33,6 +35,7 @@ public class Transport {
         this.gosNum = "";
         this.vehicleId = str == null ? "" : str;
         this.direction = "";
+        this.lastStop = str2 == null ? "" : str2.trim();
         this.time = -1;
         this.wamArrAt = 0;
         if (i >= 0) {
@@ -51,6 +54,7 @@ public class Transport {
         this.gosNum = "";
         this.vehicleId = "";
         this.direction = "";
+        this.lastStop = "";
         this.time = -1;
         this.gosNum = str;
         this.route = newRoute;

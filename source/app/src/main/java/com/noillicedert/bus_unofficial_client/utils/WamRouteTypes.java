@@ -12,10 +12,10 @@ import java.util.regex.Pattern;
 /**
  * Соответствие обозначений маршрутов городу.
  *
- * В разных городах одна и та же буква означает разный транспорт: где-то «Т» —
- * троллейбус, где-то — трамвай; троллейбус может называться «Т», «Тр» или
- * «Тб». Поэтому тип маршрута определяется по config.js города, а не по
- * жёсткой таблице на все города.
+ * В разных городах одна и та же буква означает разный транспорт: «Т» или «Тр»
+ * могут быть как трамваем, так и троллейбусом, а троллейбус также бывает «Тб».
+ * Поэтому тип маршрута определяется по config.js города, а не по жёсткой
+ * таблице на все города.
  */
 public final class WamRouteTypes {
 
@@ -34,7 +34,7 @@ public final class WamRouteTypes {
         if (config == null) {
             return result;
         }
-        Matcher matcher = ROUTE_TYPE.matcher(config);
+        Matcher matcher = ROUTE_TYPE.matcher(withoutCommentedLines(config));
         while (matcher.find()) {
             String letter = matcher.group(1).trim();
             if (letter.length() == 0) {
@@ -52,6 +52,42 @@ public final class WamRouteTypes {
             }
         }
         return result;
+    }
+
+    /**
+     * Убирает целиком закомментированные строки config.js.
+     *
+     * В конфигах городов нередко остаются закомментированные старые
+     * обозначения RouteType. Регулярное выражение иначе читает их как
+     * действующие и может переопределить настоящий тип, например «Тр».
+     */
+    private static String withoutCommentedLines(String config) {
+        StringBuilder out = new StringBuilder(config.length());
+        boolean blockComment = false;
+        String[] lines = config.split("\n", -1);
+        for (int i = 0; i < lines.length; i++) {
+            String trimmed = lines[i].trim();
+            if (blockComment) {
+                if (trimmed.contains("*/")) {
+                    blockComment = false;
+                }
+                out.append('\n');
+                continue;
+            }
+            if (trimmed.startsWith("/*")) {
+                if (!trimmed.contains("*/")) {
+                    blockComment = true;
+                }
+                out.append('\n');
+                continue;
+            }
+            if (trimmed.startsWith("//")) {
+                out.append('\n');
+                continue;
+            }
+            out.append(lines[i]).append('\n');
+        }
+        return out.toString();
     }
 
     public static void save(Context context, String cityId, Map<String, Integer> map) {        if (map == null || map.isEmpty()) {
@@ -132,12 +168,17 @@ public final class WamRouteTypes {
                 return kind;
             }
         }
-        // Если config.js ещё не загружен: распространённые обозначения.
+        // Если config.js ещё не загружен: только однозначные обозначения.
+        // Буквы «Т» и «Тр» зависят от города, поэтому в первую очередь
+        // должны браться из config.js конкретного города.
         if (type.startsWith("Тм")) {
             return 8;
         }
-        if (type.startsWith("Тб") || type.startsWith("Тр")) {
+        if (type.startsWith("Тб")) {
             return 4;
+        }
+        if (type.startsWith("Тр")) {
+            return 8;
         }
         if (type.startsWith("Т")) {
             return 4;

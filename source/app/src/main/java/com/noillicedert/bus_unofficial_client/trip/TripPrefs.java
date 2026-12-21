@@ -12,8 +12,17 @@ import android.preference.PreferenceManager;
  */
 public final class TripPrefs {
 
-    /** Дистанции приближения, между которыми выбирает пассажир. */
-    public static final int[] APPROACH_VALUES = {150, 250, 400};
+    /**
+     * Дистанции приближения, между которыми выбирает пассажир.
+     *
+     * Обычный промежуток между остановками в городской базе — примерно
+     * 250–400 метров. Прежние 400 метров оказывались больше этого промежутка:
+     * предупреждение о следующей остановке звучало, когда предыдущая ещё не
+     * осталась позади. Верхние значения теперь не больше 200 метров; для
+     * близко стоящих остановок TripEngine дополнительно уменьшает порог.
+     */
+    public static final int[] APPROACH_VALUES = {100, 150, 200};
+    private static final int DEFAULT_APPROACH = 150;
 
     /** Варианты скорости речи. */
     public static final float[] SPEECH_RATES = {0.8f, 1.0f, 1.2f, 1.5f};
@@ -35,9 +44,9 @@ public final class TripPrefs {
     }
 
     public static int approachMeters(Context context) {
-        int value = 250;
+        int value = DEFAULT_APPROACH;
         try {
-            value = prefs(context).getInt(KEY_APPROACH, 250);
+            value = prefs(context).getInt(KEY_APPROACH, DEFAULT_APPROACH);
         } catch (Throwable ignored) {
         }
         for (int allowed : APPROACH_VALUES) {
@@ -45,7 +54,7 @@ public final class TripPrefs {
                 return value;
             }
         }
-        return 250;
+        return DEFAULT_APPROACH;
     }
 
     public static void setApproachMeters(Context context, int meters) {

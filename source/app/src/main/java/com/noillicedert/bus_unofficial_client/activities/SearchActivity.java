@@ -892,7 +892,14 @@ public final class SearchActivity extends WamLowVisionActivity {
                         field.setLayoutParams(params);
                     }
                     if (field instanceof TextView) {
-                        ((TextView) field).setGravity(android.view.Gravity.CENTER_VERTICAL);
+                        TextView searchField = (TextView) field;
+                        searchField.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                        // Стандартная подсказка AppCompat в тёмной теме даёт
+                        // 4,40:1 на фоне #33343B. Выбираем цвет по текущей теме:
+                        // белый на тёмном фоне и чёрный на светлом.
+                        searchField.setHintTextColor(
+                                WamSettings.isNightNow(SearchActivity.this)
+                                        ? 0xFFF2F2F2 : 0xFF202020);
                     }
                 }
             });
@@ -1013,7 +1020,9 @@ public final class SearchActivity extends WamLowVisionActivity {
                     SearchActivity.StopAdapter.this.mFavoriteKeys.add(
                             favoriteKey(stopViewHolder.getCityId(), stop$app_release));
                     ImageView favIcon$app_release2 = stopViewHolder.getFavIcon$app_release();
-                    favIcon$app_release2.setImageDrawable(Storage.getColoredDrawable(context, R.drawable.all_starfilled_24dp, R.color.favorite));
+                    favIcon$app_release2.setImageDrawable(Storage.getColoredDrawable(context,
+                            R.drawable.all_starfilled_24dp,
+                            WamLowVision.listFavoriteColor(context)));
                     stopViewHolder.setFavorite$app_release(true);
                     String label = favoriteLabel(stop$app_release,
                             stopViewHolder.favoriteContext, true);
@@ -1156,7 +1165,9 @@ public final class SearchActivity extends WamLowVisionActivity {
             headerLetter$app_release.setText(str);
             if (this.mFavoriteKeys.contains(favoriteKey(cityId, stop))) {
                 if (!stopViewHolder.getFavorite$app_release()) {
-                    stopViewHolder.getFavIcon$app_release().setImageDrawable(Storage.getColoredDrawable(context, R.drawable.all_starfilled_24dp, R.color.favorite));
+                    stopViewHolder.getFavIcon$app_release().setImageDrawable(Storage.getColoredDrawable(context,
+                            R.drawable.all_starfilled_24dp,
+                            WamLowVision.listFavoriteColor(context)));
                 }
                 stopViewHolder.setFavorite$app_release(true);
             } else {

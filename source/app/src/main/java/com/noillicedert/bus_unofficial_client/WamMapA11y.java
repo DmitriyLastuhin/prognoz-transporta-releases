@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
+import android.content.res.ColorStateList;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.Editable;
@@ -24,6 +25,7 @@ import android.widget.Toast;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import com.noillicedert.bus_unofficial_client.activities.TransportMapLocationActivity;
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import java.lang.reflect.Field;
 import java.text.Collator;
 import java.util.ArrayList;
@@ -115,6 +117,15 @@ public final class WamMapA11y {
             if (findViewById != null) {
                 findViewById.setContentDescription(str);
                 findViewById.setImportantForAccessibility(1);
+                if (findViewById instanceof FloatingActionButton
+                        && !WamLowVision.isEnabled(activity)) {
+                    // В обычной теме светлый значок на оранжевом FAB даёт
+                    // всего 1,6–1,9:1. Затемняем фон и оставляем белый значок:
+                    // контраст пары #FFFFFF / #B45309 — около 5:1.
+                    FloatingActionButton fab = (FloatingActionButton) findViewById;
+                    fab.setBackgroundTintList(ColorStateList.valueOf(0xFFB45309));
+                    fab.setImageTintList(ColorStateList.valueOf(0xFFFFFFFF));
+                }
             }
         } catch (Throwable th) {
         }

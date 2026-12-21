@@ -42,6 +42,8 @@ public final class WamReminderStore {
                 reminder.forecastUrl = item.optString("forecastUrl", "");
                 reminder.expiresAt = item.optLong("expiresAt", 0L);
                 reminder.durationMinutes = item.optInt("durationMinutes", 0);
+                reminder.mode = item.optInt("mode", WamReminder.MODE_DURATION);
+                reminder.thresholdMinutes = item.optInt("thresholdMinutes", 0);
                 if (reminder.forecastUrl.length() > 0 && reminder.expiresAt > 0L
                         && reminder.stopName.length() > 0 && reminder.routeLabel.length() > 0) {
                     result.add(reminder);
@@ -67,6 +69,8 @@ public final class WamReminderStore {
                 item.put("forecastUrl", reminder.forecastUrl);
                 item.put("expiresAt", reminder.expiresAt);
                 item.put("durationMinutes", reminder.durationMinutes);
+                item.put("mode", reminder.mode);
+                item.put("thresholdMinutes", reminder.thresholdMinutes);
                 array.put(item);
             }
             prefs(context).edit().putString(KEY, array.toString()).apply();

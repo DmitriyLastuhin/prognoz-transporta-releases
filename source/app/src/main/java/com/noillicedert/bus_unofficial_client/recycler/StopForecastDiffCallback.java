@@ -41,8 +41,14 @@ class StopForecastDiffCallback extends DiffUtil.Callback {
         return transport.getUniqStr().equals(transport2.getUniqStr())
                 && transport.time == transport2.time
                 && transport.getBoardNumber().equals(transport2.getBoardNumber())
+                && safe(transport.stop).equals(safe(transport2.stop))
+                && safe(transport.lastStop).equals(safe(transport2.lastStop))
                 && (transport.direction == null ? "" : transport.direction)
                 .equals(transport2.direction == null ? "" : transport2.direction);
+    }
+
+    private static String safe(String value) {
+        return value == null ? "" : value;
     }
 
     @Override // androidx.recyclerview.widget.DiffUtil.Callback

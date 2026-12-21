@@ -19,6 +19,10 @@ public class TripTest {
         testOppositeDirectionStop();
         testIdlePause();
         testMissedArrivalOnHighSpeed();
+        testNearStopBehindIsNotNext();
+        testSideStopOutsideCorridorIgnored();
+        testDifferentNamesAtOnePlaceDeduped();
+        testApproachFitsIntoStopGap();
         if (failures > 0) {
             System.out.println("FAILURES: " + failures);
             System.exit(1);
@@ -194,6 +198,63 @@ public class TripTest {
             }
         }
         check("arrival announced on speed, got " + arrives + "\n" + log, arrives >= 1);
+    }
+
+    private static void testNearStopBehindIsNotNext() {
+        ArrayList<TripStop> stops = new ArrayList<>();
+        stops.add(stopAt(-40, "behind", "Позади"));
+        stops.add(stopAt(300, "ahead", "Впереди"));
+        TripEngine engine = engine(stops);
+        engine.onFix(LAT0, LON0, 8.0, 1000000L, 10.0, 0.0f);
+        TripEngine.Snapshot state = engine.snapshot();
+        check("near stop behind must not become next",
+                state.nextStop != null && "Впереди".equals(state.nextStop.name));
+    }
+
+    private static void testSideStopOutsideCorridorIgnored() {
+        ArrayList<TripStop> stops = new ArrayList<>();
+        stops.add(stopAtOffset(95, 261, "side", "Сбоку"));
+        stops.add(stopAt(300, "ahead", "Прямая"));
+        TripEngine engine = engine(stops);
+        engine.onFix(LAT0, LON0, 8.0, 1000000L, 10.0, 0.0f);
+        TripEngine.Snapshot state = engine.snapshot();
+        check("stop on a cross street must not become next",
+                state.nextStop != null && "Прямая".equals(state.nextStop.name));
+    }
+
+    private static void testDifferentNamesAtOnePlaceDeduped() {
+        ArrayList<TripStop> stops = new ArrayList<>();
+        stops.add(stopAt(300, "a", "Площадь"));
+        stops.add(stopAtOffset(300, 20, "b", "Торговый центр"));
+        stops.add(stopAt(700, "c", "Следующая"));
+        TripEngine engine = engine(stops);
+        check("different names of one interchange are one stop, got "
+                + engine.getStopCount(), engine.getStopCount() == 2);
+    }
+
+    private static void testApproachFitsIntoStopGap() {
+        ArrayList<TripStop> stops = routeStops(new double[]{300, 600}, "G");
+        TripEngine engine = engine(stops);
+        engine.setApproachMeters(200);
+        StringBuilder log = new StringBuilder();
+        List<TripEngine.Event> events = drive(engine, 0, 540, 10.0, 1000000L, log);
+        int secondApproach = -1;
+        int firstArriveIndex = -1;
+        int secondApproachIndex = -1;
+        for (int i = 0; i < events.size(); i++) {
+            TripEngine.Event event = events.get(i);
+            if ("G 0".equals(event.stop.name) && event.type == TripEngine.EVENT_ARRIVE) {
+                firstArriveIndex = i;
+            }
+            if ("G 1".equals(event.stop.name) && event.type == TripEngine.EVENT_APPROACH) {
+                secondApproach = event.distanceMeters;
+                secondApproachIndex = i;
+            }
+        }
+        check("first arrival before second approach\n" + log,
+                firstArriveIndex >= 0 && secondApproachIndex > firstArriveIndex);
+        check("approach of second stop is limited by half the 300m gap, got "
+                + secondApproach + "\n" + log, secondApproach > 0 && secondApproach <= 150);
     }
 
     private static int count(List<TripEngine.Event> events, int type) {

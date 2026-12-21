@@ -229,6 +229,15 @@ public final class WamLowVision {
         return BLACK;
     }
 
+    /**
+     * Цвет заполненной звезды избранного в строках списков. На светлом фоне
+     * (в том числе в светлой теме режима слабовидящих) оранжевая звезда даёт
+     * контраст 1,63:1; используем чёрную. На тёмном фоне остаётся прежний цвет.
+     */
+    public static int listFavoriteColor(Context context) {
+        return WamSettings.isNightNow(context) ? R.color.favorite : R.color.lv_ink;
+    }
+
     /** Высококонтрастная светло-серая карта: подписи и дороги без бледных оттенков. */
     public static ColorFilter highContrastMapFilter() {
         try {

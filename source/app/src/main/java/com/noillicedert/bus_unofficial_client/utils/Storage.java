@@ -1,6 +1,7 @@
 package com.noillicedert.bus_unofficial_client.utils;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.PorterDuff;
 import android.graphics.drawable.Drawable;
@@ -132,11 +133,34 @@ public class Storage {
     }
 
     public static Drawable getThemedDrawable(Context context, int i) {
+        return getThemedDrawable(context, i, R.attr.iconColor);
+    }
+
+    /** Рисунок, окрашенный цветом темы из указанного атрибута (например, textColorPrimary). */
+    public static Drawable getThemedDrawable(Context context, int i, int attr) {
         Drawable mutate = ContextCompat.getDrawable(context, i).mutate();
         TypedValue typedValue = new TypedValue();
-        context.getTheme().resolveAttribute(R.attr.iconColor, typedValue, true);
-        mutate.setColorFilter(typedValue.data, PorterDuff.Mode.SRC_ATOP);
+        context.getTheme().resolveAttribute(attr, typedValue, true);
+        mutate.setColorFilter(resolveColor(context, typedValue), PorterDuff.Mode.SRC_ATOP);
         return mutate;
+    }
+
+    private static int resolveColor(Context context, TypedValue typedValue) {
+        if (typedValue.type >= TypedValue.TYPE_FIRST_COLOR_INT
+                && typedValue.type <= TypedValue.TYPE_LAST_COLOR_INT) {
+            return typedValue.data;
+        }
+        try {
+            if (typedValue.resourceId != 0) {
+                ColorStateList list = ContextCompat.getColorStateList(context, typedValue.resourceId);
+                if (list != null) {
+                    return list.getDefaultColor();
+                }
+                return ContextCompat.getColor(context, typedValue.resourceId);
+            }
+        } catch (Throwable ignored) {
+        }
+        return typedValue.data;
     }
 
     public static Drawable getColoredDrawable(Context context, int i, int i2) {

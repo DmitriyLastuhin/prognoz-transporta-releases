@@ -46,6 +46,15 @@ public final class WamReminderService extends Service {
             poll();
         }
     };
+    /** Даёт синтезатору речи договорить последнее напоминание перед остановкой службы. */
+    private final Runnable stopWhenFinished = new Runnable() {
+        @Override
+        public void run() {
+            if (WamReminderStore.load(WamReminderService.this).isEmpty()) {
+                stopSelf();
+            }
+        }
+    };
     private WamTripSpeech speech;
     private String currentEngine = "";
     private float currentRate = -1.0f;
@@ -123,6 +132,7 @@ public final class WamReminderService extends Service {
             stopSelf();
             return START_NOT_STICKY;
         }
+        handler.removeCallbacks(stopWhenFinished);
         handler.removeCallbacks(pollRunnable);
         handler.post(pollRunnable);
         return START_STICKY;
@@ -131,6 +141,7 @@ public final class WamReminderService extends Service {
     @Override
     public void onDestroy() {
         handler.removeCallbacks(pollRunnable);
+        handler.removeCallbacks(stopWhenFinished);
         if (speech != null) {
             speech.shutdown();
             speech = null;
@@ -146,9 +157,8 @@ public final class WamReminderService extends Service {
         new Thread(new Runnable() {
             @Override
             public void run() {
-                ArrayList<WamReminder> reminders = WamReminderStore.load(WamReminderService.this);
                 WamReminderStore.removeExpired(WamReminderService.this, System.currentTimeMillis());
-                reminders = WamReminderStore.load(WamReminderService.this);
+                ArrayList<WamReminder> reminders = WamReminderStore.load(WamReminderService.this);
                 if (reminders.isEmpty()) {
                     handler.post(new Runnable() {
                         @Override
@@ -160,29 +170,45 @@ public final class WamReminderService extends Service {
                     return;
                 }
                 StringBuilder summary = new StringBuilder();
+                ArrayList<String> firedKeys = new ArrayList<>();
                 for (WamReminder reminder : reminders) {
-                    String message = describe(reminder);
+                    String message;
+                    if (reminder.mode == WamReminder.MODE_ARRIVAL) {
+                        ArrivalCheck check = checkArrival(reminder);
+                        message = check.message;
+                        if (check.fire) {
+                            firedKeys.add(reminder.key());
+                            if (speech != null) {
+                                speech.speak(message);
+                            }
+                        }
+                    } else {
+                        message = describe(reminder);
+                        if (speech != null) {
+                            speech.speak(message);
+                        }
+                    }
                     if (summary.length() > 0) {
                         summary.append("  ");
                     }
                     summary.append(message);
-                    if (speech != null) {
-                        speech.speak(message);
-                    }
+                }
+                for (int i = 0; i < firedKeys.size(); i++) {
+                    WamReminderStore.remove(WamReminderService.this, firedKeys.get(i));
                 }
                 final String notificationText = summary.length() > 500
                         ? summary.substring(0, 500) + "…" : summary.toString();
                 handler.post(new Runnable() {
                     @Override
                     public void run() {
-                        if (WamReminderStore.load(WamReminderService.this).isEmpty()) {
-                            polling = false;
-                            stopSelf();
-                            return;
-                        }
                         updateNotification(notificationText);
                         polling = false;
                         handler.removeCallbacks(pollRunnable);
+                        if (WamReminderStore.load(WamReminderService.this).isEmpty()) {
+                            handler.removeCallbacks(stopWhenFinished);
+                            handler.postDelayed(stopWhenFinished, 15000L);
+                            return;
+                        }
                         handler.postDelayed(pollRunnable, POLL_MS);
                     }
                 });
@@ -216,28 +242,90 @@ public final class WamReminderService extends Service {
             }
             String lastStop = best.optString("lastst", "").trim();
             String direction = best.optString("where", "").trim();
-            if (bestTime <= 30) {
-                StringBuilder text = new StringBuilder("Напоминание: ")
-                        .append(route).append(" подъезжает к остановке ").append(stop);
-                if (lastStop.length() > 0 && !lastStop.equals(stop)) {
-                    text.append(". Сейчас на остановке ").append(lastStop);
-                }
-                return text.append(".").toString();
-            }
-            int minutes = (bestTime + 59) / 60;
-            StringBuilder text = new StringBuilder("Напоминание: ")
-                    .append(route).append(" будет на остановке ").append(stop)
-                    .append(" через ").append(minutesText(minutes));
-            if (lastStop.length() > 0) {
-                text.append(". Сейчас на остановке ").append(lastStop);
-            }
-            if (direction.length() > 0) {
-                text.append(", направление ").append(direction);
-            }
-            return text.append(".").toString();
+            return buildArrivalMessage(reminder, bestTime, lastStop, direction);
         } catch (Throwable error) {
             return "Напоминание: " + reminder.routeLabel + ", остановка "
                     + reminder.stopName + ". Не удалось получить прогноз.";
+        }
+    }
+
+    private String buildArrivalMessage(WamReminder reminder, int bestTime,
+                                       String lastStop, String direction) {
+        String route = reminder.routeLabel;
+        String stop = reminder.stopName;
+        if (bestTime <= 30) {
+            StringBuilder text = new StringBuilder("Напоминание: ")
+                    .append(route).append(" подъезжает к остановке ").append(stop);
+            if (lastStop.length() > 0 && !lastStop.equals(stop)) {
+                text.append(". Сейчас на остановке ").append(lastStop);
+            }
+            return text.append(".").toString();
+        }
+        int minutes = (bestTime + 59) / 60;
+        StringBuilder text = new StringBuilder("Напоминание: ")
+                .append(route).append(" будет на остановке ").append(stop)
+                .append(" через ").append(minutesText(minutes));
+        if (lastStop.length() > 0) {
+            text.append(". Сейчас на остановке ").append(lastStop);
+        }
+        if (direction.length() > 0) {
+            text.append(", направление ").append(direction);
+        }
+        return text.append(".").toString();
+    }
+
+    private static final class ArrivalCheck {
+        final boolean fire;
+        final String message;
+
+        ArrivalCheck(boolean fire, String message) {
+            this.fire = fire;
+            this.message = message;
+        }
+    }
+
+    /**
+     * Проверяет, пора ли однократно сообщить о прибытии выбранного маршрута.
+     * Решение принимается только по свежему ответу сервера (поле arrt).
+     */
+    private ArrivalCheck checkArrival(WamReminder reminder) {
+        String route = reminder.routeLabel;
+        String stop = reminder.stopName;
+        int threshold = Math.max(1, reminder.thresholdMinutes);
+        try {
+            String body = HtmlHelper.getResponse(new URL(reminder.forecastUrl));
+            JSONArray array = new JSONArray(body);
+            JSONObject best = null;
+            int bestTime = Integer.MAX_VALUE;
+            for (int i = 0; i < array.length(); i++) {
+                JSONObject item = array.getJSONObject(i);
+                if (item.optInt("rid", -1) != reminder.routeId
+                        || !reminder.routeType.equals(item.optString("rtype", ""))) {
+                    continue;
+                }
+                int arrival = item.optInt("arrt", -1);
+                if (arrival >= 0 && arrival < bestTime) {
+                    bestTime = arrival;
+                    best = item;
+                }
+            }
+            if (best == null) {
+                return new ArrivalCheck(false, "Напоминание: " + route + ", остановка "
+                        + stop + ". Жду, когда появится прогноз. Сообщу, когда до прибытия "
+                        + "останется не больше " + threshold + " минут.");
+            }
+            if (bestTime <= threshold * 60) {
+                return new ArrivalCheck(true, buildArrivalMessage(reminder, bestTime,
+                        best.optString("lastst", "").trim(),
+                        best.optString("where", "").trim()));
+            }
+            return new ArrivalCheck(false, "Напоминание: " + route + ", остановка " + stop
+                    + ". По прогнозу сервера прибытие через "
+                    + minutesText((bestTime + 59) / 60) + ". Сообщу, когда останется не больше "
+                    + threshold + " минут.");
+        } catch (Throwable error) {
+            return new ArrivalCheck(false, "Напоминание: " + route + ", остановка " + stop
+                    + ". Не удалось получить прогноз. Жду данные сервера.");
         }
     }
 
