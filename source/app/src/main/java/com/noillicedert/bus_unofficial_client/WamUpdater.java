@@ -29,10 +29,10 @@ public final class WamUpdater {
     public static final String ACTION_RESULT = "com.noillicedert.bus_unofficial_client.UPDATE_RESULT";
     private static final long DAY_MS = 86400000;
     private static final String MANIFEST_URL =
-            "https://gitflic.ru/project/lastuhin/prognoz-transporta-releases/blob/raw?branch=main&file=version.json";
+            "https://github.com/DmitriyLastuhin/prognoz-transporta-releases/releases/latest/download/version.json";
     private static final String PREFS = "wam_updater";
     private static final String RELEASES_PAGE =
-            "https://gitflic.ru/project/lastuhin/prognoz-transporta-releases/blob/raw?branch=main&file=bus-update.apk";
+            "https://github.com/DmitriyLastuhin/prognoz-transporta-releases/releases/latest/download/bus-update.apk";
     private static final long RETRY_MS = 259200000;
     private static final int PROBE_BYTES = 65536;
     private static WeakReference<View> anchor;

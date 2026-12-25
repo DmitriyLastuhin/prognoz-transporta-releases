@@ -31,7 +31,7 @@ public final class WamInstaller {
     private static final String FILE_NAME = "bus-update.apk";
     private static final String MIME = "application/vnd.android.package-archive";
     private static final String PAGE =
-            "https://gitflic.ru/project/lastuhin/prognoz-transporta-releases/blob/raw?branch=main&file=bus-update.apk";
+            "https://github.com/DmitriyLastuhin/prognoz-transporta-releases/releases/latest/download/bus-update.apk";
     private static final String PENDING = "pending_install_apk";
     private static final String PREFS = "wam_updater";
 
