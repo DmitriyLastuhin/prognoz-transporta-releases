@@ -108,6 +108,15 @@ https://github.com/DmitriyLastuhin/prognoz-transporta-releases/releases/latest/d
 `version.json` содержит `versionCode`, `versionName`, размер, SHA-256 и ссылку
 на APK. Приложение проверяет подпись APK и versionCode перед установкой.
 
+## GitHub Actions
+
+В `.github/workflows/android-build.yml` настроена автоматическая проверочная
+сборка debug APK при push в `main` или `release`, при запросе на слияние и
+вручную. Workflow устанавливает platform android-37.0 и build-tools 36.0.0,
+запускает Gradle 9.9.2 и загружает артефакт `app-debug`. Секреты для этой
+проверки не нужны; выпуск по-прежнему публикуется подписанным локальным
+`publish-update.ps1`.
+
 ## Данные
 
 Границы городов для точного определения остановок на стыке городов:
