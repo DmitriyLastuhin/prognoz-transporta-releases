@@ -110,5 +110,5 @@
     <string name="trip_stop">Остановить поездку</string>
     <string name="trip_repeat">Повторить объявление</string>
     <string name="low_vision_toggle">Режим для слабовидящих</string>
-    <string name="copyright_text">© 2026 DmitriyLastuhin. Программа распространяется по лицензии GNU General Public License v3.0 only (GPL-3.0-only), без гарантий.</string>
+    <string name="copyright_text">© 2026 DmitriyLastuhin. Программа распространяется по лицензии GNU General Public License v3.0 only (GPL-3.0-only), без гарантий. Исходный код: https://github.com/DmitriyLastuhin/prognoz-transporta</string>
     </resources>

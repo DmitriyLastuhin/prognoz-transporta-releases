@@ -59,7 +59,6 @@ import com.noillicedert.bus_unofficial_client.trip.TripService;
 import com.noillicedert.bus_unofficial_client.utils.MenuTintUtils;
 import com.noillicedert.bus_unofficial_client.utils.db.CityDatabaseHelper;
 import com.noillicedert.bus_unofficial_client.utils.db.GlobalDatabaseHelper;
-import com.wam.license.WamLicense;
 import java.util.ArrayDeque;
 /* loaded from: classes.dex */
 public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsFragment.OnFragmentInteractionListener, NearestStopsFragment.OnFragmentInteractionListener {
@@ -239,7 +238,6 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
         }
         super.onCreate(bundle);
         WamNearby.onCreate(this, bundle);
-        WamLicense.enforce(this);
         setContentView(R.layout.activity_home);
         this.homeTripButton = (Button) findViewById(R.id.home_trip_button);
         this.homeTripStatus = (TextView) findViewById(R.id.home_trip_status);

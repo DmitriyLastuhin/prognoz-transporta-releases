@@ -2,6 +2,7 @@ package com.noillicedert.bus_unofficial_client;
 
 import android.app.Application;
 import android.content.Context;
+import java.io.File;
 import androidx.appcompat.app.AppCompatDelegate;
 import io.reactivex.functions.Consumer;
 import io.reactivex.plugins.RxJavaPlugins;
@@ -26,6 +27,10 @@ public class MyApplication extends Application {
     public void onCreate() {
         super.onCreate();
         WAM_CTX = this;
+        try {
+            WamLegacyLicenseCleanup.run(this);
+        } catch (Throwable ignored) {
+        }
         try {
             WamDebug.install(this);
         } catch (Throwable th) {

@@ -50,7 +50,7 @@ public final class WamPermissionOnboarding {
 
     /**
      * Показывает объяснение и запускает запросы, если это первый запуск и
-     * приложение уже готово к работе (лицензия проверена, город выбран).
+     * приложение уже готово к работе (город выбран).
      */
     public static void maybeShow(final Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
@@ -60,7 +60,7 @@ public final class WamPermissionOnboarding {
             return;
         }
         if (!activity.hasWindowFocus()) {
-            // Не перекрываем лицензионное окно или выбор города.
+            // Не перекрываем окно выбора города.
             return;
         }
         String cityId = GlobalDatabaseHelper.getCurrentCityId(activity);

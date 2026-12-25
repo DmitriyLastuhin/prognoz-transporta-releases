@@ -15,7 +15,6 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 import com.noillicedert.bus_unofficial_client.activities.AboutActivity;
-import com.wam.license.LicenseUi;
 /* loaded from: classes.dex */
 public final class WamAbout {
     public static final int MENU_ID = 2131392377;
@@ -76,37 +75,8 @@ public final class WamAbout {
                         version);
             }
 
-            String status = LicenseUi.status(activity);
-            String license = status;
-            String device = "";
-            int deviceIndex = status.indexOf("ID устройства:");
-            if (deviceIndex >= 0) {
-                license = status.substring(0, deviceIndex).trim();
-                device = status.substring(deviceIndex).trim();
-            }
-            if (license.length() > 0) {
-                addText(activity, content, license.replace("\n", " "), true);
-                addCopyButton(activity, content,
-                        "Скопировать лицензию",
-                        "Скопировать состояние лицензии в буфер обмена",
-                        "Лицензия",
-                        license);
-            }
-            if (device.length() > 0) {
-                addText(activity, content, device, true);
-                String deviceId = device;
-                int colon = device.indexOf(':');
-                if (colon >= 0) {
-                    deviceId = device.substring(colon + 1).trim();
-                }
-                addCopyButton(activity, content,
-                        "Скопировать ID устройства",
-                        "Скопировать ID устройства в буфер обмена",
-                        "ID устройства",
-                        deviceId);
-            }
-
             addText(activity, content, activity.getString(R.string.copyright_text), false);
+            WamLicenseInfo.addButton(activity, content);
 
             Button button = new Button(activity);
             button.setText("Проверить обновления");
@@ -116,7 +86,6 @@ public final class WamAbout {
             LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(-1, -2);
             buttonParams.topMargin = dp(activity, 12);
             content.addView(button, buttonParams);
-            LicenseUi.addButton(activity, content);
             return content;
         } catch (Throwable th) {
             return null;
