@@ -106,6 +106,8 @@ public final class WamAbout {
                         deviceId);
             }
 
+            addText(activity, content, activity.getString(R.string.copyright_text), false);
+
             Button button = new Button(activity);
             button.setText("Проверить обновления");
             button.setContentDescription("Проверить обновления приложения");
