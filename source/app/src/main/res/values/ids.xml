@@ -265,5 +265,4 @@
     <item type="id" name="update_time" />
     <item type="id" name="veh_str" />
     <item type="id" name="view_pager" />
-    <item type="id" name="wam_actions_hint_installed" />
 </resources>
