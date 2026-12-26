@@ -139,7 +139,9 @@ public final class WamA11yActions {
             public void onInitializeAccessibilityNodeInfo(View host,
                                                           AccessibilityNodeInfoCompat info) {
                 super.onInitializeAccessibilityNodeInfo(host, info);
-                info.setHintText("Доступны действия");
+                // TalkBack приклеивает hintText к описанию строки без паузы.
+                // Запятая в начале даёт короткую паузу перед «Доступны действия».
+                info.setHintText(", Доступны действия");
             }
         });
     }
