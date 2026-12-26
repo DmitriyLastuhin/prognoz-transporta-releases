@@ -20,9 +20,6 @@ keystore/
 *.aab
 bus-update.apk
 
-# Private license tooling
-license_generator.html
-
 # OS
 Thumbs.db
 .DS_Store
