@@ -2,6 +2,7 @@ package com.noillicedert.bus_unofficial_client;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.graphics.Typeface;
 import android.text.Html;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
@@ -11,6 +12,7 @@ import android.text.style.ClickableSpan;
 import android.text.style.URLSpan;
 import android.view.Menu;
 import android.view.View;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -73,10 +75,36 @@ public final class WamHelp {
             linearLayout2.setOrientation(1);
             int i = (int) ((24.0f * f) + 0.5f);
             linearLayout2.setPadding(i, i, i, i);
+            int sectionIndex = 0;
             for (String str : SECTIONS) {
+                int headingEnd = str.indexOf("</b>");
+                String headingHtml = null;
+                String bodyHtml = str;
+                if (str.startsWith("<b>") && headingEnd > 3) {
+                    headingHtml = str.substring(3, headingEnd);
+                    bodyHtml = str.substring(headingEnd + 4);
+                    if (bodyHtml.startsWith("<br/>")) {
+                        bodyHtml = bodyHtml.substring(5);
+                    } else if (bodyHtml.startsWith("<br>")) {
+                        bodyHtml = bodyHtml.substring(4);
+                    }
+                }
+                if (headingHtml != null) {
+                    // Заголовок и текст — отдельные элементы, как в «Барометре»:
+                    // так TalkBack читает заголовок отдельно от раздела, а не
+                    // склеивает их в один длинный текст.
+                    TextView headingView = new TextView(activity);
+                    headingView.setText(Html.fromHtml(headingHtml));
+                    headingView.setTextSize(2, 16.0f);
+                    headingView.setTypeface(Typeface.DEFAULT_BOLD);
+                    markAsAccessibilityHeading(headingView);
+                    headingView.setPadding(0, sectionIndex == 0 ? 0
+                            : (int) ((16.0f * f) + 0.5f), 0, 0);
+                    linearLayout2.addView(headingView, new LinearLayout.LayoutParams(-1, -2));
+                }
                 TextView textView = new TextView(activity);
-                Spanned spanned = Html.fromHtml(str);
-                if (str.contains(DOWNLOAD_URL)) {
+                Spanned spanned = Html.fromHtml(bodyHtml);
+                if (bodyHtml.contains(DOWNLOAD_URL)) {
                     SpannableStringBuilder builder = new SpannableStringBuilder(spanned);
                     URLSpan[] spans = builder.getSpans(0, builder.length(), URLSpan.class);
                     for (URLSpan span : spans) {
@@ -95,8 +123,8 @@ public final class WamHelp {
                 textView.setTextSize(2, 16.0f);
                 textView.setMovementMethod(LinkMovementMethod.getInstance());
                 textView.setLinksClickable(true);
-                textView.setPadding(0, 0, 0, (int) ((16.0f * f) + 0.5f));
                 linearLayout2.addView(textView, new LinearLayout.LayoutParams(-1, -2));
+                sectionIndex++;
             }
 
             Button button = new Button(activity);
@@ -109,12 +137,26 @@ public final class WamHelp {
                     WamUpdater.downloadNow(activity);
                 }
             });
-            linearLayout2.addView(button, new LinearLayout.LayoutParams(-1, -2));
+            LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(-1, -2);
+            buttonParams.topMargin = (int) ((16.0f * f) + 0.5f);
+            linearLayout2.addView(button, buttonParams);
 
             return linearLayout2;
         } catch (Throwable th) {
             return null;
         }
+    }
+
+    private static void markAsAccessibilityHeading(TextView view) {
+        view.setAccessibilityHeading(true);
+        view.setScreenReaderFocusable(true);
+        view.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setHeading(true);
+            }
+        });
     }
 
     private static final class DownloadLink extends ClickableSpan {
