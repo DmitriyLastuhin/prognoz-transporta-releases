@@ -34,7 +34,6 @@ public final class WamUpdater {
     private static final String RELEASES_PAGE =
             "https://github.com/DmitriyLastuhin/prognoz-transporta/releases/latest/download/bus-update.apk";
     private static final long RETRY_MS = 259200000;
-    private static final int PROBE_BYTES = 65536;
     private static WeakReference<View> anchor;
     public static String lastFile;
     private static volatile boolean running;
@@ -105,8 +104,8 @@ public final class WamUpdater {
 
     /**
      * Скачать последнюю версию принудительно, даже если она уже установлена:
-     * это кнопка «Скачать приложение» в справке. Источник всё так же выбирается
-     * по скорости.
+     * это кнопка «Скачать приложение» в справке. Файл всегда скачивается
+     * с основного сервера GitHub по ссылке apk из version.json, без зеркал.
      */
     public static void downloadNow(Activity activity) {
         visible = new WeakReference<>(activity);
@@ -272,29 +271,11 @@ public final class WamUpdater {
                     WamUpdater.toast(this.ctx, "Скачиваю обновление…");
                 }
                 File file = new File(this.ctx.getCacheDir(), "wam-update.apk");
-                String yandexUrl = null;
-                String yandexPublic = manifest.optString("yandex_public", "");
-                String yandexPath = manifest.optString("yandex_path", "");
-                if (yandexPublic.length() > 0 && yandexPath.length() > 0) {
-                    try {
-                        yandexUrl = WamUpdater.resolveYandex(yandexPublic, yandexPath);
-                    } catch (Throwable ignored) {
-                        yandexUrl = null;
-                    }
-                }
-                String downloadUrl = WamUpdater.chooseFaster(optString2, yandexUrl);
                 String download = null;
                 try {
-                    download = WamUpdater.download(downloadUrl, file, true);
+                    download = WamUpdater.download(optString2, file);
                 } catch (Throwable ignored) {
                     file.delete();
-                }
-                if (download == null || !optString.equalsIgnoreCase(download)) {
-                    String fallback = downloadUrl.equals(optString2) ? yandexUrl : optString2;
-                    if (fallback != null && fallback.length() > 0) {
-                        file.delete();
-                        download = WamUpdater.download(fallback, file);
-                    }
                 }
                 prefs.edit().putString("last_sha", optString).putLong("last_sha_at", currentTimeMillis).apply();
                 if (download == null || !optString.equalsIgnoreCase(download)) {
@@ -370,77 +351,7 @@ public final class WamUpdater {
     }
 
     /* JADX INFO: Access modifiers changed from: private */
-    public static String resolveYandex(String publicUrl, String path) throws Exception {
-        String api = "https://cloud-api.yandex.net/v1/disk/public/resources/download"
-                + "?public_key=" + Uri.encode(publicUrl)
-                + "&path=" + Uri.encode(path);
-        JSONObject json = new JSONObject(httpGet(api));
-        String href = json.optString("href", "");
-        if (href.length() == 0) {
-            throw new Exception("Yandex: нет ссылки на скачивание");
-        }
-        return href;
-    }
-
-    private static String chooseFaster(String gitUrl, String yandexUrl) {
-        if (yandexUrl == null || yandexUrl.length() == 0) {
-            return gitUrl;
-        }
-        long yandexSpeed = probeSpeed(yandexUrl);
-        long gitSpeed = probeSpeed(gitUrl);
-        if (yandexSpeed > 0 && gitSpeed > 0) {
-            return yandexSpeed > gitSpeed ? yandexUrl : gitUrl;
-        }
-        if (yandexSpeed > 0) {
-            return yandexUrl;
-        }
-        return gitUrl;
-    }
-
-    private static long probeSpeed(String url) {
-        HttpURLConnection connection = null;
-        try {
-            connection = (HttpURLConnection) new URL(url).openConnection();
-            connection.setConnectTimeout(10000);
-            connection.setReadTimeout(10000);
-            connection.setRequestProperty("User-Agent", "bus-updater");
-            connection.setRequestProperty("Range", "bytes=0-" + (PROBE_BYTES - 1));
-            int responseCode = connection.getResponseCode();
-            if (responseCode != 200 && responseCode != 206) {
-                return -1L;
-            }
-            InputStream input = connection.getInputStream();
-            byte[] buffer = new byte[32768];
-            long total = 0L;
-            long start = System.nanoTime();
-            while (total < PROBE_BYTES) {
-                int read = input.read(buffer, 0, (int) Math.min(buffer.length, PROBE_BYTES - total));
-                if (read <= 0) {
-                    break;
-                }
-                total += read;
-            }
-            long elapsed = System.nanoTime() - start;
-            input.close();
-            if (total < 32768L || elapsed <= 0L) {
-                return -1L;
-            }
-            return total * 1000000000L / elapsed;
-        } catch (Throwable ignored) {
-            return -1L;
-        } finally {
-            if (connection != null) {
-                connection.disconnect();
-            }
-        }
-    }
-
-    /* JADX INFO: Access modifiers changed from: private */
     public static String download(String str, File file) throws Exception {
-        return download(str, file, false);
-    }
-
-    private static String download(String str, File file, boolean abortSlow) throws Exception {
         HttpURLConnection httpURLConnection = (HttpURLConnection) new URL(str).openConnection();
         try {
             httpURLConnection.setConnectTimeout(20000);
@@ -454,18 +365,11 @@ public final class WamUpdater {
             BufferedInputStream bufferedInputStream = new BufferedInputStream(httpURLConnection.getInputStream());
             FileOutputStream fileOutputStream = new FileOutputStream(file);
             byte[] bArr = new byte[65536];
-            long total = 0L;
-            long started = System.nanoTime();
             while (true) {
                 int read = bufferedInputStream.read(bArr);
                 if (read > 0) {
                     fileOutputStream.write(bArr, 0, read);
                     messageDigest.update(bArr, 0, read);
-                    total += read;
-                    if (abortSlow && total >= 524288L
-                            && System.nanoTime() - started > 5000000000L) {
-                        throw new Exception("источник оказался медленным");
-                    }
                 } else {
                     fileOutputStream.flush();
                     fileOutputStream.close();

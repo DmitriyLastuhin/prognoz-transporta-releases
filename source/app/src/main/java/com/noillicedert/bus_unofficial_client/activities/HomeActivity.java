@@ -46,7 +46,6 @@ import com.noillicedert.bus_unofficial_client.WamNavA11y;
 import com.noillicedert.bus_unofficial_client.WamNearby;
 import com.noillicedert.bus_unofficial_client.WamPermissionOnboarding;
 import com.noillicedert.bus_unofficial_client.WamPermissions;
-import com.noillicedert.bus_unofficial_client.WamSupport;
 import com.noillicedert.bus_unofficial_client.WamTabs;
 import com.noillicedert.bus_unofficial_client.WamUpdater;
 import com.noillicedert.bus_unofficial_client.entities.NewCity;
@@ -313,7 +312,6 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
             }
         });
         WamAbout.addMenuItem(this);
-        WamSupport.addMenuItem(this);
         WamHelp.addMenuItem(this);
         try {
             updateLowVisionMenuItem();
@@ -359,9 +357,6 @@ public class HomeActivity extends WamLowVisionActivity implements FavoriteStopsF
             return false;
         } else if (itemId == 2131392378) {
             WamHelp.show(homeActivity);
-            return false;
-        } else if (itemId == WamSupport.MENU_ID) {
-            WamSupport.show(homeActivity);
             return false;
         } else {
             switch (itemId) {
