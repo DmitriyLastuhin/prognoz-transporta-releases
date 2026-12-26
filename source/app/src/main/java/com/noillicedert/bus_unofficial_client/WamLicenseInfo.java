@@ -38,6 +38,7 @@ public final class WamLicenseInfo {
         try {
             TextView text = new TextView(activity);
             text.setText(readLicense(activity));
+            WamLinks.makeClickable(text);
             text.setTextSize(2, 16.0f);
             text.setFocusable(true);
             text.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);

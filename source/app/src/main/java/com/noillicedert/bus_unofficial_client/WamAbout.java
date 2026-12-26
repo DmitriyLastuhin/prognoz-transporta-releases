@@ -75,7 +75,9 @@ public final class WamAbout {
                         version);
             }
 
-            addText(activity, content, activity.getString(R.string.copyright_text), false);
+            TextView copyright = addText(activity, content,
+                    activity.getString(R.string.copyright_text), false);
+            WamLinks.makeClickable(copyright);
             WamLicenseInfo.addButton(activity, content);
 
             Button button = new Button(activity);
