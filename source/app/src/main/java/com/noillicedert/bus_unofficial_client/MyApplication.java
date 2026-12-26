@@ -52,6 +52,7 @@ public class MyApplication extends Application {
         } catch (Throwable th5) {
         }
         WamTabs.install(this);
+        WamUpdater.install(this);
         try {
             WamStorage.apply(this);
         } catch (Throwable th3) {

@@ -1,13 +1,14 @@
 package com.noillicedert.bus_unofficial_client;
 
 import android.app.Activity;
+import android.app.Application;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.Signature;
-import android.net.Uri;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
@@ -27,12 +28,9 @@ import org.json.JSONObject;
 /* loaded from: classes.dex */
 public final class WamUpdater {
     public static final String ACTION_RESULT = "com.noillicedert.bus_unofficial_client.UPDATE_RESULT";
-    private static final long DAY_MS = 86400000;
     private static final String MANIFEST_URL =
             "https://github.com/DmitriyLastuhin/prognoz-transporta/releases/latest/download/version.json";
     private static final String PREFS = "wam_updater";
-    private static final String RELEASES_PAGE =
-            "https://github.com/DmitriyLastuhin/prognoz-transporta/releases/latest/download/bus-update.apk";
     private static final long RETRY_MS = 259200000;
     private static WeakReference<View> anchor;
     public static String lastFile;
@@ -74,21 +72,69 @@ public final class WamUpdater {
         anchor = new WeakReference<>(view);
     }
 
-    public static void stampChecked(Context context) {
-        try {
-            prefs(context).edit().putLong("last_check", System.currentTimeMillis()).apply();
-        } catch (Throwable th) {
-        }
+    private WamUpdater() {
     }
 
-    private WamUpdater() {
+    /**
+     * Проверка обновлений при каждом выходе приложения на передний план:
+     * запуск из лаунчера, возврат из фона или из системных экранов.
+     * Переходы между экранами самого приложения проверку не повторяют.
+     */
+    public static void install(Application application) {
+        application.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
+            private int started;
+
+            @Override
+            public void onActivityStarted(Activity activity) {
+                if (started == 0) {
+                    WamUpdater.checkOnForeground(activity);
+                }
+                started++;
+            }
+
+            @Override
+            public void onActivityStopped(Activity activity) {
+                if (started > 0) {
+                    started--;
+                }
+            }
+
+            @Override
+            public void onActivityCreated(Activity activity, Bundle bundle) {
+            }
+
+            @Override
+            public void onActivityResumed(Activity activity) {
+            }
+
+            @Override
+            public void onActivityPaused(Activity activity) {
+            }
+
+            @Override
+            public void onActivitySaveInstanceState(Activity activity, Bundle bundle) {
+            }
+
+            @Override
+            public void onActivityDestroyed(Activity activity) {
+            }
+        });
+    }
+
+    private static void checkOnForeground(Activity activity) {
+        try {
+            // После выдачи разрешения в настройках установка продолжается с того
+            // же скачанного APK, даже если приложение вернулось не на главный экран.
+            WamInstaller.resume(activity);
+            start(activity.getApplicationContext(), false);
+        } catch (Throwable th) {
+        }
     }
 
     public static void onResume(Activity activity) {
         visible = new WeakReference<>(activity);
         WamInstaller.resume(activity);
         resumePending(activity);
-        maybeDaily(activity);
     }
 
     public static void onPause(Activity activity) {
@@ -110,17 +156,6 @@ public final class WamUpdater {
     public static void downloadNow(Activity activity) {
         visible = new WeakReference<>(activity);
         start(activity.getApplicationContext(), true, true);
-    }
-
-    private static void maybeDaily(Activity activity) {
-        try {
-            Context applicationContext = activity.getApplicationContext();
-            if (System.currentTimeMillis() - prefs(applicationContext).getLong("last_check", 0L) < DAY_MS) {
-                return;
-            }
-            start(applicationContext, false);
-        } catch (Throwable th) {
-        }
     }
 
     private static void start(Context context, boolean z) {
@@ -169,28 +204,6 @@ public final class WamUpdater {
         } catch (Throwable th) {
             return false;
         }
-    }
-
-    /* JADX INFO: Access modifiers changed from: private */
-    public static void install(Activity activity, File file) {
-        Context applicationContext = activity.getApplicationContext();
-        toast(applicationContext, "Открываю скачивание обновления…");
-        Intent intent = new Intent("android.intent.action.VIEW", Uri.parse(RELEASES_PAGE));
-        intent.addFlags(268435456);
-        applicationContext.startActivity(intent);
-    }
-
-    /* JADX INFO: Access modifiers changed from: private */
-    public static void postInstall(final File file) {
-        new Handler(Looper.getMainLooper()).post(new Runnable() { // from class: com.noillicedert.bus_unofficial_client.WamUpdater.1
-            @Override // java.lang.Runnable
-            public void run() {
-                Activity activity = WamUpdater.visible == null ? null : (Activity) WamUpdater.visible.get();
-                if (activity != null && !activity.isFinishing()) {
-                    WamUpdater.install(activity, file);
-                }
-            }
-        });
     }
 
     /* JADX INFO: Access modifiers changed from: private */
@@ -253,7 +266,6 @@ public final class WamUpdater {
                 if (this.manual) {
                     WamUpdater.toast(this.ctx, "Обновлений нет");
                 }
-                WamUpdater.stampChecked(this.ctx);
                 return;
             }
             String sha256 = WamUpdater.sha256(this.ctx.getPackageCodePath());
@@ -263,9 +275,8 @@ public final class WamUpdater {
                 if (this.manual) {
                     WamUpdater.toast(this.ctx, "Обновлений нет");
                 }
-                WamUpdater.stampChecked(this.ctx);
             } else if (!this.manual && optString.equals(prefs.getString("last_sha", "")) && currentTimeMillis - prefs.getLong("last_sha_at", 0L) < WamUpdater.RETRY_MS) {
-                WamUpdater.stampChecked(this.ctx);
+                return;
             } else {
                 if (this.manual) {
                     WamUpdater.toast(this.ctx, "Скачиваю обновление…");
@@ -290,7 +301,6 @@ public final class WamUpdater {
                     if (this.manual) {
                         WamUpdater.toast(this.ctx, "Обновление подписано другим ключом");
                     }
-                    WamUpdater.stampChecked(this.ctx);
                 } else if (this.forceDownload
                         ? packageArchiveInfo.versionCode < packageInfo.versionCode
                         : packageArchiveInfo.versionCode <= packageInfo.versionCode) {
@@ -299,14 +309,8 @@ public final class WamUpdater {
                         WamUpdater.toast(this.ctx, this.forceDownload
                                 ? "Установленная версия новее" : "Обновлений нет");
                     }
-                    WamUpdater.stampChecked(this.ctx);
                 } else {
-                    if (this.manual) {
-                        WamInstaller.install(this.ctx, file);
-                    } else {
-                        WamUpdater.postInstall(file);
-                    }
-                    WamUpdater.stampChecked(this.ctx);
+                    WamInstaller.install(this.ctx, file);
                 }
             }
         }
