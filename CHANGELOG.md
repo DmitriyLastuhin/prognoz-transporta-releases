@@ -2,7 +2,7 @@
 
 Краткие изменения в публичных версиях приложения. Все релизы и более ранние
 записи — в разделе «Релизы» на GitHub:
-https://github.com/DmitriyLastuhin/prognoz-transporta-releases/releases
+https://github.com/DmitriyLastuhin/prognoz-transporta/releases
 
 ## 1320 — Обновления с GitHub
 

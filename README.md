@@ -29,8 +29,9 @@ Android 10 и новее. Для прогноза, карты и обновле�
 
 ## Скачать
 
-Готовые APK публикуются в
-[GitHub Releases](https://github.com/DmitriyLastuhin/prognoz-transporta-releases/releases/latest).
+Исходный код и готовые APK теперь находятся в одном репозитории. Последний
+выпуск — в
+[GitHub Releases](https://github.com/DmitriyLastuhin/prognoz-transporta/releases/latest).
 Ветка исходников содержит свободную версию 1322, подготовленную к выпуску;
 ранее опубликованный APK 1320 относится к прежней платной модели.
 
